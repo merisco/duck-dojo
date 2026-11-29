@@ -8,6 +8,7 @@ h = (root/'src/web.html').read_text()
 assert h.count('__QUESTIONS__') == 1
 qjs = '[\n' + ',\n'.join(json.dumps(q, ensure_ascii=False) for q in qs) + '\n]'
 h = h.replace('__QUESTIONS__', qjs.replace('</', '<\\/'))
+h = h.replace('__GUIDE__', json.dumps(json.loads((root/'guide.json').read_text()), ensure_ascii=False).replace('</', '<\\/'))
 import datetime
 h = h.replace('__BUILD__', datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M'))
 (root/'dist').mkdir(exist_ok=True)

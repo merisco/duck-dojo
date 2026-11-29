@@ -102,6 +102,34 @@ pre{background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/
 .pop{animation:pop .4s}
 @keyframes pop{50%{transform:scale(1.06)}}
 .foot{margin:10px 0 calc(28px + env(safe-area-inset-bottom))}
+.gsheet{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column}
+.gsheet.on{display:flex}
+.ghead{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;border-bottom:2px solid var(--line);max-width:560px;width:100%;margin:0 auto}
+.ghead b{flex:1;font-size:17px;font-weight:900}
+.gbody{flex:1;overflow-y:auto;padding:4px 18px 24px;max-width:560px;width:100%;margin:0 auto}
+.gfoot{padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--line);max-width:560px;width:100%;margin:0 auto}
+.gbody h3{font-size:16px;font-weight:900;margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+.gbody h3 i{font-style:normal;width:26px;height:26px;border-radius:8px;background:var(--y);color:#1b1c22;display:grid;place-items:center;font-size:13px;flex:none}
+.gbody ul{margin:0;padding-left:1.2em}.gbody li{margin:5px 0}
+.analogy{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:10px 14px 10px 6px;margin-top:14px;font-weight:700}
+.analogy svg{width:64px;height:64px}
+.chipsrow{display:flex;flex-wrap:wrap;gap:6px}.chipsrow span{background:var(--card);border-radius:99px;padding:4px 12px;font-size:14px;font-weight:700}
+.steps{counter-reset:s;list-style:none;padding:0!important}
+.steps li{position:relative;padding:10px 12px 10px 44px;border-radius:14px;background:var(--card);margin:8px 0!important;animation:pop .35s}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:10px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:900}
+.nextstep{min-height:44px;border-radius:12px;border:2px dashed var(--yd);color:var(--yd);font-weight:900;width:100%;margin-top:4px}
+pre .cm{color:var(--mute)}
+pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;border-radius:4px;padding:0 2px;font-weight:700}
+.pit li::marker{color:var(--no)}
+.cmp{display:grid;gap:8px;margin:12px 0}
+.cmp div{border-radius:14px;padding:10px 14px;font-weight:700}
+.cmp .yo{background:color-mix(in srgb,var(--no) 14%,var(--bg));border:2px solid var(--no)}
+.cmp .ri{background:color-mix(in srgb,var(--ok) 14%,var(--bg));border:2px solid var(--ok)}
+.cmp small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.why{min-height:40px;font-weight:900;font-size:15px;text-decoration:underline;text-underline-offset:3px;margin-top:4px}
+.lfoot.ok .why{color:var(--okd)}.lfoot.no .why{color:var(--nod)}
+.usheet h2{margin:0 0 2px}
+.ubtns{display:grid;gap:12px;margin-top:16px}
 .langb{border:2px solid var(--line);border-radius:12px;padding:4px 8px 4px 10px;font-size:15px;min-height:40px;gap:2px}
 .lsheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
 .lsheet.on{display:flex}
@@ -156,7 +184,7 @@ pre{background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/
   <div class="week" id="week"></div>
   <button class="big" id="go" style="margin-top:16px">開始今天的課</button>
   <h2>學習路徑</h2>
-  <p class="mute small" style="margin:0">每個關卡完成 3 堂課就滿星。完成 1 堂就能解鎖下一關。</p>
+  <p class="mute small" style="margin:0">點關卡可以上課或看教學。完成 3 堂課就滿星，完成 1 堂就能解鎖下一關。</p>
   <div class="path" id="path"></div>
   <div class="foot">
     <button class="big ghost" id="mix">錯題複習＋綜合練習</button>
@@ -171,11 +199,17 @@ pre{background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/
   <div id="langOpts"></div>
   <button class="big ghost" id="langX" style="margin-top:6px">取消</button>
 </div></div>
+<div class="lsheet usheet" id="uS" aria-hidden="true"><div class="lpanel" id="uP"></div></div>
+<div class="gsheet" id="gS" aria-hidden="true">
+  <div class="ghead"><button class="x" id="gX" aria-label="關閉">×</button><b id="gT"></b></div>
+  <div class="gbody" id="gB"></div>
+  <div class="gfoot" id="gF"></div>
+</div>
 <section class="lesson" id="lesson" aria-live="polite">
   <div class="lhead"><button class="x" id="quit" aria-label="離開">×</button><div class="bar"><i id="barI"></i></div></div>
   <div class="lbody" id="lbody"></div>
   <div class="lfoot" id="lfoot"><div class="in">
-    <div class="fb" id="fb"><b id="fbT"></b><p id="fbP"></p></div>
+    <div class="fb" id="fb"><b id="fbT"></b><p id="fbP"></p><button class="why" id="why">看不懂？看詳解 ›</button></div>
     <button class="big" id="check" disabled>檢查</button>
   </div></div>
 </section>
@@ -186,6 +220,7 @@ const U=[
 ['hash','雜湊表'],['two','雙指針'],['win','滑動窗口'],['stack','堆疊'],['bs','二分搜尋'],['ll','鏈結串列'],['tree','二元樹'],['trie','字典樹'],
 ['heap','堆積'],['bt','回溯'],['graph','圖論'],['iv','區間'],['greedy','貪心'],['dp1','一維 DP'],['dp2','二維 DP'],['bit','位元運算']];
 const UN=Object.fromEntries(U);
+const GUIDE=__GUIDE__;
 /* 題目：[單元, 類型 mc/fill/tf, 題目, 程式碼(含 ___), 選項(第一個為正解；tf 為答案 true/false), 解說, 語言 ''/cpp/py, 難度 1-3（選填）, 新增日期（選填）]，題庫在 questions.json */
 const LANGS={cpp:{name:'C++',sub:'STL、指標、priority_queue'},py:{name:'Python',sub:'dict、heapq、list 切片'}};
 const Q=__QUESTIONS__;
@@ -217,7 +252,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ds=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const shift=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return ds(t)};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{},lang:'cpp'};
+let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{},lang:'cpp',guide:{}};
 const LS='duck-dojo-v1';
 try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&v.days)S={...S,...v}}catch(e){}
 let dbRef=null,saveT=null;
@@ -299,7 +334,8 @@ function recQ(r){
   const wrong=shuffle(U.filter(u=>u[0]!==r[1])).slice(0,3).map(u=>u[1]);
   return {rec:true,id:'r:'+r[0],u:r[1],q:'「'+r[0]+'」最適合用哪個模式？',o:[UN[r[1]],...wrong],e:'這題的核心模式是「'+UN[r[1]]+'」。下次看到類似題目就先想到它。'};
 }
-function startLesson(unit){
+function startLesson(unit,skipGuide){
+  if(unit&&!skipGuide&&!(S.guide||{})[unit]){S.guide=S.guide||{};S.guide[unit]=1;save();return openGuide(unit,'learn')}
   const qs=buildLesson(unit);
   L={unit,qs,queue:qs.slice(),i:0,total:qs.length,correct:0,first:0,miss:new Set(),done:0,sel:null,state:'pick',t0:Date.now()};
   $('lesson').classList.add('on');document.body.style.overflow='hidden';
@@ -340,6 +376,7 @@ function check(){
   S.seen[id]=(S.seen[id]||0)+1;
   if(!raw.rec&&!L.miss.has(id)){const r=S.srs[id]||{stage:0};if(ok){r.stage=Math.min((r.stage||0)+1,IVS.length-1);r.due=shift(ds(),IVS[r.stage])}else{r.stage=0;r.due=shift(ds(),IVS[0])}S.srs[id]=r}
   const lf=$('lfoot');lf.className='lfoot '+(ok?'ok':'no');
+  $('why').style.display='';$('why').textContent=ok?'想再確認一次？看詳解 ›':'看不懂？看詳解 ›';
   const praise=['答對了！','太棒了！','完全正確！','漂亮！','就是這樣！'];
   $('fbT').textContent=ok?praise[Math.floor(Math.random()*praise.length)]:'正確答案：'+n.opts[n.ans];
   $('fbP').textContent=n.e;
@@ -374,12 +411,69 @@ function finish(){
 }
 function closeLesson(){$('lesson').classList.remove('on');document.body.style.overflow='';L=null;$('say').dataset.set='';renderHome()}
 
+/* ---------- 教學 ---------- */
+const DUCK='<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#duckS"/></svg>';
+function codeHtml(code,lang,fillAns){
+  const cm=lang==='py'?'#':'//';
+  return code.split('\n').map(line=>{
+    let i=-1;if(lang==='py'){const m=line.match(/(^|\s)#/);if(m)i=m.index+m[1].length}else i=line.indexOf('//');
+    let a=i>=0?line.slice(0,i):line,c=i>=0?line.slice(i):'';
+    a=esc(a);if(fillAns!=null)a=a.replace('___','<mark>'+esc(fillAns)+'</mark>');
+    return a+(c?'<span class="cm">'+esc(c)+'</span>':'');
+  }).join('\n');
+}
+let gStep=0,gUnit=null,gMode='view';
+function guideHtml(u){
+  const g=GUIDE[u],lang=S.lang;
+  const shown=g.ex.s.slice(0,gStep+1);
+  return `<div class="analogy">${DUCK}<div>${esc(g.an)}</div></div>
+  <h3><i>1</i>核心觀念</h3><ul>${g.idea.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <h3><i>2</i>看到這些就想到它</h3><div class="chipsrow">${g.when.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+  <h3><i>3</i>一步一步來</h3><p style="margin:0 0 4px;font-weight:700">${esc(g.ex.t)}</p>
+  <ol class="steps" id="gSteps">${shown.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+  ${gStep<g.ex.s.length-1?`<button class="nextstep" id="gNext">下一步（${gStep+1}/${g.ex.s.length}）</button>`:''}
+  <h3><i>4</i>${LANGS[lang].name} 模板</h3><pre>${codeHtml(lang==='py'?g.py:g.cpp,lang)}</pre>
+  <h3><i>5</i>常見錯誤</h3><ul class="pit">${g.pit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+}
+function openGuide(u,mode,head){
+  gUnit=u;gMode=mode;gStep=0;
+  $('gT').textContent=(mode==='explain'?'詳解 · ':'教學 · ')+UN[u];
+  const body=()=>(head||'')+(head?'<h3 style="margin-top:26px">這個觀念的完整教學</h3>':'')+guideHtml(u);
+  $('gB').innerHTML=body();$('gB').scrollTop=0;$('gB')._render=body;
+  $('gF').innerHTML=mode==='learn'?'<button class="big" id="gStart">看完了，開始上課</button>':mode==='explain'?'<button class="big" id="gBack">回到題目</button>':'<button class="big ghost" id="gBack">關閉</button>';
+  $('gS').classList.add('on');$('gB').scrollTop=0;
+}
+function closeGuide(){$('gS').classList.remove('on')}
+function explainHead(){
+  const n=L.cur,raw=L.curRaw,lang=raw.rec?S.lang:(raw[6]||S.lang);
+  const right=n.opts[n.ans],mine=L.sel!=null?n.opts[L.sel]:null,ok=L.sel===n.ans;
+  let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`;
+  if(n.code) h+=`<pre>${codeHtml(n.code,lang,n.type==='fill'?right:null)}</pre>`;
+  h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你的答案</small>${esc(mine)}</div>`}<div class="ri"><small>正確答案</small>${esc(right)}</div></div>`;
+  h+=`<p style="font-weight:700">${esc(n.e)}</p>`;
+  const det=!raw.rec&&raw[9];if(det)h+=`<p>${esc(det)}</p>`;
+  if(raw.rec)h+=`<p>辨識模式的訣竅：先看題目的關鍵字（連續？最少步數？所有組合？），再對照下面「看到這些就想到它」。</p>`;
+  return h;
+}
+function openUnit(k){
+  const i=UI[k],c=S.crowns[k]||0;
+  $('uP').innerHTML=`<h2>${esc(UN[k])}</h2><p class="mute small" style="margin:0">${c>=3?'已滿星，可以繼續練習':'已完成 '+c+' / 3 堂課'}</p>
+  <div class="ubtns"><button class="big" data-start="${k}">開始上課</button><button class="big ghost" data-guide="${k}">看教學</button></div>`;
+  $('uS').classList.add('on');
+}
 document.addEventListener('click',e=>{
   const g=s=>e.target.closest(s);let b;
   if(b=g('[data-o]'))return pick(+b.dataset.o);
   if(b=g('#check')){if(!L)return;if(L.state==='pick'&&L.sel!==null)return check();if(L.state==='fb')return next();if(L.state==='end')return closeLesson();return}
-  if(b=g('#quit')){if(L&&L.state!=='end'&&L.done>0){if(!$('quit').dataset.warn){$('quit').dataset.warn=1;$('fbT').textContent='';$('lfoot').className='lfoot no';$('fbT').textContent='確定要離開？';$('fbP').textContent='這堂課的進度不會保存。再按一次 × 離開。';setTimeout(()=>{delete $('quit').dataset.warn},3000);return}}delete $('quit').dataset.warn;return closeLesson()}
-  if(b=g('[data-u]')){const i=U.findIndex(u=>u[0]===b.dataset.u);if(!unlocked(i))return say('先完成「'+U[i-1][1]+'」的 1 堂課就能解鎖這關！');return startLesson(b.dataset.u)}
+  if(b=g('#quit')){if(L&&L.state!=='end'&&L.done>0){if(!$('quit').dataset.warn){$('quit').dataset.warn=1;$('fbT').textContent='';$('lfoot').className='lfoot no';$('fbT').textContent='確定要離開？';$('why').style.display='none';$('fbP').textContent='這堂課的進度不會保存。再按一次 × 離開。';setTimeout(()=>{delete $('quit').dataset.warn},3000);return}}delete $('quit').dataset.warn;return closeLesson()}
+  if(b=g('[data-u]')){const i=U.findIndex(u=>u[0]===b.dataset.u);if(!unlocked(i))return say('先完成「'+U[i-1][1]+'」的 1 堂課就能解鎖這關！');return openUnit(b.dataset.u)}
+  if(b=g('[data-start]')){$('uS').classList.remove('on');return startLesson(b.dataset.start)}
+  if(b=g('[data-guide]')){$('uS').classList.remove('on');S.guide=S.guide||{};S.guide[b.dataset.guide]=1;save();return openGuide(b.dataset.guide,'view')}
+  if(e.target.id==='uS'){$('uS').classList.remove('on');return}
+  if(b=g('#gNext')){gStep++;const y=$('gB').scrollTop;$('gB').innerHTML=$('gB')._render();$('gB').scrollTop=y;const s=$('gSteps');s&&s.lastElementChild&&s.lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+  if(b=g('#gStart')){closeGuide();return startLesson(gUnit,true)}
+  if(b=g('#gBack')||g('#gX')){closeGuide();return}
+  if(b=g('#why')){if(L&&L.state==='fb')openGuide(L.curRaw.rec?L.curRaw.u:L.curRaw[0],'explain',explainHead());return}
   if(b=g('#langB')){$('langOpts').innerHTML=Object.entries(LANGS).map(([k,v])=>{const n=Q.filter(q=>!q[6]||q[6]===k).length;return `<button class="lopt ${S.lang===k?'on':''}" data-lang="${k}"><span class="lbadge" style="background:${k==='cpp'?'#4a6cf7':'#2f9e6e'}">${k==='cpp'?'C++':'Py'}</span><span style="flex:1"><b>${v.name}</b><small style="display:block">${v.sub}</small><small>${n} 題</small></span>${S.lang===k?'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--yd)"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':''}</button>`}).join('');$('langS').classList.add('on');return}
   if(b=g('[data-lang]')){S.lang=b.dataset.lang;save();$('langS').classList.remove('on');$('say').dataset.set='';renderHome();say('切換到 '+LANGS[S.lang].name+'！程式碼題會用 '+LANGS[S.lang].name+' 出。');return}
   if(b=g('#langX')||(e.target.id==='langS'&&e.target)){$('langS').classList.remove('on');return}

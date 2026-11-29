@@ -8,7 +8,7 @@ err = []
 seen = {}
 for i, q in enumerate(qs):
     tag = f'#{i} {q[2][:20] if len(q)>2 else q}'
-    if not (7 <= len(q) <= 9): err.append(f'{tag}: 欄位數應為 7~9'); continue
+    if not (7 <= len(q) <= 10): err.append(f'{tag}: 欄位數應為 7~10'); continue
     lang = q[6]
     if lang not in ('', 'cpp', 'py'): err.append(f'{tag}: 語言要是 "" / "cpp" / "py"')
     u, t, text, code, opts, expl = q[:6]
@@ -24,9 +24,10 @@ for i, q in enumerate(qs):
     if t == 'fill' and code.count('___') != 1: err.append(f'{tag}: 填空題程式碼要剛好一個 ___')
     if t != 'fill' and '___' in code: err.append(f'{tag}: 非填空題不該有 ___')
     if len(q) >= 8 and q[7] not in (1,2,3): err.append(f'{tag}: 難度要是 1/2/3')
-    if len(q) == 9:
+    if len(q) >= 9 and q[8] != '':
         try: datetime.date.fromisoformat(q[8])
-        except Exception: err.append(f'{tag}: 日期格式要 YYYY-MM-DD')
+        except Exception: err.append(f'{tag}: 日期格式要 YYYY-MM-DD 或空字串')
+    if len(q) == 10 and not (isinstance(q[9], str) and len(q[9].strip()) >= 20): err.append(f'{tag}: 詳解要是 20 字以上的字串')
     key = (u, text.strip(), code.strip(), lang)
     if key in seen: err.append(f'{tag}: 和 #{seen[key]} 重複')
     seen[key] = i
