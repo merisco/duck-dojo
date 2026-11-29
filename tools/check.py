@@ -30,12 +30,20 @@ async def main():
         known = {}
         for k in range(150):
             if await pg.evaluate("document.querySelector('#check').textContent") == '完成': break
-            q = await pg.evaluate("document.querySelector('.q').textContent")
-            await pg.click('.opt[data-o="%s"]' % known.get(q, '0')); await pg.click('#check'); await pg.wait_for_timeout(60)
-            known[q] = await pg.evaluate("document.querySelector('.opt.right').dataset.o")
-            if k == 0: await pg.click('#why'); await pg.wait_for_timeout(100); await pg.click('#gBack')
-            await pg.click('#check'); await pg.wait_for_timeout(60)
+            q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
+            sel = '.opt[data-o="%s"]' % known.get(q, '0')
+            for _ in range(3):
+                await pg.click(sel, timeout=5000); await pg.wait_for_timeout(80)
+                if not await pg.evaluate("document.querySelector('#check').disabled"): break
+            else:
+                errs.append('option click did not register: ' + q); break
+            await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
+            known[q] = await pg.evaluate("document.querySelector('#lbody .opt.right').dataset.o")
+            if k == 0: await pg.click('#why', timeout=5000); await pg.wait_for_timeout(150); await pg.click('#gBack', timeout=5000); await pg.wait_for_timeout(100)
+            await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
         else: errs.append('lesson did not finish')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         await pg.click('#check'); await pg.wait_for_timeout(200)
         for lang in ('py', 'cpp'):
             await pg.click('#langB'); await pg.click(f'[data-lang={lang}]'); await pg.wait_for_timeout(100)
