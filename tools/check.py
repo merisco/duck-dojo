@@ -8,6 +8,7 @@ def run(cmd, **kw):
     if r.returncode: print('❌ 失敗'); sys.exit(1)
 run(['python3', 'tools/validate.py'])
 run(['python3', 'tools/build.py'])
+run(['python3', 'tools/check_ord.py'])
 json.loads((root/'guide.json').read_text())
 h = (root/'dist/web.html').read_text()
 s = re.findall(r'<script>\n\{([\s\S]*?)</script>', h)[-1]
@@ -25,26 +26,61 @@ async def main():
         pg = await b.new_page(viewport={'width': 375, 'height': 760})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('file://' + sys.argv[2]); await pg.wait_for_timeout(600)
+        async def lesson(tag, why):
+            """走完一堂課：選擇／填空／是非點選項；排程式碼題第一次故意排錯（走答錯流程），重出時排對。"""
+            known = {}; seen_ord = 0
+            for k in range(150):
+                if await pg.evaluate("document.querySelector('#check').textContent") == '完成': return seen_ord
+                q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
+                if await pg.query_selector('#lbody #ordB'):
+                    seen_ord += 1
+                    n = await pg.evaluate("document.querySelectorAll('#lbody #ordB .ln').length")
+                    shown = await pg.evaluate("[...document.querySelectorAll('#lbody #ordB .ln')].map(b=>b.dataset.l)")
+                    order = [str(i) for i in range(n)] if q in known else shown
+                    await pg.click('#lbody #ordB .ln[data-l="%s"]' % order[0]); await pg.wait_for_timeout(60)
+                    await pg.click('#lbody #ordA .ln[data-l="%s"]' % order[0]); await pg.wait_for_timeout(60)  # 拿回來
+                    if await pg.query_selector('#lbody #ordA .ln[data-in]'): errs.append('ord undo failed: ' + q); return seen_ord
+                    for v in order:
+                        await pg.click('#lbody #ordB .ln[data-l="%s"]:not(.used)' % v, timeout=5000); await pg.wait_for_timeout(50)
+                    if await pg.evaluate("document.querySelector('#check').disabled"): errs.append('ord check disabled: ' + q); return seen_ord
+                    await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
+                    ok = await pg.evaluate("document.querySelector('#lfoot').classList.contains('ok')")
+                    if (q in known) != ok: errs.append('ord judged wrongly: ' + q); return seen_ord
+                    known[q] = 'ord'
+                else:
+                    sel = '#lbody .opt[data-o="%s"]' % known.get(q, '0')
+                    for _ in range(3):
+                        await pg.click(sel, timeout=5000); await pg.wait_for_timeout(80)
+                        if not await pg.evaluate("document.querySelector('#check').disabled"): break
+                    else:
+                        errs.append('option click did not register: ' + q); return seen_ord
+                    await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
+                    known[q] = await pg.evaluate("document.querySelector('#lbody .opt.right').dataset.o")
+                if k == 0 or (why and q.startswith('排出') and known.get(q) == 'ord' and why.pop()):
+                    await pg.click('#why', timeout=5000); await pg.wait_for_timeout(150); await pg.click('#gBack', timeout=5000); await pg.wait_for_timeout(100)
+                await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
+            errs.append(tag + ': lesson did not finish'); return seen_ord
         await pg.click('#go'); await pg.wait_for_timeout(300)
         if await pg.query_selector('#gS.on'): await pg.click('#gStart'); await pg.wait_for_timeout(200)
-        known = {}
-        for k in range(150):
-            if await pg.evaluate("document.querySelector('#check').textContent") == '完成': break
-            q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
-            sel = '.opt[data-o="%s"]' % known.get(q, '0')
-            for _ in range(3):
-                await pg.click(sel, timeout=5000); await pg.wait_for_timeout(80)
-                if not await pg.evaluate("document.querySelector('#check').disabled"): break
-            else:
-                errs.append('option click did not register: ' + q); break
-            await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
-            known[q] = await pg.evaluate("document.querySelector('#lbody .opt.right').dataset.o")
-            if k == 0: await pg.click('#why', timeout=5000); await pg.wait_for_timeout(150); await pg.click('#gBack', timeout=5000); await pg.wait_for_timeout(100)
-            await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
-        else: errs.append('lesson did not finish')
+        await lesson('first', [])
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         await pg.click('#check'); await pg.wait_for_timeout(200)
+        # 已解鎖到後面關卡的使用者：二分搜尋（C++）與圖論（Python）的課要各出現一題排程式碼題並走完
+        for unit, lang in (('bs', 'cpp'), ('graph', 'py')):
+            await pg.evaluate("""([u, lang]) => { const ks = ['cx','hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph'];
+                const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.crowns = s.crowns || {}; s.guide = s.guide || {};
+                for (const k of ks.slice(0, ks.indexOf(u))) s.crowns[k] = Math.max(1, s.crowns[k] || 0);
+                s.guide[u] = 1; s.lang = lang; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""", [unit, lang])
+            await pg.reload(); await pg.wait_for_timeout(500)
+            if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+            await pg.click('[data-u="%s"]' % unit); await pg.wait_for_timeout(150)
+            await pg.click('[data-start="%s"]' % unit); await pg.wait_for_timeout(300)
+            n = await lesson(unit, [1])
+            if not n: errs.append(unit + ': lesson had no ord question')
+            if errs:
+                await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+            await pg.click('#check'); await pg.wait_for_timeout(200)
         for lang in ('py', 'cpp'):
             await pg.click('#langB'); await pg.click(f'[data-lang={lang}]'); await pg.wait_for_timeout(100)
         await b.close()

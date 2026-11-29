@@ -148,6 +148,17 @@ pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;b
 .lopt.on{border-color:var(--y);background:color-mix(in srgb,var(--y) 12%,var(--bg))}
 .lbadge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font:700 17px "JetBrains Mono",monospace;flex:none;color:#fff}
 .lopt b{display:block;font-size:18px;font-weight:900}.lopt small{color:var(--mute);font-size:13px}
+.ordhint{margin:-6px 0 12px}
+.ordA{display:grid;gap:6px;min-height:64px;padding:10px;border-radius:16px;border:2px dashed var(--line);background:var(--card);margin-bottom:14px}
+.ordB{display:grid;gap:8px}
+.ln{display:block;width:100%;text-align:left;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:8px 10px;background:var(--bg);font:500 13px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px;transition:transform .06s}
+.ln:active{transform:translateY(2px)}
+.ln.used{display:none}
+.ordA .ln{border-color:color-mix(in srgb,var(--y) 70%,var(--line))}
+.ln.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.ln.wrong{border-color:var(--no);background:color-mix(in srgb,var(--no) 12%,var(--bg))}
+.ln.ph{border-style:dashed;border-bottom-width:2px;color:var(--mute);font:700 13px "Noto Sans TC",sans-serif;display:flex;align-items:center;justify-content:center;background:transparent}
+.cmp pre{margin:6px 0 0;background:transparent;padding:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -189,7 +200,7 @@ pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;b
   </div>
   <div class="goal">
     <svg class="ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--lock)" stroke-width="7"/><circle id="ringC" cx="28" cy="28" r="23" fill="none" stroke="var(--y)" stroke-width="7" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5" transform="rotate(-90 28 28)" style="transition:stroke-dashoffset .8s"/><text id="ringT" x="28" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="currentColor">0/1</text></svg>
-    <div style="flex:1"><b id="goalT">今日目標：完成 1 堂課</b><small id="goalS">大約 7 題，全部是選擇和填空</small></div>
+    <div style="flex:1"><b id="goalT">今日目標：完成 1 堂課</b><small id="goalS">大約 7 題，選擇、填空和排程式碼</small></div>
   </div>
   <div class="week" id="week"></div>
   <button class="big" id="go" style="margin-top:16px">開始今天的課</button>
@@ -235,7 +246,7 @@ const U=[
 const UN=Object.fromEntries(U);
 const GUIDE=__GUIDE__;
 const BUILD='__BUILD__',NEWS=__NEWS__;
-/* 題目：[單元, 類型 mc/fill/tf, 題目, 程式碼(含 ___), 選項(第一個為正解；tf 為答案 true/false), 解說, 語言 ''/cpp/py, 難度 1-3（選填）, 新增日期（選填）]，題庫在 questions.json */
+/* 題目：[單元, 類型 mc/fill/tf/ord（排程式碼：選項依正確順序列出各段）, 題目, 程式碼(含 ___), 選項(第一個為正解；tf 為答案 true/false), 解說, 語言 ''/cpp/py, 難度 1-3（選填）, 新增日期（選填）]，題庫在 questions.json */
 const LANGS={cpp:{name:'C++',sub:'STL、指標、priority_queue'},py:{name:'Python',sub:'dict、heapq、list 切片'}};
 const Q=__QUESTIONS__;
 /* 模式辨識題：題目 → 單元 */
@@ -298,7 +309,7 @@ function renderHome(){
   $('ringC').style.strokeDashoffset=done?0:144.5;$('ringT').textContent=(done?1:0)+'/1';
   $('goalT').textContent=done?'今日目標完成！':'今日目標：完成 1 堂課';
   const dn=dueList().length,nw=newThisWeek();
-  $('goalS').textContent=(done?'想多練也可以，繼續累積經驗值':'大約 7 題，全部是選擇和填空')+(dn?'・'+dn+' 題到期複習':'')+(nw?'・本週新增 '+nw+' 題':'');
+  $('goalS').textContent=(done?'想多練也可以，繼續累積經驗值':'大約 7 題，選擇、填空和排程式碼')+(dn?'・'+dn+' 題到期複習':'')+(nw?'・本週新增 '+nw+' 題':'');
   $('mix').textContent=dn?'到期複習（'+dn+' 題）':'綜合練習';
   $('go').textContent=done?'再來一堂':'開始今天的課';
   if(!$('say').dataset.set){$('say').dataset.set=1;say(done?'今天的份完成了，明天見！':st>0?'連續 '+st+' 天了，別讓火熄掉！':LINES[new Date().getDate()%LINES.length])}
@@ -328,7 +339,9 @@ function buildLesson(unit){
     const dueU=pool.filter(q=>isDue(q.id)).sort(byDue);
     const fresh=shuffle(pool.filter(q=>!S.srs[q.id])).sort((a,b)=>(a[7]||1)-(b[7]||1));
     const later=shuffle(pool.filter(q=>S.srs[q.id]&&!isDue(q.id))).sort(byDue);
-    qs=[...dueU,...fresh,...later].slice(0,6-reviews.length).concat(reviews);
+    const main=[...dueU,...fresh,...later],ord=main.find(q=>q[1]==='ord');
+    /* 有排程式碼題的關卡，每堂課放一題，排在模板題後面（先看範例 → 挖空 → 排序） */
+    qs=ord?main.filter(q=>q!==ord).slice(0,5-reviews.length).concat([ord],reviews):main.slice(0,6-reviews.length).concat(reviews);
     const done=U.filter(([k])=>openU(k)).map(x=>x[0]);
     const recPool=REC.filter(r=>r[1]===unit||done.includes(r[1]));
     if(recPool.length) qs.push(recQ(shuffle(recPool)[0]));
@@ -359,6 +372,7 @@ function norm(q){
   if(q.rec)return {kind:'辨識模式',type:'mc',q:q.q,code:'',opts:q.o,ans:0,e:q.e};
   const [u,type,text,code,o,e]=q;
   const lg=q[6]?' · '+LANGS[q[6]].name:'';
+  if(type==='ord')return {kind:'排程式碼 · '+UN[u]+lg,type:'ord',q:text,code:'',opts:o,ans:null,e};
   if(type==='tf')return {kind:'是非題 · '+UN[u]+lg,type:'tf',q:text,code,opts:['對','錯'],ans:o?0:1,e,fixed:true};
   return {kind:(type==='fill'?'填空題 · ':'選擇題 · ')+UN[u]+lg,type,q:text,code,opts:o,ans:0,e};
 }
@@ -370,29 +384,51 @@ function next(){
   $('barI').style.width=Math.round(L.done/L.total*100)+'%';
   const lf=$('lfoot');lf.className='lfoot';
   const ck=$('check');ck.textContent='檢查';ck.className='big';ck.disabled=true;
+  if(n.type==='ord'){
+    let ord=shuffle(n.opts.map((_,i)=>i));
+    for(let t=0;t<5&&ord.every((v,k)=>n.opts[v]===n.opts[k]);t++)ord=shuffle(ord);
+    L.cur.order=ord;L.sel=[];
+    $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>
+    <p class="mute small ordhint">依照執行順序，點下面的程式碼排上去；點排好的那段可以拿回來。</p>
+    <div class="ordA" id="ordA" aria-label="你排的順序"></div><div class="ordB" id="ordB" aria-label="可以用的程式碼"></div>`;
+    renderOrd();$('lbody').scrollTop=0;return;
+  }
   const codeHtml=n.code?'<pre>'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>')+'</pre>':'';
   const chips=n.type==='fill'||n.type==='tf';
   $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${codeHtml}
   <div class="opts ${chips?'chips':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>`;
   $('lbody').scrollTop=0;
 }
+function ordOk(){const n=L.cur;return L.sel.length===n.opts.length&&L.sel.every((v,k)=>n.opts[v]===n.opts[k])}
+function renderOrd(){
+  const n=L.cur,fb=L.state!=='pick',left=n.opts.length-L.sel.length;
+  $('ordA').innerHTML=L.sel.map((v,k)=>`<button class="ln ${fb?(n.opts[v]===n.opts[k]?'right':'wrong'):''}" data-l="${v}" data-in="1">${esc(n.opts[v])}</button>`).join('')+(left&&!fb?`<div class="ln ph">${L.sel.length?'還有 '+left+' 段':'第 1 段放這裡'}</div>`:'');
+  $('ordB').innerHTML=fb?'':n.order.map(v=>{const u=L.sel.includes(v);return `<button class="ln ${u?'used':''}" data-l="${v}" ${u?'tabindex="-1" aria-hidden="true"':''}>${esc(n.opts[v])}</button>`}).join('');
+  $('check').disabled=fb?false:left>0;
+}
+function pickLine(v,isIn){
+  if(!L||L.state!=='pick'||L.cur.type!=='ord')return;
+  if(isIn)L.sel=L.sel.filter(x=>x!==v);else if(!L.sel.includes(v))L.sel.push(v);
+  renderOrd();
+}
 function pick(i){
   if(L.state!=='pick')return;
   L.sel=i;
-  document.querySelectorAll('.opt').forEach(b=>b.classList.toggle('sel',+b.dataset.o===i));
+  document.querySelectorAll('#lbody .opt').forEach(b=>b.classList.toggle('sel',+b.dataset.o===i));
   const bl=$('blank');if(bl){bl.textContent=L.cur.opts[i];bl.classList.add('fill')}
   $('check').disabled=false;
 }
 function check(){
-  const n=L.cur,ok=L.sel===n.ans,raw=L.curRaw,id=raw.id;
+  const n=L.cur,isOrd=n.type==='ord',ok=isOrd?ordOk():L.sel===n.ans,raw=L.curRaw,id=raw.id;
   L.state='fb';
-  document.querySelectorAll('.opt').forEach(b=>{const o=+b.dataset.o;if(o===n.ans)b.classList.add('right');else if(o===L.sel)b.classList.add('wrong')});
+  if(isOrd){renderOrd();if(!ok){$('ordB').innerHTML=`<div class="kind" style="margin-top:4px">正確順序</div><pre>${codeHtml(n.opts.join('\n'),raw[6])}</pre>`;setTimeout(()=>{try{$('ordB').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},350)}}
+  else document.querySelectorAll('#lbody .opt').forEach(b=>{const o=+b.dataset.o;if(o===n.ans)b.classList.add('right');else if(o===L.sel)b.classList.add('wrong')});
   S.seen[id]=(S.seen[id]||0)+1;
   if(!raw.rec&&!L.miss.has(id)){const r=S.srs[id]||{stage:0};if(ok){r.stage=Math.min((r.stage||0)+1,IVS.length-1);r.due=shift(ds(),IVS[r.stage])}else{r.stage=0;r.due=shift(ds(),IVS[0])}S.srs[id]=r}
   const lf=$('lfoot');lf.className='lfoot '+(ok?'ok':'no');
   $('why').style.display='';$('why').textContent=ok?'想再確認一次？看詳解 ›':'看不懂？看詳解 ›';
   const praise=['答對了！','太棒了！','完全正確！','漂亮！','就是這樣！'];
-  $('fbT').textContent=ok?praise[Math.floor(Math.random()*praise.length)]:'正確答案：'+n.opts[n.ans];
+  $('fbT').textContent=ok?praise[Math.floor(Math.random()*praise.length)]:isOrd?'順序不太對，看看正確順序':'正確答案：'+n.opts[n.ans];
   $('fbP').textContent=n.e;
   const ck=$('check');ck.textContent='繼續';ck.className='big '+(ok?'ok':'no');ck.disabled=false;
   L.queue.shift();
@@ -480,10 +516,12 @@ function openGuide(u,mode,head){
 function closeGuide(){$('gS').classList.remove('on')}
 function explainHead(){
   const n=L.cur,raw=L.curRaw,lang=raw.rec?S.lang:(raw[6]||S.lang);
-  const right=n.opts[n.ans],mine=L.sel!=null?n.opts[L.sel]:null,ok=L.sel===n.ans;
+  const isOrd=n.type==='ord',right=isOrd?n.opts.join('\n'):n.opts[n.ans],mine=isOrd?L.sel.map(v=>n.opts[v]).join('\n'):L.sel!=null?n.opts[L.sel]:null,ok=isOrd?ordOk():L.sel===n.ans;
   let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`;
+  if(isOrd)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你排的順序</small><pre>${codeHtml(mine,lang)}</pre></div>`}<div class="ri"><small>正確順序</small><pre>${codeHtml(right,lang)}</pre></div></div>`;
+  else{
   if(n.code) h+=`<pre>${codeHtml(n.code,lang,n.type==='fill'?right:null)}</pre>`;
-  h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你的答案</small>${esc(mine)}</div>`}<div class="ri"><small>正確答案</small>${esc(right)}</div></div>`;
+  h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你的答案</small>${esc(mine)}</div>`}<div class="ri"><small>正確答案</small>${esc(right)}</div></div>`;}
   h+=`<p style="font-weight:700">${esc(n.e)}</p>`;
   const det=!raw.rec&&raw[9];if(det)h+=`<p>${esc(det)}</p>`;
   h+=`<button class="why" id="rep" style="color:var(--mute)">這題怪怪的？回報給我 ›</button>`;
@@ -493,7 +531,7 @@ function explainHead(){
 const REASONS=['正確答案好像是錯的','有兩個選項都對','程式碼有錯或跑不動','題目或解說看不懂','其他'];
 function reportSheet(){
   const n=L.cur,raw=L.curRaw,lang=raw.rec?'':(raw[6]||'');
-  const u=raw.rec?raw.u:raw[0],mine=L.sel!=null?n.opts[L.sel]:'';
+  const u=raw.rec?raw.u:raw[0],mine=n.type==='ord'?L.sel.map(v=>n.opts[v]).join(' ⏎ '):L.sel!=null?n.opts[L.sel]:'';
   const url=r=>'https://github.com/merisco/duck-dojo/issues/new?title='+encodeURIComponent('[題目回報] '+UN[u]+'：'+n.q.slice(0,30))+'&body='+encodeURIComponent(
     '原因：'+r+'\n\n單元：'+UN[u]+'（'+u+'）\n語言：'+(lang?LANGS[lang].name:'共用')+'\n類型：'+n.type+'\n題目：'+n.q+'\n'+
     (n.code?'程式碼：\n```\n'+n.code+'\n```\n':'')+'選項（第一個是目前設定的正解）：'+(raw.rec?raw.o:raw[4]===true||raw[4]===false?String(raw[4]):raw[4]).toString()+
@@ -512,6 +550,7 @@ function openUnit(k){
 }
 document.addEventListener('click',e=>{
   const g=s=>e.target.closest(s);let b;
+  if(b=g('[data-l]'))return pickLine(+b.dataset.l,!!b.dataset.in);
   if(b=g('[data-o]'))return pick(+b.dataset.o);
   if(b=g('#check')){if(!L)return;if(L.state==='pick'&&L.sel!==null)return check();if(L.state==='fb')return next();if(L.state==='end')return closeLesson();return}
   if(b=g('#quit')){if(L&&L.state!=='end'&&L.done>0){if(!$('quit').dataset.warn){$('quit').dataset.warn=1;$('fbT').textContent='';$('lfoot').className='lfoot no';$('fbT').textContent='確定要離開？';$('why').style.display='none';$('fbP').textContent='這堂課的進度不會保存。再按一次 × 離開。';setTimeout(()=>{delete $('quit').dataset.warn},3000);return}}delete $('quit').dataset.warn;return closeLesson()}

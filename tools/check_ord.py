@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""排程式碼題（ord）：把正確順序接起來，放進下面的測試外框實際編譯／執行，輸出要和預期一致。
+新增其他單元的 ord 題時，要在 HARNESS 補上該單元＋語言的外框與預期輸出。
+用法：python3 tools/check_ord.py"""
+import json, pathlib, subprocess, sys, tempfile, textwrap
+root = pathlib.Path(__file__).resolve().parent.parent
+CPP_HEAD = '#include <bits/stdc++.h>\nusing namespace std;\n'
+HARNESS = {
+ ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
+                 'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
+ ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),
+ ('ll', 'cpp'): (CPP_HEAD + 'struct ListNode { int val; ListNode* next; ListNode(int v) : val(v), next(nullptr) {} };\n'
+                 'ListNode* rev(ListNode* head) {\n{code}\n}\n'
+                 'int main() { ListNode* h = nullptr; for (int v = 4; v >= 1; v--) { ListNode* n = new ListNode(v); n->next = h; h = n; }\n'
+                 '  for (ListNode* p = rev(h); p; p = p->next) cout << p->val << " "; cout << endl; }\n', '4 3 2 1'),
+ ('ll', 'py'): ('class ListNode:\n    def __init__(self, v, nxt=None):\n        self.val, self.next = v, nxt\n'
+                'def rev(head):\n{code4}\nh = ListNode(1, ListNode(2, ListNode(3, ListNode(4))))\np = rev(h)\nout = []\n'
+                'while p:\n    out.append(p.val)\n    p = p.next\nprint(*out)\n', '4 3 2 1'),
+ ('graph', 'cpp'): (CPP_HEAD + 'int main() { vector<vector<int>> adj = {{1, 2}, {0, 3}, {0}, {1}, {}}; int start = 0;\n'
+                    '  vector<bool> seen(adj.size());\n{code}\n  for (bool s : seen) cout << s << " "; cout << endl; }\n', '1 1 1 1 0'),
+ ('graph', 'py'): ('from collections import deque\ndef bfs(adj, start):\n{code4}\n    return seen\n'
+                   'print(sorted(bfs({0: [1, 2], 1: [0, 3], 2: [0], 3: [1], 4: []}, 0)))\n', '[0, 1, 2, 3]'),
+ ('bt', 'cpp'): (CPP_HEAD + 'vector<vector<int>> res;\nvector<int> path;\n{code}\n'
+                 'int main() { vector<int> nums = {1, 2, 3}; bt(nums, 0); cout << res.size() << ":";\n'
+                 '  for (auto& s : res) { cout << " ["; for (int x : s) cout << x; cout << "]"; } cout << endl; }\n',
+                 '8: [] [1] [12] [123] [13] [2] [23] [3]'),
+ ('bt', 'py'): ('nums = [1, 2, 3]\nres, path = [], []\n{code}\nbt(0)\nprint(len(res), res)\n',
+                '8 [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]'),
+}
+qs = [q for q in json.loads((root/'questions.json').read_text()) if q[1] == 'ord']
+err = []
+with tempfile.TemporaryDirectory() as d:
+    d = pathlib.Path(d)
+    for i, q in enumerate(qs):
+        key = (q[0], q[6]); tag = f'{q[0]}/{q[6]} {q[2]}'
+        if key not in HARNESS: err.append(f'{tag}: tools/check_ord.py 沒有這個單元＋語言的測試外框'); continue
+        tpl, want = HARNESS[key]
+        code = '\n'.join(q[4])
+        src = tpl.replace('{code4}', textwrap.indent(code, '    ')).replace('{code}', code)
+        if q[6] == 'cpp':
+            (d/f'{i}.cpp').write_text(src)
+            r = subprocess.run(['g++', '-std=c++17', '-o', str(d/f'{i}'), str(d/f'{i}.cpp')], capture_output=True, text=True)
+            if r.returncode: err.append(f'{tag}: 編譯失敗\n{r.stderr[-800:]}'); continue
+            r = subprocess.run([str(d/f'{i}')], capture_output=True, text=True, timeout=10)
+        else:
+            (d/f'{i}.py').write_text(src)
+            r = subprocess.run(['python3', str(d/f'{i}.py')], capture_output=True, text=True, timeout=10)
+        got = r.stdout.strip()
+        if r.returncode or got != want: err.append(f'{tag}: 執行結果 {got!r}，預期 {want!r}\n{r.stderr[-500:]}')
+        else: print(f'✓ {tag} → {got}')
+if err:
+    print('\n'.join(err)); sys.exit(1)
+print(f'ord OK（{len(qs)} 題）')

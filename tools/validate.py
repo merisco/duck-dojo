@@ -13,10 +13,18 @@ for i, q in enumerate(qs):
     if lang not in ('', 'cpp', 'py'): err.append(f'{tag}: 語言要是 "" / "cpp" / "py"')
     u, t, text, code, opts, expl = q[:6]
     if u not in UNITS: err.append(f'{tag}: 未知單元 {u}')
-    if t not in ('mc','fill','tf'): err.append(f'{tag}: 未知類型 {t}')
+    if t not in ('mc','fill','tf','ord'): err.append(f'{tag}: 未知類型 {t}')
     if not text.strip() or not expl.strip(): err.append(f'{tag}: 題目或解說是空的')
     if t == 'tf':
         if not isinstance(opts, bool): err.append(f'{tag}: 是非題第 5 欄要是 true/false')
+    elif t == 'ord':
+        if not (isinstance(opts, list) and 4 <= len(opts) <= 7 and all(isinstance(o,str) and o.strip() for o in opts)):
+            err.append(f'{tag}: 排程式碼題的選項要 4~7 段非空字串（依正確順序）')
+        elif len(set(opts)) != len(opts): err.append(f'{tag}: 排程式碼題的段落不能重複')
+        elif sum(o.count('\n')+1 for o in opts) > 10: err.append(f'{tag}: 排程式碼題總共不要超過 10 行')
+        if code: err.append(f'{tag}: 排程式碼題的程式碼欄要是空的（程式碼放在選項）')
+        if lang == '': err.append(f'{tag}: 排程式碼題要標語言 cpp 或 py')
+        code = '\n'.join(opts) if isinstance(opts, list) else ''
     else:
         if not (isinstance(opts, list) and 2 <= len(opts) <= 4 and all(isinstance(o,str) and o.strip() for o in opts)):
             err.append(f'{tag}: 選項要 2~4 個非空字串')
