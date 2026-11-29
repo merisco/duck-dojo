@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""檢查 questions.json 格式。用法：python3 tools/validate.py"""
+import json, pathlib, re, sys, datetime
+root = pathlib.Path(__file__).resolve().parent.parent
+UNITS = {'hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph','iv','greedy','dp1','dp2','bit'}
+qs = json.loads((root/'questions.json').read_text())
+err = []
+seen = {}
+for i, q in enumerate(qs):
+    tag = f'#{i} {q[2][:20] if len(q)>2 else q}'
+    if not (6 <= len(q) <= 8): err.append(f'{tag}: 欄位數應為 6~8'); continue
+    u, t, text, code, opts, expl = q[:6]
+    if u not in UNITS: err.append(f'{tag}: 未知單元 {u}')
+    if t not in ('mc','fill','tf'): err.append(f'{tag}: 未知類型 {t}')
+    if not text.strip() or not expl.strip(): err.append(f'{tag}: 題目或解說是空的')
+    if t == 'tf':
+        if not isinstance(opts, bool): err.append(f'{tag}: 是非題第 5 欄要是 true/false')
+    else:
+        if not (isinstance(opts, list) and 2 <= len(opts) <= 4 and all(isinstance(o,str) and o.strip() for o in opts)):
+            err.append(f'{tag}: 選項要 2~4 個非空字串')
+        elif len(set(opts)) != len(opts): err.append(f'{tag}: 選項重複')
+    if t == 'fill' and code.count('___') != 1: err.append(f'{tag}: 填空題程式碼要剛好一個 ___')
+    if t != 'fill' and '___' in code: err.append(f'{tag}: 非填空題不該有 ___')
+    if len(q) >= 7 and q[6] not in (1,2,3): err.append(f'{tag}: 難度要是 1/2/3')
+    if len(q) == 8:
+        try: datetime.date.fromisoformat(q[7])
+        except Exception: err.append(f'{tag}: 日期格式要 YYYY-MM-DD')
+    key = (u, text.strip(), code.strip())
+    if key in seen: err.append(f'{tag}: 和 #{seen[key]} 重複')
+    seen[key] = i
+    if re.search(r'\b(enumerate|elif|def |heapq|None\b|True\b|False\b)', code): err.append(f'{tag}: 程式碼看起來是 Python，應為 C++')
+print(f'{len(qs)} 題', '，'.join(f'{u}:{sum(1 for q in qs if q[0]==u)}' for u in sorted(UNITS)))
+if err:
+    print('\n'.join(err)); sys.exit(1)
+print('OK')

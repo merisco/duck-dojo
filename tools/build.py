@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""由 src/web.html（網頁版）產生 core.js（Scriptable 主程式）。
-用法：python3 tools/build.py"""
+"""由 src/web.html＋questions.json 產生 dist/web.html（網頁版）與 core.js（Scriptable 主程式）。
+用法：python3 tools/validate.py && python3 tools/build.py"""
 import re, json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
+qs = json.loads((root/'questions.json').read_text())
 h = (root/'src/web.html').read_text()
+assert h.count('__QUESTIONS__') == 1
+qjs = '[\n' + ',\n'.join(json.dumps(q, ensure_ascii=False) for q in qs) + '\n]'
+h = h.replace('__QUESTIONS__', qjs.replace('</', '<\\/'))
+(root/'dist').mkdir(exist_ok=True)
+(root/'dist/web.html').write_text(h)
 def rep(a, b):
     global h
     assert a in h, a[:60]
@@ -20,4 +26,4 @@ rep("applyFreeze();renderHome();",
 rep("<script>\n{\nconst U=[", "<script>/*__STATE__*/</script>\n<script>\n{\nconst U=[")
 core = (root/'src/core_head.js').read_text() + "const HTML = " + json.dumps(h, ensure_ascii=False) + ";\n\n" + (root/'src/core_tail.js').read_text()
 (root/'core.js').write_text(core)
-print('core.js', len(core))
+print('questions', len(qs), '| core.js', len(core))

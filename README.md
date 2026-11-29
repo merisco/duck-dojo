@@ -8,6 +8,15 @@
 
 學習進度存在 iCloud 雲碟 › Scriptable › duck-dojo › state.json，不會上傳到這裡。
 
+## 題庫
+`questions.json`，每題一列：`[單元, 類型, 題目, 程式碼, 選項, 解說, 難度?, 新增日期?]`
+- 單元：hash two win stack bs ll tree trie heap bt graph iv greedy dp1 dp2 bit
+- 類型：`mc` 選擇、`fill` 填空（程式碼裡剛好一個 `___`）、`tf` 是非（選項欄放 true/false）
+- 選項的**第一個是正解**，畫面上會自動打亂
+- 難度 1 觀念、2 語法／模板、3 小變化；新增日期 `YYYY-MM-DD` 會在首頁顯示「本週新增」
+- 程式碼一律 C++
+
 ## 開發
-- `src/web.html`：網頁版原始碼（也是題庫所在）。題目程式碼為 C++。
-- `python3 tools/build.py`：由 `src/web.html` 產生 `core.js`。
+- `src/web.html`：網頁版原始碼（題目由 build 注入）
+- `python3 tools/validate.py && python3 tools/build.py`：驗證題庫並產生 `dist/web.html` 與 `core.js`
+- 間隔複習：答對 3 → 7 → 21 → 60 天，答錯隔天再出
