@@ -23,6 +23,8 @@
 `guide.json`：每個單元一份教學，欄位 `an` 生活比喻、`idea` 核心觀念、`when` 什麼時候用、`ex` 一步一步的範例（`t` 題目、`s` 步驟）、`cpp` / `py` 模板、`pit` 常見錯誤。`demo` 完整範例（LeetCode 題號 `lc`、可執行的 `cpp` / `py` 程式、實際執行輸出 `out`、`talk` 面試時怎麼講）、`more` 延伸練習題、`read` 延伸閱讀。範例程式改動後要實際編譯執行，更新 `out`。第一次進某個關卡會先顯示，點關卡也可以隨時看。
 
 ## 開發
+- 推送前一律執行 `python3 tools/check.py`（驗證、建置、語法、模擬 Scriptable、瀏覽器實際上一堂課）
+- 改善清單見 ROADMAP.md，更新紀錄見 CHANGELOG.md
 - `src/web.html`：網頁版原始碼（題目由 build 注入）
 - `python3 tools/validate.py && python3 tools/build.py`：驗證題庫並產生 `dist/web.html` 與 `core.js`
 - 間隔複習：答對 3 → 7 → 21 → 60 天，答錯隔天再出
