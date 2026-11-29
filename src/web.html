@@ -130,6 +130,16 @@ pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;b
 .lfoot.ok .why{color:var(--okd)}.lfoot.no .why{color:var(--nod)}
 .usheet h2{margin:0 0 2px}
 .ubtns{display:grid;gap:12px;margin-top:16px}
+.links{display:grid;gap:8px}
+.lk{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;color:inherit;text-decoration:none;min-height:52px}
+.lk b{display:block;font-size:15px;line-height:1.35}.lk small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
+.lk span:not(.dot):not(.arr){flex:1}.lk .arr{color:var(--mute);font-weight:900}
+.lk .dot{width:10px;height:10px;border-radius:50%;flex:none}.dot.E{background:var(--ok)}.dot.M{background:var(--yd)}.dot.H{background:var(--no)}
+.gbody a{color:var(--yd);font-weight:700}
+.run{background:#14161b;color:#d8f5e6;border-radius:12px;padding:10px 14px;margin:-6px 0 12px;font:500 14px/1.5 "JetBrains Mono",monospace}
+.run small{display:block;color:#7fd4a8;font:700 12px "Noto Sans TC",sans-serif;margin-bottom:2px}.run code{white-space:pre-wrap;word-break:break-word}
+.talk{border-left:4px solid var(--y);background:var(--card);border-radius:0 14px 14px 0;padding:10px 14px}
+.talk b{display:block;font-weight:900;margin-bottom:2px}
 .langb{border:2px solid var(--line);border-radius:12px;padding:4px 8px 4px 10px;font-size:15px;min-height:40px;gap:2px}
 .lsheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
 .lsheet.on{display:flex}
@@ -189,7 +199,10 @@ pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;b
   <div class="foot">
     <button class="big ghost" id="mix">錯題複習＋綜合練習</button>
     <p class="mute small" id="syncNote" style="text-align:center">進度存在這台裝置</p>
-    <p class="mute small" style="text-align:center;opacity:.6">版本 __BUILD__</p>
+    <h2>學習資源</h2>
+    <p class="mute small" style="margin:0 0 10px">小鴨負責每天保持手感；想深入學一個主題時，從這裡挑一個看。</p>
+    <div class="links" id="res"></div>
+    <p class="mute small" style="text-align:center;opacity:.6;margin-top:18px">版本 __BUILD__</p>
   </div>
 </main>
 
@@ -411,6 +424,15 @@ function finish(){
 }
 function closeLesson(){$('lesson').classList.remove('on');document.body.style.overflow='';L=null;$('say').dataset.set='';renderHome()}
 
+/* ---------- 資源 ---------- */
+const RES=[
+['代碼隨想錄','https://programmercarl.com/','簡體中文、C++ 為主。200 道經典題照順序刷，每題都有圖解，非常適合初學者'],
+['leetcode-master（代碼隨想錄 GitHub）','https://github.com/youngyangyang04/leetcode-master','同上的開源版本，附多語言解答'],
+['Tech Interview Handbook','https://www.techinterviewhandbook.org/algorithms/study-cheatsheet/','英文。各主題重點、邊界情況、面試注意事項與推薦題'],
+['NeetCode Roadmap','https://neetcode.io/roadmap','英文。150 題依主題排成路線圖，每題有影片講解'],
+['LeetCode 75','https://leetcode.com/studyplan/leetcode-75/','LeetCode 官方 75 題學習計畫'],
+['一畝三分地・刷題版','https://www.1point3acres.com/bbs/forum-84-1.html','面試經驗、各公司高頻題討論（部分內容需要登入）'],
+['刷題道場','https://claude.ai/artifact/TTcm9nWfFvKA1crwhyxLrm','你的另一個 app：151 題 LeetCode 真題、計時、提示、AI 教練']];
 /* ---------- 教學 ---------- */
 const DUCK='<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#duckS"/></svg>';
 function codeHtml(code,lang,fillAns){
@@ -433,7 +455,18 @@ function guideHtml(u){
   <ol class="steps" id="gSteps">${shown.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
   ${gStep<g.ex.s.length-1?`<button class="nextstep" id="gNext">下一步（${gStep+1}/${g.ex.s.length}）</button>`:''}
   <h3><i>4</i>${LANGS[lang].name} 模板</h3><pre>${codeHtml(lang==='py'?g.py:g.cpp,lang)}</pre>
-  <h3><i>5</i>常見錯誤</h3><ul class="pit">${g.pit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  <h3><i>5</i>常見錯誤</h3><ul class="pit">${g.pit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  ${g.demo?demoHtml(g.demo,lang):''}
+  ${g.more?`<h3><i>7</i>延伸練習（LeetCode 真題）</h3><div class="links">${g.more.map(([s,t,d])=>`<a class="lk" href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener"><span class="dot ${d}"></span><span><b>${esc(t)}</b><small>${{E:'Easy',M:'Medium',H:'Hard'}[d]} · leetcode.com</small></span><span class="arr">↗</span></a>`).join('')}</div>`:''}
+  ${g.read?`<h3><i>8</i>延伸閱讀</h3><div class="links">${g.read.map(([t,u,s])=>u?`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener"><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="arr">↗</span></a>`:`<div class="lk"><span><b>${esc(t)}</b><small>${esc(s)}</small></span></div>`).join('')}</div>`:''}`;
+}
+function demoHtml(d,lang){
+  return `<h3><i>6</i>完整範例：LeetCode ${esc(d.zh)}</h3>
+  <p style="margin:0 0 6px"><a href="https://leetcode.com/problems/${d.lc}/" target="_blank" rel="noopener">在 LeetCode 開這題 ↗</a>　<a href="https://leetcode.cn/problems/${d.lc}/" target="_blank" rel="noopener">力扣中文版 ↗</a></p>
+  <p style="margin:0 0 8px"><b>輸入：</b>${esc(d.inp)}</p>
+  <pre>${codeHtml(lang==='py'?d.py:d.cpp,lang)}</pre>
+  <div class="run"><small>▶ 執行結果（${LANGS[lang].name}）</small><code>${esc(d.out[lang]||d.out.cpp)}</code></div>
+  <div class="talk"><b>面試時這樣講</b>${esc(d.talk)}</div>`;
 }
 function openGuide(u,mode,head){
   gUnit=u;gMode=mode;gStep=0;
@@ -486,6 +519,7 @@ document.addEventListener('keydown',e=>{
   const n=parseInt(e.key,10);if(n>=1&&n<=4&&L.state==='pick'){const bs=document.querySelectorAll('.opt');if(bs[n-1])pick(+bs[n-1].dataset.o)}
 });
 
+$('res').innerHTML=RES.map(([t,u,s])=>`<a class="lk" href="${u}" target="_blank" rel="noopener"><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="arr">↗</span></a>`).join('');
 applyFreeze();renderHome();
 
 (async()=>{

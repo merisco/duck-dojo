@@ -25,6 +25,48 @@
   "pit": [
    "要先查再登記，不然會跟自己配對",
    "C++ 用 seen[key] 查詢時，key 不存在會被自動新增；只想問「有沒有」要用 count 或 find"
+  ],
+  "demo": {
+   "lc": "two-sum",
+   "zh": "1. 兩數之和",
+   "d": "E",
+   "inp": "nums = [2, 7, 11, 15], target = 9",
+   "talk": "先講暴力解：兩層迴圈試每一對，O(n²)。再優化：邊走邊把看過的數存進雜湊表，每個數只要查一次「搭檔在不在」，O(n) 時間、O(n) 空間。最後拿 [3, 3]、target 6 測重複值。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& nums, int target) {\n    unordered_map<int, int> seen;  // 值 → 索引\n    for (int i = 0; i < nums.size(); i++) {\n        int need = target - nums[i];\n        if (seen.count(need)) return {seen[need], i};\n        seen[nums[i]] = i;\n    }\n    return {};\n}\n\nint main() {\n    vector<int> nums = {2, 7, 11, 15};\n    auto r = twoSum(nums, 9);\n    cout << \"[\" << r[0] << \", \" << r[1] << \"]\" << endl;\n}",
+   "py": "def two_sum(nums, target):\n    seen = {}                      # 值 -> 索引\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n\nprint(two_sum([2, 7, 11, 15], 9))",
+   "out": {
+    "cpp": "[0, 1]",
+    "py": "[0, 1]"
+   }
+  },
+  "more": [
+   [
+    "group-anagrams",
+    "49. 字母異位詞分組",
+    "M"
+   ],
+   [
+    "longest-consecutive-sequence",
+    "128. 最長連續序列",
+    "M"
+   ],
+   [
+    "subarray-sum-equals-k",
+    "560. 和為 K 的子陣列",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Hash Table",
+    "https://www.techinterviewhandbook.org/algorithms/hash-table/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "《Cracking the Coding Interview》第 1 章 Arrays and Strings",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "two": {
@@ -54,6 +96,48 @@
   "pit": [
    "迴圈條件是 l < r，不是 l <= r（同一個元素不能用兩次）",
    "陣列沒排序就用左右夾擊，結果會錯"
+  ],
+  "demo": {
+   "lc": "two-sum-ii-input-array-is-sorted",
+   "zh": "167. 兩數之和 II（有序陣列）",
+   "d": "M",
+   "inp": "numbers = [2, 7, 11, 15], target = 9（答案用 1 開始的編號）",
+   "talk": "先說陣列已排序，所以可以用左右指針：和太小就移左邊、太大就移右邊。每一步都排除一個不可能的數，O(n) 時間、O(1) 空間，比雜湊表省空間。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& a, int target) {\n    int l = 0, r = a.size() - 1;\n    while (l < r) {\n        int s = a[l] + a[r];\n        if (s == target) return {l + 1, r + 1};\n        if (s < target) l++;\n        else r--;\n    }\n    return {};\n}\n\nint main() {\n    vector<int> a = {2, 7, 11, 15};\n    auto r = twoSum(a, 9);\n    cout << \"[\" << r[0] << \", \" << r[1] << \"]\" << endl;\n}",
+   "py": "def two_sum(a, target):\n    l, r = 0, len(a) - 1\n    while l < r:\n        s = a[l] + a[r]\n        if s == target:\n            return [l + 1, r + 1]\n        if s < target:\n            l += 1\n        else:\n            r -= 1\n    return []\n\nprint(two_sum([2, 7, 11, 15], 9))",
+   "out": {
+    "cpp": "[1, 2]",
+    "py": "[1, 2]"
+   }
+  },
+  "more": [
+   [
+    "valid-palindrome",
+    "125. 驗證回文串",
+    "E"
+   ],
+   [
+    "container-with-most-water",
+    "11. 盛最多水的容器",
+    "M"
+   ],
+   [
+    "3sum",
+    "15. 三數之和",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Array",
+    "https://www.techinterviewhandbook.org/algorithms/array/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "《Cracking the Coding Interview》第 1 章 Arrays and Strings",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "win": {
@@ -83,6 +167,48 @@
   "pit": [
    "窗口長度是 r − l + 1，不是 r − l",
    "縮左邊要用 while，用 if 可能縮不夠"
+  ],
+  "demo": {
+   "lc": "longest-substring-without-repeating-characters",
+   "zh": "3. 無重複字元的最長子字串",
+   "d": "M",
+   "inp": "s = \"abcabcbb\"",
+   "talk": "暴力解是枚舉所有子字串再檢查重複，O(n³)。滑動窗口：右邊一直加字元，出現重複就從左邊縮到不重複為止，每個字元最多進出一次，O(n)。邊界測試：空字串、全部相同 \"bbbb\"。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint lengthOfLongestSubstring(string s) {\n    unordered_map<char, int> cnt;\n    int l = 0, best = 0;\n    for (int r = 0; r < s.size(); r++) {\n        cnt[s[r]]++;\n        while (cnt[s[r]] > 1) { cnt[s[l]]--; l++; }\n        best = max(best, r - l + 1);\n    }\n    return best;\n}\n\nint main() {\n    cout << lengthOfLongestSubstring(\"abcabcbb\") << endl;\n}",
+   "py": "from collections import defaultdict\n\ndef length_of_longest_substring(s):\n    cnt = defaultdict(int)\n    l = best = 0\n    for r, ch in enumerate(s):\n        cnt[ch] += 1\n        while cnt[ch] > 1:\n            cnt[s[l]] -= 1\n            l += 1\n        best = max(best, r - l + 1)\n    return best\n\nprint(length_of_longest_substring(\"abcabcbb\"))",
+   "out": {
+    "cpp": "3",
+    "py": "3"
+   }
+  },
+  "more": [
+   [
+    "best-time-to-buy-and-sell-stock",
+    "121. 買賣股票的最佳時機",
+    "E"
+   ],
+   [
+    "longest-repeating-character-replacement",
+    "424. 替換後的最長重複字元",
+    "M"
+   ],
+   [
+    "minimum-window-substring",
+    "76. 最小覆蓋子字串",
+    "H"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：String",
+    "https://www.techinterviewhandbook.org/algorithms/string/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "《Cracking the Coding Interview》第 1 章 Arrays and Strings",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "stack": {
@@ -112,6 +238,53 @@
   "pit": [
    "C++ 的 pop() 不會回傳值，要先 top() 再 pop()",
    "拿之前要先檢查堆疊是不是空的"
+  ],
+  "demo": {
+   "lc": "valid-parentheses",
+   "zh": "20. 有效的括號",
+   "d": "E",
+   "inp": "s = \"({[]})\" 和 s = \"(]\"",
+   "talk": "觀察到「最後打開的括號要最先關掉」，就是後進先出，所以用堆疊。左括號放進去，右括號就跟堆頂配對；最後堆疊要是空的。O(n) 時間。邊界：只有右括號 \")\"、只有左括號 \"((\"。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nbool isValid(string s) {\n    unordered_map<char, char> match = {{')', '('}, {']', '['}, {'}', '{'}};\n    stack<char> st;\n    for (char ch : s) {\n        if (!match.count(ch)) st.push(ch);       // 左括號\n        else {\n            if (st.empty() || st.top() != match[ch]) return false;\n            st.pop();\n        }\n    }\n    return st.empty();\n}\n\nint main() {\n    cout << boolalpha << isValid(\"({[]})\") << \" \" << isValid(\"(]\") << endl;\n}",
+   "py": "def is_valid(s):\n    match = {')': '(', ']': '[', '}': '{'}\n    st = []\n    for ch in s:\n        if ch not in match:            # 左括號\n            st.append(ch)\n        elif not st or st.pop() != match[ch]:\n            return False\n    return not st\n\nprint(is_valid(\"({[]})\"), is_valid(\"(]\"))",
+   "out": {
+    "cpp": "true false",
+    "py": "True False"
+   }
+  },
+  "more": [
+   [
+    "daily-temperatures",
+    "739. 每日溫度",
+    "M"
+   ],
+   [
+    "min-stack",
+    "155. 最小堆疊",
+    "M"
+   ],
+   [
+    "largest-rectangle-in-histogram",
+    "84. 柱狀圖中最大的矩形",
+    "H"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Stack",
+    "https://www.techinterviewhandbook.org/algorithms/stack/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "OI Wiki：單調棧",
+    "https://oi-wiki.org/ds/monotonous-stack/",
+    "簡體中文、偏競賽程式，觀念講得很完整"
+   ],
+   [
+    "《Cracking the Coding Interview》第 3 章 Stacks and Queues",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "bs": {
@@ -139,6 +312,53 @@
   "pit": [
    "寫成 lo = mid（少了 + 1）可能無窮迴圈",
    "C++ 的 lo + hi 太大會溢位，寫 lo + (hi − lo) / 2"
+  ],
+  "demo": {
+   "lc": "binary-search",
+   "zh": "704. 二分搜尋",
+   "d": "E",
+   "inp": "nums = [-1, 0, 3, 5, 9, 12]，找 9 和 2",
+   "talk": "陣列已排序，所以每次看中間就能丟掉一半，O(log n)。面試時主動說明迴圈條件用 lo <= hi，以及 mid 寫成 lo + (hi − lo) / 2 避免溢位。邊界：只有一個元素、target 比全部都小或都大。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint search(vector<int>& nums, int target) {\n    int lo = 0, hi = nums.size() - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (nums[mid] == target) return mid;\n        if (nums[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}\n\nint main() {\n    vector<int> nums = {-1, 0, 3, 5, 9, 12};\n    cout << search(nums, 9) << \" \" << search(nums, 2) << endl;\n}",
+   "py": "def search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\nnums = [-1, 0, 3, 5, 9, 12]\nprint(search(nums, 9), search(nums, 2))",
+   "out": {
+    "cpp": "4 -1",
+    "py": "4 -1"
+   }
+  },
+  "more": [
+   [
+    "search-insert-position",
+    "35. 搜尋插入位置",
+    "E"
+   ],
+   [
+    "koko-eating-bananas",
+    "875. 愛吃香蕉的珂珂",
+    "M"
+   ],
+   [
+    "search-in-rotated-sorted-array",
+    "33. 搜尋旋轉排序陣列",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Sorting Searching",
+    "https://www.techinterviewhandbook.org/algorithms/sorting-searching/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "OI Wiki：二分",
+    "https://oi-wiki.org/basic/binary/",
+    "簡體中文、偏競賽程式，觀念講得很完整"
+   ],
+   [
+    "《Cracking the Coding Interview》第 10 章 Sorting and Searching",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "ll": {
@@ -167,6 +387,48 @@
   "pit": [
    "還沒記住 next 就改指向，後面整串就找不回來了",
    "忘了處理空串列（head 是空的）"
+  ],
+  "demo": {
+   "lc": "reverse-linked-list",
+   "zh": "206. 反轉鏈結串列",
+   "d": "E",
+   "inp": "1 → 2 → 3 → 4 → 5",
+   "talk": "用三個指標 prev、cur、nxt 一路往前，每一步把 cur 的箭頭改指向 prev。O(n) 時間、O(1) 空間。面試官常追問遞迴寫法，以及空串列、只有一個節點的情況。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct ListNode {\n    int val; ListNode* next;\n    ListNode(int v) : val(v), next(nullptr) {}\n};\n\nListNode* reverseList(ListNode* head) {\n    ListNode* prev = nullptr;\n    while (head) {\n        ListNode* nxt = head->next;\n        head->next = prev;\n        prev = head;\n        head = nxt;\n    }\n    return prev;\n}\n\nint main() {\n    ListNode* head = nullptr;\n    for (int v = 5; v >= 1; v--) {         // 建出 1→2→3→4→5\n        ListNode* n = new ListNode(v); n->next = head; head = n;\n    }\n    for (ListNode* p = reverseList(head); p; p = p->next)\n        cout << p->val << (p->next ? \" → \" : \"\\n\");\n}",
+   "py": "class ListNode:\n    def __init__(self, val, next=None):\n        self.val, self.next = val, next\n\ndef reverse_list(head):\n    prev = None\n    while head:\n        head.next, prev, head = prev, head, head.next\n    return prev\n\nhead = None\nfor v in range(5, 0, -1):          # 建出 1→2→3→4→5\n    head = ListNode(v, head)\nout, p = [], reverse_list(head)\nwhile p:\n    out.append(str(p.val)); p = p.next\nprint(\" → \".join(out))",
+   "out": {
+    "cpp": "5 → 4 → 3 → 2 → 1",
+    "py": "5 → 4 → 3 → 2 → 1"
+   }
+  },
+  "more": [
+   [
+    "merge-two-sorted-lists",
+    "21. 合併兩個有序鏈結串列",
+    "E"
+   ],
+   [
+    "linked-list-cycle",
+    "141. 環狀鏈結串列",
+    "E"
+   ],
+   [
+    "lru-cache",
+    "146. LRU 快取",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Linked List",
+    "https://www.techinterviewhandbook.org/algorithms/linked-list/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "《Cracking the Coding Interview》第 2 章 Linked Lists",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "tree": {
@@ -195,6 +457,48 @@
   "pit": [
    "忘了寫空節點的終止條件",
    "驗證 BST 只比父子不夠，要一路往下傳上下界"
+  ],
+  "demo": {
+   "lc": "maximum-depth-of-binary-tree",
+   "zh": "104. 二元樹的最大深度",
+   "d": "E",
+   "inp": "[3, 9, 20, null, null, 15, 7]（3 的左子 9、右子 20，20 下面有 15、7）",
+   "talk": "用遞迴：一棵樹的深度 = 1 + 左右子樹深度的最大值，空節點是 0。每個節點拜訪一次，O(n) 時間，空間是樹高 O(h)。也可以提 BFS 一層一層數的做法。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct TreeNode {\n    int val; TreeNode *left, *right;\n    TreeNode(int v) : val(v), left(nullptr), right(nullptr) {}\n};\n\nint maxDepth(TreeNode* root) {\n    if (!root) return 0;\n    return 1 + max(maxDepth(root->left), maxDepth(root->right));\n}\n\nint main() {\n    TreeNode* root = new TreeNode(3);\n    root->left = new TreeNode(9);\n    root->right = new TreeNode(20);\n    root->right->left = new TreeNode(15);\n    root->right->right = new TreeNode(7);\n    cout << maxDepth(root) << endl;\n}",
+   "py": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val, self.left, self.right = val, left, right\n\ndef max_depth(root):\n    if not root:\n        return 0\n    return 1 + max(max_depth(root.left), max_depth(root.right))\n\nroot = TreeNode(3, TreeNode(9), TreeNode(20, TreeNode(15), TreeNode(7)))\nprint(max_depth(root))",
+   "out": {
+    "cpp": "3",
+    "py": "3"
+   }
+  },
+  "more": [
+   [
+    "invert-binary-tree",
+    "226. 翻轉二元樹",
+    "E"
+   ],
+   [
+    "binary-tree-level-order-traversal",
+    "102. 二元樹的層序遍歷",
+    "M"
+   ],
+   [
+    "validate-binary-search-tree",
+    "98. 驗證二元搜尋樹",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Tree",
+    "https://www.techinterviewhandbook.org/algorithms/tree/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "《Cracking the Coding Interview》第 4 章 Trees and Graphs",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "trie": {
@@ -222,6 +526,48 @@
   "pit": [
    "忘了標記單字結尾，app 和 apple 會分不出來",
    "c − 'a' 這招只適用小寫英文字母"
+  ],
+  "demo": {
+   "lc": "implement-trie-prefix-tree",
+   "zh": "208. 實作 Trie（字首樹）",
+   "d": "M",
+   "inp": "insert(\"apple\")，再查 search(\"apple\")、search(\"app\")、startsWith(\"app\")",
+   "talk": "每個節點存 26 個子節點和一個「單字結尾」標記。insert、search、startsWith 都是沿著字母往下走，時間 O(單字長度)。面試時主動說明 search 和 startsWith 差在有沒有檢查結尾標記。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nclass Trie {\n    struct Node { Node* ch[26] = {}; bool end = false; };\n    Node* root = new Node();\n    Node* walk(const string& w) {\n        Node* p = root;\n        for (char c : w) {\n            if (!p->ch[c - 'a']) return nullptr;\n            p = p->ch[c - 'a'];\n        }\n        return p;\n    }\npublic:\n    void insert(string w) {\n        Node* p = root;\n        for (char c : w) {\n            if (!p->ch[c - 'a']) p->ch[c - 'a'] = new Node();\n            p = p->ch[c - 'a'];\n        }\n        p->end = true;\n    }\n    bool search(string w) { Node* p = walk(w); return p && p->end; }\n    bool startsWith(string w) { return walk(w) != nullptr; }\n};\n\nint main() {\n    Trie t; t.insert(\"apple\");\n    cout << boolalpha << t.search(\"apple\") << \" \"\n         << t.search(\"app\") << \" \" << t.startsWith(\"app\") << endl;\n}",
+   "py": "class Trie:\n    def __init__(self):\n        self.root = {}\n    def insert(self, w):\n        node = self.root\n        for ch in w:\n            node = node.setdefault(ch, {})\n        node['$'] = True\n    def _walk(self, w):\n        node = self.root\n        for ch in w:\n            if ch not in node:\n                return None\n            node = node[ch]\n        return node\n    def search(self, w):\n        node = self._walk(w)\n        return node is not None and '$' in node\n    def starts_with(self, w):\n        return self._walk(w) is not None\n\nt = Trie(); t.insert(\"apple\")\nprint(t.search(\"apple\"), t.search(\"app\"), t.starts_with(\"app\"))",
+   "out": {
+    "cpp": "true false true",
+    "py": "True False True"
+   }
+  },
+  "more": [
+   [
+    "design-add-and-search-words-data-structure",
+    "211. 新增與搜尋單字",
+    "M"
+   ],
+   [
+    "search-suggestions-system",
+    "1268. 搜尋推薦系統",
+    "M"
+   ],
+   [
+    "word-search-ii",
+    "212. 單字搜尋 II",
+    "H"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Trie",
+    "https://www.techinterviewhandbook.org/algorithms/trie/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "《Cracking the Coding Interview》第 4 章 Trees and Graphs",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "heap": {
@@ -252,6 +598,48 @@
   "pit": [
    "搞混兩種語言的預設（C++ 最大、Python 最小）",
    "C++ 的 pop() 不回傳值，要先 top()"
+  ],
+  "demo": {
+   "lc": "kth-largest-element-in-an-array",
+   "zh": "215. 陣列中的第 K 個最大元素",
+   "d": "M",
+   "inp": "nums = [3, 2, 1, 5, 6, 4], k = 2",
+   "talk": "最直接是排序後取第 k 個，O(n log n)。更好的是維護大小為 k 的最小堆，O(n log k)，堆頂就是答案。可以再提 Quickselect 平均 O(n)，但通常寫堆就夠了。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint findKthLargest(vector<int>& nums, int k) {\n    priority_queue<int, vector<int>, greater<int>> pq;  // 最小堆\n    for (int x : nums) {\n        pq.push(x);\n        if (pq.size() > k) pq.pop();\n    }\n    return pq.top();\n}\n\nint main() {\n    vector<int> nums = {3, 2, 1, 5, 6, 4};\n    cout << findKthLargest(nums, 2) << endl;\n}",
+   "py": "import heapq\n\ndef find_kth_largest(nums, k):\n    h = []\n    for x in nums:\n        heapq.heappush(h, x)\n        if len(h) > k:\n            heapq.heappop(h)\n    return h[0]\n\nprint(find_kth_largest([3, 2, 1, 5, 6, 4], 2))",
+   "out": {
+    "cpp": "5",
+    "py": "5"
+   }
+  },
+  "more": [
+   [
+    "k-closest-points-to-origin",
+    "973. 最接近原點的 K 個點",
+    "M"
+   ],
+   [
+    "top-k-frequent-elements",
+    "347. 前 K 個高頻元素",
+    "M"
+   ],
+   [
+    "find-median-from-data-stream",
+    "295. 資料流的中位數",
+    "H"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Heap",
+    "https://www.techinterviewhandbook.org/algorithms/heap/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "《Cracking the Coding Interview》第 4 章 Trees and Graphs",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "bt": {
@@ -280,6 +668,53 @@
   "pit": [
    "忘了撤銷，選擇會一直累積",
    "Python 存 path 沒複製，最後全部變成空的"
+  ],
+  "demo": {
+   "lc": "subsets",
+   "zh": "78. 子集",
+   "d": "M",
+   "inp": "nums = [1, 2, 3]",
+   "talk": "每個元素都有「選或不選」兩種，總共 2ⁿ 個子集。用回溯：做選擇、往下遞迴、撤銷選擇。時間 O(n·2ⁿ)，因為每個子集都要複製一份。面試時可以畫出遞迴樹來說明。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> res;\nvector<int> path;\n\nvoid bt(vector<int>& nums, int start) {\n    res.push_back(path);\n    for (int i = start; i < nums.size(); i++) {\n        path.push_back(nums[i]);\n        bt(nums, i + 1);\n        path.pop_back();\n    }\n}\n\nint main() {\n    vector<int> nums = {1, 2, 3};\n    bt(nums, 0);\n    for (auto& s : res) {\n        cout << \"[\";\n        for (int i = 0; i < s.size(); i++) cout << (i ? \",\" : \"\") << s[i];\n        cout << \"] \";\n    }\n    cout << endl;\n}",
+   "py": "def subsets(nums):\n    res, path = [], []\n    def bt(start):\n        res.append(path[:])\n        for i in range(start, len(nums)):\n            path.append(nums[i])\n            bt(i + 1)\n            path.pop()\n    bt(0)\n    return res\n\nprint(subsets([1, 2, 3]))",
+   "out": {
+    "cpp": "[] [1] [1,2] [1,2,3] [1,3] [2] [2,3] [3]",
+    "py": "[[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]"
+   }
+  },
+  "more": [
+   [
+    "permutations",
+    "46. 全排列",
+    "M"
+   ],
+   [
+    "combination-sum",
+    "39. 組合總和",
+    "M"
+   ],
+   [
+    "word-search",
+    "79. 單字搜尋",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Recursion",
+    "https://www.techinterviewhandbook.org/algorithms/recursion/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "OI Wiki：回溯法",
+    "https://oi-wiki.org/search/backtracking/",
+    "簡體中文、偏競賽程式，觀念講得很完整"
+   ],
+   [
+    "《Cracking the Coding Interview》第 8 章 Recursion and Dynamic Programming",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "graph": {
@@ -307,6 +742,53 @@
   "pit": [
    "忘了標記拜訪過，會無限遞迴",
    "邊界檢查要放在讀 g[r][c] 之前"
+  ],
+  "demo": {
+   "lc": "number-of-islands",
+   "zh": "200. 島嶼數量",
+   "d": "M",
+   "inp": "4×5 的網格（1 是陸地、0 是水），見程式碼",
+   "talk": "把網格看成圖，上下左右相連。掃過每一格，遇到陸地就答案 +1，再用 DFS 把整座島標成水，避免重複計算。每格最多拜訪一次，O(行 × 列)。可以提 BFS 或併查集也能做。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid dfs(vector<vector<char>>& g, int r, int c) {\n    if (r < 0 || c < 0 || r >= g.size() || c >= g[0].size()) return;\n    if (g[r][c] != '1') return;\n    g[r][c] = '0';\n    dfs(g, r + 1, c); dfs(g, r - 1, c); dfs(g, r, c + 1); dfs(g, r, c - 1);\n}\n\nint numIslands(vector<vector<char>>& g) {\n    int cnt = 0;\n    for (int r = 0; r < g.size(); r++)\n        for (int c = 0; c < g[0].size(); c++)\n            if (g[r][c] == '1') { cnt++; dfs(g, r, c); }\n    return cnt;\n}\n\nint main() {\n    vector<vector<char>> g = {\n        {'1','1','0','0','0'},\n        {'1','1','0','0','0'},\n        {'0','0','1','0','0'},\n        {'0','0','0','1','1'}};\n    cout << numIslands(g) << endl;\n}",
+   "py": "def num_islands(g):\n    R, C = len(g), len(g[0])\n    def dfs(r, c):\n        if not (0 <= r < R and 0 <= c < C) or g[r][c] != '1':\n            return\n        g[r][c] = '0'\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            dfs(r + dr, c + dc)\n    cnt = 0\n    for r in range(R):\n        for c in range(C):\n            if g[r][c] == '1':\n                cnt += 1\n                dfs(r, c)\n    return cnt\n\ng = [list(\"11000\"), list(\"11000\"), list(\"00100\"), list(\"00011\")]\nprint(num_islands(g))",
+   "out": {
+    "cpp": "3",
+    "py": "3"
+   }
+  },
+  "more": [
+   [
+    "flood-fill",
+    "733. 圖像渲染",
+    "E"
+   ],
+   [
+    "rotting-oranges",
+    "994. 腐爛的橘子",
+    "M"
+   ],
+   [
+    "course-schedule",
+    "207. 課程表",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Graph",
+    "https://www.techinterviewhandbook.org/algorithms/graph/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "OI Wiki：DFS（搜尋）",
+    "https://oi-wiki.org/search/dfs/",
+    "簡體中文、偏競賽程式，觀念講得很完整"
+   ],
+   [
+    "《Cracking the Coding Interview》第 4 章 Trees and Graphs",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "iv": {
@@ -335,6 +817,43 @@
   "pit": [
    "忘了先排序",
    "合併時終點要取 max，[1,10] 和 [2,3] 合併後還是 [1,10]"
+  ],
+  "demo": {
+   "lc": "merge-intervals",
+   "zh": "56. 合併區間",
+   "d": "M",
+   "inp": "[[1,3], [2,6], [8,10], [15,18]]",
+   "talk": "先依起點排序，這樣會重疊的區間一定相鄰。接著只要跟結果的最後一段比：重疊就延長終點，不重疊就新增。排序 O(n log n) 是主要成本。邊界：[1,4] 和 [4,5] 算重疊。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> merge(vector<vector<int>>& iv) {\n    sort(iv.begin(), iv.end());\n    vector<vector<int>> res;\n    for (auto& x : iv) {\n        if (!res.empty() && x[0] <= res.back()[1])\n            res.back()[1] = max(res.back()[1], x[1]);\n        else res.push_back(x);\n    }\n    return res;\n}\n\nint main() {\n    vector<vector<int>> iv = {{1,3}, {2,6}, {8,10}, {15,18}};\n    for (auto& x : merge(iv)) cout << \"[\" << x[0] << \",\" << x[1] << \"] \";\n    cout << endl;\n}",
+   "py": "def merge(iv):\n    iv.sort()\n    res = []\n    for s, e in iv:\n        if res and s <= res[-1][1]:\n            res[-1][1] = max(res[-1][1], e)\n        else:\n            res.append([s, e])\n    return res\n\nprint(merge([[1, 3], [2, 6], [8, 10], [15, 18]]))",
+   "out": {
+    "cpp": "[1,6] [8,10] [15,18]",
+    "py": "[[1, 6], [8, 10], [15, 18]]"
+   }
+  },
+  "more": [
+   [
+    "insert-interval",
+    "57. 插入區間",
+    "M"
+   ],
+   [
+    "non-overlapping-intervals",
+    "435. 無重疊區間",
+    "M"
+   ],
+   [
+    "minimum-number-of-arrows-to-burst-balloons",
+    "452. 用最少數量的箭引爆氣球",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Interval",
+    "https://www.techinterviewhandbook.org/algorithms/interval/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ]
   ]
  },
  "greedy": {
@@ -364,6 +883,43 @@
   "pit": [
    "不是每題都能貪心，例如零錢兌換要用 DP",
    "全部都是負數時，答案是最大的那個負數，不是 0"
+  ],
+  "demo": {
+   "lc": "maximum-subarray",
+   "zh": "53. 最大子陣列和",
+   "d": "M",
+   "inp": "nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]",
+   "talk": "暴力解是枚舉所有子陣列 O(n²)。Kadane：走到每個數時決定「接在前面後面」還是「從自己重新開始」，前面總和是負的就丟掉。O(n) 時間、O(1) 空間。邊界：全部都是負數。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint maxSubArray(vector<int>& nums) {\n    int cur = nums[0], best = nums[0];\n    for (int i = 1; i < nums.size(); i++) {\n        cur = max(nums[i], cur + nums[i]);\n        best = max(best, cur);\n    }\n    return best;\n}\n\nint main() {\n    vector<int> nums = {-2, 1, -3, 4, -1, 2, 1, -5, 4};\n    cout << maxSubArray(nums) << endl;\n}",
+   "py": "def max_sub_array(nums):\n    cur = best = nums[0]\n    for x in nums[1:]:\n        cur = max(x, cur + x)\n        best = max(best, cur)\n    return best\n\nprint(max_sub_array([-2, 1, -3, 4, -1, 2, 1, -5, 4]))",
+   "out": {
+    "cpp": "6",
+    "py": "6"
+   }
+  },
+  "more": [
+   [
+    "jump-game",
+    "55. 跳躍遊戲",
+    "M"
+   ],
+   [
+    "gas-station",
+    "134. 加油站",
+    "M"
+   ],
+   [
+    "partition-labels",
+    "763. 劃分字母區間",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Array",
+    "https://www.techinterviewhandbook.org/algorithms/array/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ]
   ]
  },
  "dp1": {
@@ -391,6 +947,53 @@
   "pit": [
    "dp 陣列大小要開 n + 1",
    "初始值錯了，後面整排都會錯"
+  ],
+  "demo": {
+   "lc": "house-robber",
+   "zh": "198. 打家劫舍",
+   "d": "M",
+   "inp": "nums = [2, 7, 9, 3, 1]",
+   "talk": "定義 dp[i] = 前 i 間房最多能搶多少。第 i 間只有兩種選擇：不搶（dp[i−1]）或搶（dp[i−2] + 這間）。O(n) 時間，再說明可以只用兩個變數，空間降到 O(1)。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint rob(vector<int>& nums) {\n    int prev2 = 0, prev1 = 0;          // dp[i-2], dp[i-1]\n    for (int x : nums) {\n        int cur = max(prev1, prev2 + x);\n        prev2 = prev1;\n        prev1 = cur;\n    }\n    return prev1;\n}\n\nint main() {\n    vector<int> nums = {2, 7, 9, 3, 1};\n    cout << rob(nums) << endl;\n}",
+   "py": "def rob(nums):\n    prev2 = prev1 = 0              # dp[i-2], dp[i-1]\n    for x in nums:\n        prev2, prev1 = prev1, max(prev1, prev2 + x)\n    return prev1\n\nprint(rob([2, 7, 9, 3, 1]))",
+   "out": {
+    "cpp": "12",
+    "py": "12"
+   }
+  },
+  "more": [
+   [
+    "climbing-stairs",
+    "70. 爬樓梯",
+    "E"
+   ],
+   [
+    "coin-change",
+    "322. 零錢兌換",
+    "M"
+   ],
+   [
+    "longest-increasing-subsequence",
+    "300. 最長遞增子序列",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Dynamic Programming",
+    "https://www.techinterviewhandbook.org/algorithms/dynamic-programming/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "OI Wiki：動態規劃基礎",
+    "https://oi-wiki.org/dp/basic/",
+    "簡體中文、偏競賽程式，觀念講得很完整"
+   ],
+   [
+    "《Cracking the Coding Interview》第 8 章 Recursion and Dynamic Programming",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "dp2": {
@@ -418,6 +1021,53 @@
   "pit": [
    "字串要用 i − 1，因為 dp 多開了一列",
    "Python 用 [[0] * n] * m 建表，每一列會是同一個 list"
+  ],
+  "demo": {
+   "lc": "longest-common-subsequence",
+   "zh": "1143. 最長公共子序列",
+   "d": "M",
+   "inp": "text1 = \"abcde\", text2 = \"ace\"",
+   "talk": "定義 dp[i][j] = text1 前 i 個字和 text2 前 j 個字的答案。字元相同就從左上 +1，不同就取上面或左邊較大的。O(m × n) 時間；面試官常追問能不能壓成一列，空間 O(n)。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint lcs(string a, string b) {\n    int m = a.size(), n = b.size();\n    vector<vector<int>> dp(m + 1, vector<int>(n + 1, 0));\n    for (int i = 1; i <= m; i++)\n        for (int j = 1; j <= n; j++)\n            dp[i][j] = a[i-1] == b[j-1] ? dp[i-1][j-1] + 1\n                                        : max(dp[i-1][j], dp[i][j-1]);\n    return dp[m][n];\n}\n\nint main() {\n    cout << lcs(\"abcde\", \"ace\") << endl;\n}",
+   "py": "def lcs(a, b):\n    m, n = len(a), len(b)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if a[i - 1] == b[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1] + 1\n            else:\n                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])\n    return dp[m][n]\n\nprint(lcs(\"abcde\", \"ace\"))",
+   "out": {
+    "cpp": "3",
+    "py": "3"
+   }
+  },
+  "more": [
+   [
+    "unique-paths",
+    "62. 不同路徑",
+    "M"
+   ],
+   [
+    "edit-distance",
+    "72. 編輯距離",
+    "M"
+   ],
+   [
+    "longest-palindromic-substring",
+    "5. 最長回文子字串",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Dynamic Programming",
+    "https://www.techinterviewhandbook.org/algorithms/dynamic-programming/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "OI Wiki：動態規劃基礎",
+    "https://oi-wiki.org/dp/basic/",
+    "簡體中文、偏競賽程式，觀念講得很完整"
+   ],
+   [
+    "《Cracking the Coding Interview》第 8 章 Recursion and Dynamic Programming",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  },
  "bit": {
@@ -445,6 +1095,53 @@
   "pit": [
    "位元運算的優先順序比 == 低，(n & 1) == 0 要加括號",
    "Python 的負數位元運算和 C++ 不同，負數題要小心"
+  ],
+  "demo": {
+   "lc": "single-number",
+   "zh": "136. 只出現一次的數字",
+   "d": "E",
+   "inp": "nums = [4, 1, 2, 1, 2]",
+   "talk": "用雜湊表計數也能做，但要 O(n) 空間。利用 XOR 的兩個性質：a ^ a = 0、a ^ 0 = a，而且可以換順序，全部 XOR 起來成對的會抵消，只剩落單的。O(n) 時間、O(1) 空間。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint singleNumber(vector<int>& nums) {\n    int ans = 0;\n    for (int x : nums) ans ^= x;\n    return ans;\n}\n\nint main() {\n    vector<int> nums = {4, 1, 2, 1, 2};\n    cout << singleNumber(nums) << endl;\n}",
+   "py": "def single_number(nums):\n    ans = 0\n    for x in nums:\n        ans ^= x\n    return ans\n\nprint(single_number([4, 1, 2, 1, 2]))",
+   "out": {
+    "cpp": "4",
+    "py": "4"
+   }
+  },
+  "more": [
+   [
+    "number-of-1-bits",
+    "191. 位元 1 的個數",
+    "E"
+   ],
+   [
+    "counting-bits",
+    "338. 位元計數",
+    "E"
+   ],
+   [
+    "reverse-bits",
+    "190. 顛倒二進位位元",
+    "E"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Binary",
+    "https://www.techinterviewhandbook.org/algorithms/binary/",
+    "英文。這個主題的重點整理、邊界情況、推薦題"
+   ],
+   [
+    "OI Wiki：位運算",
+    "https://oi-wiki.org/math/bit/",
+    "簡體中文、偏競賽程式，觀念講得很完整"
+   ],
+   [
+    "《Cracking the Coding Interview》第 5 章 Bit Manipulation",
+    "",
+    "紙本書（第 6 版），面試準備的經典教科書"
+   ]
   ]
  }
 }

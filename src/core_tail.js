@@ -114,6 +114,10 @@ if (config.runsInWidget) {
   const wv = new WebView();
   wv.shouldAllowRequest = req => {
     const u = req.url || "";
+    if (/^https?:/.test(u) && u.indexOf("https://duck.local") !== 0 && u.indexOf("about:") !== 0) {
+      try { Safari.open(u); } catch (e) {}
+      return false;
+    }
     if (u.indexOf("duck://save") === 0) {
       try { const q = u.split("?d=")[1]; const s = JSON.parse(decodeURIComponent(q)); if (s && s.days) { state = s; store(s); } } catch (e) {}
       return false;
