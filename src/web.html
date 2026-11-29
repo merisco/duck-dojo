@@ -102,6 +102,14 @@ pre{background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/
 .pop{animation:pop .4s}
 @keyframes pop{50%{transform:scale(1.06)}}
 .foot{margin:10px 0 calc(28px + env(safe-area-inset-bottom))}
+.langb{border:2px solid var(--line);border-radius:12px;padding:4px 8px 4px 10px;font-size:15px;min-height:40px;gap:2px}
+.lsheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
+.lsheet.on{display:flex}
+.lpanel{background:var(--bg);width:100%;max-width:560px;margin:0 auto;border-radius:24px 24px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
+.lopt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:12px 14px;margin-bottom:12px}
+.lopt.on{border-color:var(--y);background:color-mix(in srgb,var(--y) 12%,var(--bg))}
+.lbadge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font:700 17px "JetBrains Mono",monospace;flex:none;color:#fff}
+.lopt b{display:block;font-size:18px;font-weight:900}.lopt small{color:var(--mute);font-size:13px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -130,6 +138,7 @@ pre{background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/
 </svg>
 
 <header class="top">
+  <button class="pill langb" id="langB" aria-label="切換語言"><span id="langT">C++</span><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg></button>
   <div class="pill" title="連續天數"><svg><use href="#flame"/></svg><span id="streak">0</span></div>
   <div class="pill" title="連勝保護"><svg><use href="#ice"/></svg><span id="freeze">0</span></div>
   <div class="pill" title="經驗值"><svg><use href="#gem"/></svg><span id="xp">0</span></div>
@@ -155,6 +164,12 @@ pre{background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/
   </div>
 </main>
 
+<div class="lsheet" id="langS" aria-hidden="true"><div class="lpanel">
+  <h2 style="margin-top:4px">想學哪個語言？</h2>
+  <p class="mute small" style="margin:0 0 14px">觀念題兩種語言共用；程式碼填空題會換成你選的語言。連勝、經驗值和關卡進度都共用。</p>
+  <div id="langOpts"></div>
+  <button class="big ghost" id="langX" style="margin-top:6px">取消</button>
+</div></div>
 <section class="lesson" id="lesson" aria-live="polite">
   <div class="lhead"><button class="x" id="quit" aria-label="離開">×</button><div class="bar"><i id="barI"></i></div></div>
   <div class="lbody" id="lbody"></div>
@@ -170,7 +185,8 @@ const U=[
 ['hash','雜湊表'],['two','雙指針'],['win','滑動窗口'],['stack','堆疊'],['bs','二分搜尋'],['ll','鏈結串列'],['tree','二元樹'],['trie','字典樹'],
 ['heap','堆積'],['bt','回溯'],['graph','圖論'],['iv','區間'],['greedy','貪心'],['dp1','一維 DP'],['dp2','二維 DP'],['bit','位元運算']];
 const UN=Object.fromEntries(U);
-/* 題目：[單元, 類型 mc/fill/tf, 題目, 程式碼(含 ___), 選項(第一個為正解；tf 為答案 true/false), 解說, 難度 1-3（選填）, 新增日期（選填）]，題庫在 questions.json */
+/* 題目：[單元, 類型 mc/fill/tf, 題目, 程式碼(含 ___), 選項(第一個為正解；tf 為答案 true/false), 解說, 語言 ''/cpp/py, 難度 1-3（選填）, 新增日期（選填）]，題庫在 questions.json */
+const LANGS={cpp:{name:'C++',sub:'STL、指標、priority_queue'},py:{name:'Python',sub:'dict、heapq、list 切片'}};
 const Q=__QUESTIONS__;
 /* 模式辨識題：題目 → 單元 */
 const REC=[
@@ -191,7 +207,7 @@ const REC=[
 ['最長公共子序列','dp2'],['編輯距離','dp2'],['不同路徑','dp2'],
 ['只出現一次的數字','bit'],['位元計數','bit']];
 const hid=s=>{let h=5381;for(const c of s)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return 'h'+h.toString(36)};
-Q.forEach(q=>q.id=hid(q[0]+'|'+q[2]+'|'+q[3]));
+Q.forEach(q=>q.id=hid(q[0]+'|'+q[2]+'|'+q[3]+(q[6]?'|'+q[6]:'')));
 const IVS=[1,3,7,21,60];
 
 /* ---------- 狀態 ---------- */
@@ -200,7 +216,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ds=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const shift=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return ds(t)};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{}};
+let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{},lang:'cpp'};
 const LS='duck-dojo-v1';
 try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&v.days)S={...S,...v}}catch(e){}
 let dbRef=null,saveT=null;
@@ -216,9 +232,10 @@ function streak(){let d=ds(),n=0;if(!S.days[d])d=shift(d,-1);while(S.days[d]||S.
 function unlocked(i){return i===0||(S.crowns[U[i-1][0]]||0)>=1}
 const UI=Object.fromEntries(U.map(([k],i)=>[k,i]));
 function openU(k){return unlocked(UI[k])&&(S.crowns[k]||0)>0}
+function QL(){return Q.filter(q=>!q[6]||q[6]===S.lang)}
 function isDue(id){const r=S.srs[id];return !!(r&&r.due<=ds())}
-function dueList(){return Q.filter(q=>openU(q[0])&&isDue(q.id)).sort((a,b)=>S.srs[a.id].due<S.srs[b.id].due?-1:1)}
-function newThisWeek(){const t=shift(ds(),-7);return Q.filter(q=>q[7]&&q[7]>=t).length}
+function dueList(){return QL().filter(q=>openU(q[0])&&isDue(q.id)).sort((a,b)=>S.srs[a.id].due<S.srs[b.id].due?-1:1)}
+function newThisWeek(){const t=shift(ds(),-7);return QL().filter(q=>q[8]&&q[8]>=t).length}
 function curUnit(){for(let i=0;i<U.length;i++){if(!unlocked(i))return Math.max(0,i-1);if((S.crowns[U[i][0]]||0)<3)return i}return U.length-1}
 
 /* ---------- 首頁 ---------- */
@@ -226,6 +243,7 @@ const LINES=['嗨！今天只要 3 分鐘。','一天一點點，比週末爆刷
 function say(t){$('say').textContent=t;$('say').classList.remove('pop');void $('say').offsetWidth;$('say').classList.add('pop')}
 function renderHome(){
   const t=ds(),done=!!S.days[t],st=streak();
+  $('langT').textContent=LANGS[S.lang].name;
   $('streak').textContent=st;$('freeze').textContent=S.freeze;$('xp').textContent=S.xp;
   $('ringC').style.strokeDashoffset=done?0:144.5;$('ringT').textContent=(done?1:0)+'/1';
   $('goalT').textContent=done?'今日目標完成！':'今日目標：完成 1 堂課';
@@ -256,9 +274,9 @@ function buildLesson(unit){
   const byDue=(a,b)=>S.srs[a.id].due<S.srs[b.id].due?-1:1;
   if(unit){
     const reviews=dueList().filter(q=>q[0]!==unit).slice(0,2);
-    const pool=Q.filter(q=>q[0]===unit);
+    const pool=QL().filter(q=>q[0]===unit);
     const dueU=pool.filter(q=>isDue(q.id)).sort(byDue);
-    const fresh=shuffle(pool.filter(q=>!S.srs[q.id])).sort((a,b)=>(a[6]||1)-(b[6]||1));
+    const fresh=shuffle(pool.filter(q=>!S.srs[q.id])).sort((a,b)=>(a[7]||1)-(b[7]||1));
     const later=shuffle(pool.filter(q=>S.srs[q.id]&&!isDue(q.id))).sort(byDue);
     qs=[...dueU,...fresh,...later].slice(0,6-reviews.length).concat(reviews);
     const done=U.filter(([k])=>openU(k)).map(x=>x[0]);
@@ -268,7 +286,7 @@ function buildLesson(unit){
     const open=U.filter(([k])=>openU(k)).map(x=>x[0]);
     qs=dueList().slice(0,6);
     if(qs.length<6){
-      const rest=shuffle(Q.filter(q=>open.includes(q[0])&&!qs.includes(q))).sort((a,b)=>((S.srs[a.id]||{}).stage??-1)-((S.srs[b.id]||{}).stage??-1));
+      const rest=shuffle(QL().filter(q=>open.includes(q[0])&&!qs.includes(q))).sort((a,b)=>((S.srs[a.id]||{}).stage??-1)-((S.srs[b.id]||{}).stage??-1));
       qs=qs.concat(rest.slice(0,6-qs.length));
     }
     const rp=REC.filter(r=>open.includes(r[1]));
@@ -289,8 +307,9 @@ function startLesson(unit){
 function norm(q){
   if(q.rec)return {kind:'辨識模式',type:'mc',q:q.q,code:'',opts:q.o,ans:0,e:q.e};
   const [u,type,text,code,o,e]=q;
-  if(type==='tf')return {kind:'是非題',type:'tf',q:text,code,opts:['對','錯'],ans:o?0:1,e,fixed:true};
-  return {kind:type==='fill'?'填空題 · '+UN[u]:'選擇題 · '+UN[u],type,q:text,code,opts:o,ans:0,e};
+  const lg=q[6]?' · '+LANGS[q[6]].name:'';
+  if(type==='tf')return {kind:'是非題 · '+UN[u]+lg,type:'tf',q:text,code,opts:['對','錯'],ans:o?0:1,e,fixed:true};
+  return {kind:(type==='fill'?'填空題 · ':'選擇題 · ')+UN[u]+lg,type,q:text,code,opts:o,ans:0,e};
 }
 function next(){
   if(!L.queue.length)return finish();
@@ -360,6 +379,9 @@ document.addEventListener('click',e=>{
   if(b=g('#check')){if(!L)return;if(L.state==='pick'&&L.sel!==null)return check();if(L.state==='fb')return next();if(L.state==='end')return closeLesson();return}
   if(b=g('#quit')){if(L&&L.state!=='end'&&L.done>0){if(!$('quit').dataset.warn){$('quit').dataset.warn=1;$('fbT').textContent='';$('lfoot').className='lfoot no';$('fbT').textContent='確定要離開？';$('fbP').textContent='這堂課的進度不會保存。再按一次 × 離開。';setTimeout(()=>{delete $('quit').dataset.warn},3000);return}}delete $('quit').dataset.warn;return closeLesson()}
   if(b=g('[data-u]')){const i=U.findIndex(u=>u[0]===b.dataset.u);if(!unlocked(i))return say('先完成「'+U[i-1][1]+'」的 1 堂課就能解鎖這關！');return startLesson(b.dataset.u)}
+  if(b=g('#langB')){$('langOpts').innerHTML=Object.entries(LANGS).map(([k,v])=>{const n=Q.filter(q=>!q[6]||q[6]===k).length;return `<button class="lopt ${S.lang===k?'on':''}" data-lang="${k}"><span class="lbadge" style="background:${k==='cpp'?'#4a6cf7':'#2f9e6e'}">${k==='cpp'?'C++':'Py'}</span><span style="flex:1"><b>${v.name}</b><small style="display:block">${v.sub}</small><small>${n} 題</small></span>${S.lang===k?'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--yd)"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':''}</button>`}).join('');$('langS').classList.add('on');return}
+  if(b=g('[data-lang]')){S.lang=b.dataset.lang;save();$('langS').classList.remove('on');$('say').dataset.set='';renderHome();say('切換到 '+LANGS[S.lang].name+'！程式碼題會用 '+LANGS[S.lang].name+' 出。');return}
+  if(b=g('#langX')||(e.target.id==='langS'&&e.target)){$('langS').classList.remove('on');return}
   if(b=g('#go'))return startLesson(U[curUnit()][0]);
   if(b=g('#mix')){if(!Object.keys(S.crowns).length)return say('先完成第一關，再來複習吧！');return startLesson(null)}
 });

@@ -8,7 +8,9 @@ err = []
 seen = {}
 for i, q in enumerate(qs):
     tag = f'#{i} {q[2][:20] if len(q)>2 else q}'
-    if not (6 <= len(q) <= 8): err.append(f'{tag}: 欄位數應為 6~8'); continue
+    if not (7 <= len(q) <= 9): err.append(f'{tag}: 欄位數應為 7~9'); continue
+    lang = q[6]
+    if lang not in ('', 'cpp', 'py'): err.append(f'{tag}: 語言要是 "" / "cpp" / "py"')
     u, t, text, code, opts, expl = q[:6]
     if u not in UNITS: err.append(f'{tag}: 未知單元 {u}')
     if t not in ('mc','fill','tf'): err.append(f'{tag}: 未知類型 {t}')
@@ -21,15 +23,19 @@ for i, q in enumerate(qs):
         elif len(set(opts)) != len(opts): err.append(f'{tag}: 選項重複')
     if t == 'fill' and code.count('___') != 1: err.append(f'{tag}: 填空題程式碼要剛好一個 ___')
     if t != 'fill' and '___' in code: err.append(f'{tag}: 非填空題不該有 ___')
-    if len(q) >= 7 and q[6] not in (1,2,3): err.append(f'{tag}: 難度要是 1/2/3')
-    if len(q) == 8:
-        try: datetime.date.fromisoformat(q[7])
+    if len(q) >= 8 and q[7] not in (1,2,3): err.append(f'{tag}: 難度要是 1/2/3')
+    if len(q) == 9:
+        try: datetime.date.fromisoformat(q[8])
         except Exception: err.append(f'{tag}: 日期格式要 YYYY-MM-DD')
-    key = (u, text.strip(), code.strip())
+    key = (u, text.strip(), code.strip(), lang)
     if key in seen: err.append(f'{tag}: 和 #{seen[key]} 重複')
     seen[key] = i
-    if re.search(r'\b(enumerate|elif|def |heapq|None\b|True\b|False\b)', code): err.append(f'{tag}: 程式碼看起來是 Python，應為 C++')
-print(f'{len(qs)} 題', '，'.join(f'{u}:{sum(1 for q in qs if q[0]==u)}' for u in sorted(UNITS)))
+    if code and lang == '': err.append(f'{tag}: 有程式碼的題目要標語言 cpp 或 py')
+    if lang == 'cpp' and re.search(r'\b(enumerate|elif|def |heapq|None\b|True\b|False\b)', code): err.append(f'{tag}: 標 cpp 但程式碼像 Python')
+    if lang == 'py' and re.search(r'(;\s*$|->|std::|vector<|nullptr|\+\+)', code, re.M): err.append(f'{tag}: 標 py 但程式碼像 C++')
+print(f'{len(qs)} 題（共用 {sum(1 for q in qs if len(q)>6 and q[6]=="")}、C++ {sum(1 for q in qs if len(q)>6 and q[6]=="cpp")}、Python {sum(1 for q in qs if len(q)>6 and q[6]=="py")}）')
+for lg in ('cpp','py'):
+    print(lg, '，'.join(f'{u}:{sum(1 for q in qs if q[0]==u and len(q)>6 and q[6] in ("",lg))}' for u in sorted(UNITS)))
 if err:
     print('\n'.join(err)); sys.exit(1)
 print('OK')
