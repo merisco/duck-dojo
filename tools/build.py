@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""由 src/web.html（網頁版）產生 core.js（Scriptable 主程式）。
+用法：python3 tools/build.py"""
+import re, json, pathlib
+root = pathlib.Path(__file__).resolve().parent.parent
+h = (root/'src/web.html').read_text()
+def rep(a, b):
+    global h
+    assert a in h, a[:60]
+    h = h.replace(a, b, 1)
+rep("try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&v.days)S={...S,...v}}catch(e){}",
+    "try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&v.days)S={...S,...v}}catch(e){}\ntry{const v=window.__DUCK_STATE;if(v&&v.days)S={...S,...v}}catch(e){}\nwindow.__duckState=S;")
+rep("function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}clearTimeout(saveT);if(dbRef)saveT=setTimeout(()=>dbRef.set({json:JSON.stringify(S),at:Date.now()}).catch(()=>{}),600)}",
+    "function save(){window.__duckState=S;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(()=>{try{location.href='duck://save?d='+encodeURIComponent(JSON.stringify(S))}catch(e){}},300)}")
+h, n = re.subn(r"\(async\(\)=>\{\s*try\{\s*const cl=window\.claude[\s\S]*?\}\)\(\);\n", "", h); assert n == 1
+rep('<p class="mute small" id="syncNote" style="text-align:center">進度存在這台裝置</p>',
+    '<label class="goal" style="justify-content:space-between;margin-top:22px"><b style="font-size:16px">每日提醒</b><select id="remind" style="font:inherit;font-weight:700;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"></select></label>\n    <p class="mute small" style="text-align:center">進度存在 iCloud。今天還沒上課時，會在提醒時間通知你。</p>')
+rep("applyFreeze();renderHome();",
+    "{const sel=$('remind');const hs=[-1,7,8,9,12,18,19,20,21,22,23];sel.innerHTML=hs.map(x=>`<option value=\"${x}\">${x<0?'不提醒':x+':00'}</option>`).join('');sel.value=String(S.remindAt??21);sel.addEventListener('change',()=>{S.remindAt=+sel.value;save();say(S.remindAt<0?'好，我不吵你。':'每天 '+S.remindAt+':00 我會來找你！')})}\napplyFreeze();renderHome();")
+rep("<script>\n{\nconst U=[", "<script>/*__STATE__*/</script>\n<script>\n{\nconst U=[")
+core = (root/'src/core_head.js').read_text() + "const HTML = " + json.dumps(h, ensure_ascii=False) + ";\n\n" + (root/'src/core_tail.js').read_text()
+(root/'core.js').write_text(core)
+print('core.js', len(core))
