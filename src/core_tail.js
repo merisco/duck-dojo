@@ -105,6 +105,24 @@ function buildWidget(s) {
 
 let state = await load();
 
+// 更新通知：主程式版本變了就發一則通知，內容是 CHANGELOG 最新一段
+try {
+  const SEEN = FM.joinPath(DIR, "seen_build.txt");
+  if (FM.fileExists(SEEN) && FM.isFileStoredIniCloud(SEEN) && !FM.isFileDownloaded(SEEN)) await FM.downloadFileFromiCloud(SEEN);
+  const prev = FM.fileExists(SEEN) ? FM.readString(SEEN).trim() : "";
+  if (prev !== DUCK_BUILD) {
+    FM.writeString(SEEN, DUCK_BUILD);
+    if (prev && DUCK_NEWS.length) {
+      const n = new Notification();
+      n.identifier = "duck-update";
+      n.title = "小鴨刷題更新了 🦆";
+      n.body = DUCK_NEWS.slice(0, 3).map(x => "・" + x).join("\n");
+      n.openURL = URLScheme.forRunningScript();
+      await n.schedule();
+    }
+  }
+} catch (e) {}
+
 if (config.runsInWidget) {
   Script.setWidget(buildWidget(state));
   try { await schedule(state); } catch (e) {}

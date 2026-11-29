@@ -234,6 +234,7 @@ const U=[
 ['heap','堆積'],['bt','回溯'],['graph','圖論'],['iv','區間'],['greedy','貪心'],['dp1','一維 DP'],['dp2','二維 DP'],['bit','位元運算']];
 const UN=Object.fromEntries(U);
 const GUIDE=__GUIDE__;
+const BUILD='__BUILD__',NEWS=__NEWS__;
 /* 題目：[單元, 類型 mc/fill/tf, 題目, 程式碼(含 ___), 選項(第一個為正解；tf 為答案 true/false), 解說, 語言 ''/cpp/py, 難度 1-3（選填）, 新增日期（選填）]，題庫在 questions.json */
 const LANGS={cpp:{name:'C++',sub:'STL、指標、priority_queue'},py:{name:'Python',sub:'dict、heapq、list 切片'}};
 const Q=__QUESTIONS__;
@@ -539,6 +540,13 @@ document.addEventListener('keydown',e=>{
 
 $('res').innerHTML=RES.map(([t,u,s])=>`<a class="lk" href="${u}" target="_blank" rel="noopener"><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="arr">↗</span></a>`).join('');
 applyFreeze();renderHome();
+if(S.seenBuild!==BUILD){
+  if(S.seenBuild&&NEWS.length){
+    $('uP').innerHTML=`<h2>小鴨更新了 🦆</h2><p class="mute small" style="margin:0 0 8px">版本 ${esc(BUILD)}</p><ul style="margin:0 0 6px;padding-left:1.2em">${NEWS.map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join('')}</ul><button class="big" id="repX" style="margin-top:12px">好，知道了</button>`;
+    $('uS').classList.add('on');
+  }
+  S.seenBuild=BUILD;save();
+}
 
 (async()=>{
   try{

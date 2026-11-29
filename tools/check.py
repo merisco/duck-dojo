@@ -27,9 +27,12 @@ async def main():
         await pg.goto('file://' + sys.argv[2]); await pg.wait_for_timeout(600)
         await pg.click('#go'); await pg.wait_for_timeout(300)
         if await pg.query_selector('#gS.on'): await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        known = {}
         for k in range(150):
             if await pg.evaluate("document.querySelector('#check').textContent") == '完成': break
-            await pg.click('.opt[data-o="0"]'); await pg.click('#check'); await pg.wait_for_timeout(60)
+            q = await pg.evaluate("document.querySelector('.q').textContent")
+            await pg.click('.opt[data-o="%s"]' % known.get(q, '0')); await pg.click('#check'); await pg.wait_for_timeout(60)
+            known[q] = await pg.evaluate("document.querySelector('.opt.right').dataset.o")
             if k == 0: await pg.click('#why'); await pg.wait_for_timeout(100); await pg.click('#gBack')
             await pg.click('#check'); await pg.wait_for_timeout(60)
         else: errs.append('lesson did not finish')
