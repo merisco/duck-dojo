@@ -2,7 +2,7 @@
 """檢查 questions.json 格式。用法：python3 tools/validate.py"""
 import json, pathlib, re, sys, datetime
 root = pathlib.Path(__file__).resolve().parent.parent
-UNITS = {'hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph','iv','greedy','dp1','dp2','bit'}
+UNITS = {'cx','hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph','iv','greedy','dp1','dp2','bit'}
 qs = json.loads((root/'questions.json').read_text())
 err = []
 seen = {}

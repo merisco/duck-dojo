@@ -26,7 +26,7 @@ rep('<p class="mute small" id="syncNote" style="text-align:center">進度存在�
     '<label class="goal" style="justify-content:space-between;margin-top:22px"><b style="font-size:16px">每日提醒</b><select id="remind" style="font:inherit;font-weight:700;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"></select></label>\n    <p class="mute small" style="text-align:center">進度存在 iCloud。今天還沒上課時，會在提醒時間通知你。</p>')
 rep("applyFreeze();renderHome();",
     "{const sel=$('remind');const hs=[-1,7,8,9,12,18,19,20,21,22,23];sel.innerHTML=hs.map(x=>`<option value=\"${x}\">${x<0?'不提醒':x+':00'}</option>`).join('');sel.value=String(S.remindAt??21);sel.addEventListener('change',()=>{S.remindAt=+sel.value;save();say(S.remindAt<0?'好，我不吵你。':'每天 '+S.remindAt+':00 我會來找你！')})}\napplyFreeze();renderHome();")
-rep("<script>\n{\nconst U=[", "<script>/*__STATE__*/</script>\n<script>\n{\nconst U=[")
+rep("<script>\n{\nconst U=[", "<script>/*__STATE__*/</script>\n<script>document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[target]');if(a)a.removeAttribute('target')},true)</script>\n<script>\n{\nconst U=[")
 core = (root/'src/core_head.js').read_text() + "const HTML = " + json.dumps(h, ensure_ascii=False) + ";\n\n" + (root/'src/core_tail.js').read_text()
 (root/'core.js').write_text(core)
 print('questions', len(qs), '| core.js', len(core))

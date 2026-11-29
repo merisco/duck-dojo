@@ -230,7 +230,7 @@ pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;b
 <script>
 {
 const U=[
-['hash','雜湊表'],['two','雙指針'],['win','滑動窗口'],['stack','堆疊'],['bs','二分搜尋'],['ll','鏈結串列'],['tree','二元樹'],['trie','字典樹'],
+['cx','時間複雜度'],['hash','雜湊表'],['two','雙指針'],['win','滑動窗口'],['stack','堆疊'],['bs','二分搜尋'],['ll','鏈結串列'],['tree','二元樹'],['trie','字典樹'],
 ['heap','堆積'],['bt','回溯'],['graph','圖論'],['iv','區間'],['greedy','貪心'],['dp1','一維 DP'],['dp2','二維 DP'],['bit','位元運算']];
 const UN=Object.fromEntries(U);
 const GUIDE=__GUIDE__;
@@ -278,7 +278,7 @@ function applyFreeze(){
   if(gaps.length&&gaps.length<=S.freeze){gaps.forEach(g=>S.frozen[g]=1);S.freeze-=gaps.length;save();setTimeout(()=>say('昨天沒來，我幫你用掉 '+gaps.length+' 個連勝保護了！今天補上吧。'),400)}
 }
 function streak(){let d=ds(),n=0;if(!S.days[d])d=shift(d,-1);while(S.days[d]||S.frozen[d]){if(S.days[d])n++;d=shift(d,-1)}return n}
-function unlocked(i){return i===0||(S.crowns[U[i-1][0]]||0)>=1}
+function unlocked(i){return i===0||(S.crowns[U[i-1][0]]||0)>=1||(S.crowns[U[i][0]]||0)>0}
 const UI=Object.fromEntries(U.map(([k],i)=>[k,i]));
 function openU(k){return unlocked(UI[k])&&(S.crowns[k]||0)>0}
 function QL(){return Q.filter(q=>!q[6]||q[6]===S.lang)}
@@ -446,27 +446,27 @@ function codeHtml(code,lang,fillAns){
 }
 let gStep=0,gUnit=null,gMode='view';
 function guideHtml(u){
-  const g=GUIDE[u],lang=S.lang;
+  const g=GUIDE[u],lang=S.lang;let n=0;
+  const H=t=>`<h3><i>${++n}</i>${t}</h3>`;
   const shown=g.ex.s.slice(0,gStep+1);
-  return `<div class="analogy">${DUCK}<div>${esc(g.an)}</div></div>
-  <h3><i>1</i>核心觀念</h3><ul>${g.idea.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-  <h3><i>2</i>看到這些就想到它</h3><div class="chipsrow">${g.when.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
-  <h3><i>3</i>一步一步來</h3><p style="margin:0 0 4px;font-weight:700">${esc(g.ex.t)}</p>
+  let o=`<div class="analogy">${DUCK}<div>${esc(g.an)}</div></div>
+  ${H('核心觀念')}<ul>${g.idea.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  ${H('看到這些就想到它')}<div class="chipsrow">${g.when.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+  ${H('一步一步來')}<p style="margin:0 0 4px;font-weight:700">${esc(g.ex.t)}</p>
   <ol class="steps" id="gSteps">${shown.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
   ${gStep<g.ex.s.length-1?`<button class="nextstep" id="gNext">下一步（${gStep+1}/${g.ex.s.length}）</button>`:''}
-  <h3><i>4</i>${LANGS[lang].name} 模板</h3><pre>${codeHtml(lang==='py'?g.py:g.cpp,lang)}</pre>
-  <h3><i>5</i>常見錯誤</h3><ul class="pit">${g.pit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-  ${g.demo?demoHtml(g.demo,lang):''}
-  ${g.more?`<h3><i>7</i>延伸練習（LeetCode 真題）</h3><div class="links">${g.more.map(([s,t,d])=>`<a class="lk" href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener"><span class="dot ${d}"></span><span><b>${esc(t)}</b><small>${{E:'Easy',M:'Medium',H:'Hard'}[d]} · leetcode.com</small></span><span class="arr">↗</span></a>`).join('')}</div>`:''}
-  ${g.read?`<h3><i>8</i>延伸閱讀</h3><div class="links">${g.read.map(([t,u,s])=>u?`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener"><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="arr">↗</span></a>`:`<div class="lk"><span><b>${esc(t)}</b><small>${esc(s)}</small></span></div>`).join('')}</div>`:''}`;
-}
-function demoHtml(d,lang){
-  return `<h3><i>6</i>完整範例：LeetCode ${esc(d.zh)}</h3>
+  ${H(LANGS[lang].name+' 模板')}<pre>${codeHtml(lang==='py'?g.py:g.cpp,lang)}</pre>`;
+  if(g.tpl2){const t=g.tpl2;o+=`${H(esc(t.t))}<p>${esc(t.note)}</p>${t.ex?`<p style="margin:0 0 4px;font-weight:700">${esc(t.ex[0])}</p><ol class="steps">${t.ex.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}<pre>${codeHtml(lang==='py'?t.py:t.cpp,lang)}</pre>`}
+  o+=`${H('常見錯誤')}<ul class="pit">${g.pit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(g.demo){const d=g.demo;o+=`${H('完整範例：LeetCode '+esc(d.zh))}
   <p style="margin:0 0 6px"><a href="https://leetcode.com/problems/${d.lc}/" target="_blank" rel="noopener">在 LeetCode 開這題 ↗</a>　<a href="https://leetcode.cn/problems/${d.lc}/" target="_blank" rel="noopener">力扣中文版 ↗</a></p>
   <p style="margin:0 0 8px"><b>輸入：</b>${esc(d.inp)}</p>
   <pre>${codeHtml(lang==='py'?d.py:d.cpp,lang)}</pre>
   <div class="run"><small>▶ 執行結果（${LANGS[lang].name}）</small><code>${esc(d.out[lang]||d.out.cpp)}</code></div>
-  <div class="talk"><b>面試時這樣講</b>${esc(d.talk)}</div>`;
+  <div class="talk"><b>面試時這樣講</b>${esc(d.talk)}</div>`}
+  if(g.more)o+=`${H('延伸練習（LeetCode 真題）')}<div class="links">${g.more.map(([s,t,d])=>`<a class="lk" href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener"><span class="dot ${d}"></span><span><b>${esc(t)}</b><small>${{E:'Easy',M:'Medium',H:'Hard'}[d]} · leetcode.com</small></span><span class="arr">↗</span></a>`).join('')}</div>`;
+  if(g.read)o+=`${H('延伸閱讀')}<div class="links">${g.read.map(([t,u,s])=>u?`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener"><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="arr">↗</span></a>`:`<div class="lk"><span><b>${esc(t)}</b><small>${esc(s)}</small></span></div>`).join('')}</div>`;
+  return o;
 }
 function openGuide(u,mode,head){
   gUnit=u;gMode=mode;gStep=0;
@@ -485,10 +485,25 @@ function explainHead(){
   h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你的答案</small>${esc(mine)}</div>`}<div class="ri"><small>正確答案</small>${esc(right)}</div></div>`;
   h+=`<p style="font-weight:700">${esc(n.e)}</p>`;
   const det=!raw.rec&&raw[9];if(det)h+=`<p>${esc(det)}</p>`;
+  h+=`<button class="why" id="rep" style="color:var(--mute)">這題怪怪的？回報給我 ›</button>`;
   if(raw.rec)h+=`<p>辨識模式的訣竅：先看題目的關鍵字（連續？最少步數？所有組合？），再對照下面「看到這些就想到它」。</p>`;
   return h;
 }
+const REASONS=['正確答案好像是錯的','有兩個選項都對','程式碼有錯或跑不動','題目或解說看不懂','其他'];
+function reportSheet(){
+  const n=L.cur,raw=L.curRaw,lang=raw.rec?'':(raw[6]||'');
+  const u=raw.rec?raw.u:raw[0],mine=L.sel!=null?n.opts[L.sel]:'';
+  const url=r=>'https://github.com/merisco/duck-dojo/issues/new?title='+encodeURIComponent('[題目回報] '+UN[u]+'：'+n.q.slice(0,30))+'&body='+encodeURIComponent(
+    '原因：'+r+'\n\n單元：'+UN[u]+'（'+u+'）\n語言：'+(lang?LANGS[lang].name:'共用')+'\n類型：'+n.type+'\n題目：'+n.q+'\n'+
+    (n.code?'程式碼：\n```\n'+n.code+'\n```\n':'')+'選項（第一個是目前設定的正解）：'+(raw.rec?raw.o:raw[4]===true||raw[4]===false?String(raw[4]):raw[4]).toString()+
+    '\n我選的：'+mine+'\n題目 ID：'+raw.id+'\n\n補充說明（可以直接寫在這裡）：\n');
+  $('uP').innerHTML=`<h2>這題哪裡怪怪的？</h2><p class="mute small" style="margin:0 0 4px">選一個原因會打開 GitHub，按「Submit new issue」送出就好。每週六更新題目時會一起修正。</p>
+  <div class="links" style="margin-top:12px">${REASONS.map(r=>`<a class="lk" href="${esc(url(r))}" target="_blank" rel="noopener"><span><b>${esc(r)}</b></span><span class="arr">↗</span></a>`).join('')}</div>
+  <button class="big ghost" id="repX" style="margin-top:14px">取消</button>`;
+  $('uS').style.zIndex=50;$('uS').classList.add('on');
+}
 function openUnit(k){
+  $('uS').style.zIndex='';
   const i=UI[k],c=S.crowns[k]||0;
   $('uP').innerHTML=`<h2>${esc(UN[k])}</h2><p class="mute small" style="margin:0">${c>=3?'已滿星，可以繼續練習':'已完成 '+c+' / 3 堂課'}</p>
   <div class="ubtns"><button class="big" data-start="${k}">開始上課</button><button class="big ghost" data-guide="${k}">看教學</button></div>`;
@@ -506,6 +521,9 @@ document.addEventListener('click',e=>{
   if(b=g('#gNext')){gStep++;const y=$('gB').scrollTop;$('gB').innerHTML=$('gB')._render();$('gB').scrollTop=y;const s=$('gSteps');s&&s.lastElementChild&&s.lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'});return}
   if(b=g('#gStart')){closeGuide();return startLesson(gUnit,true)}
   if(b=g('#gBack')||g('#gX')){closeGuide();return}
+  if(b=g('#rep'))return reportSheet();
+  if(b=g('#repX')){$('uS').classList.remove('on');return}
+  if(e.target.closest&&e.target.closest('#uP .lk')){setTimeout(()=>$('uS').classList.remove('on'),300);say('謝謝回報！');}
   if(b=g('#why')){if(L&&L.state==='fb')openGuide(L.curRaw.rec?L.curRaw.u:L.curRaw[0],'explain',explainHead());return}
   if(b=g('#langB')){$('langOpts').innerHTML=Object.entries(LANGS).map(([k,v])=>{const n=Q.filter(q=>!q[6]||q[6]===k).length;return `<button class="lopt ${S.lang===k?'on':''}" data-lang="${k}"><span class="lbadge" style="background:${k==='cpp'?'#4a6cf7':'#2f9e6e'}">${k==='cpp'?'C++':'Py'}</span><span style="flex:1"><b>${v.name}</b><small style="display:block">${v.sub}</small><small>${n} 題</small></span>${S.lang===k?'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--yd)"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':''}</button>`}).join('');$('langS').classList.add('on');return}
   if(b=g('[data-lang]')){S.lang=b.dataset.lang;save();$('langS').classList.remove('on');$('say').dataset.set='';renderHome();say('切換到 '+LANGS[S.lang].name+'！程式碼題會用 '+LANGS[S.lang].name+' 出。');return}

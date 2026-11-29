@@ -1,4 +1,46 @@
 {
+ "cx": {
+  "an": "像請搬家公司估價：師傅不會問你有幾雙襪子，只問大概幾坪。複雜度也一樣，只看「資料變多時，工作量怎麼跟著長」。",
+  "idea": [
+   "Big-O 描述 n 變大時步驟數大概怎麼成長，忽略常數和比較小的項",
+   "由快到慢：O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)",
+   "看迴圈：一層跑 n 次是 O(n)，兩層巢狀是 O(n²)，每次砍一半是 O(log n)",
+   "空間複雜度看額外開了多少記憶體：幾個變數是 O(1)，開一個雜湊表是 O(n)"
+  ],
+  "when": [
+   "面試每題最後都要講",
+   "看題目的 n 範圍反推該用什麼解法",
+   "比較兩種解法誰比較好"
+  ],
+  "ex": {
+   "t": "n = 100,000 時，各種複雜度大概要幾步？",
+   "s": [
+    "O(n)：10 萬步，一瞬間就完成",
+    "O(n log n)：大約 170 萬步，沒問題",
+    "O(n²)：100 億步，會超時（電腦大約每秒跑 1 億步簡單運算）",
+    "所以看到 n ≤ 10⁵，就知道要找 O(n log n) 以內的解法"
+   ]
+  },
+  "cpp": "int first = nums[0];          // O(1)：跟 n 無關\n\nfor (int x : nums) sum += x;  // O(n)：一層迴圈\n\nfor (int i = 0; i < n; i++)   // O(n²)：兩層巢狀\n    for (int j = i + 1; j < n; j++)\n        check(nums[i], nums[j]);\n\nwhile (n > 1) n /= 2;         // O(log n)：每次砍一半",
+  "py": "first = nums[0]            # O(1)：跟 n 無關\n\nfor x in nums:             # O(n)：一層迴圈\n    total += x\n\nfor i in range(n):         # O(n²)：兩層巢狀\n    for j in range(i + 1, n):\n        check(nums[i], nums[j])\n\nwhile n > 1:               # O(log n)：每次砍一半\n    n //= 2",
+  "pit": [
+   "兩個「並排」的迴圈是 O(n) + O(n) = O(n)，不是 O(n²)",
+   "排序本身就要 O(n log n)，別把整個解法算成 O(n)",
+   "Python 的 x in list 是 O(n)，x in set 才是 O(1)"
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Algorithms 總覽",
+    "https://www.techinterviewhandbook.org/algorithms/study-cheatsheet/",
+    "英文。各資料結構常用操作的時間複雜度表"
+   ],
+   [
+    "《Cracking the Coding Interview》VI. Big O",
+    "",
+    "紙本書（第 6 版），整章在講怎麼分析複雜度"
+   ]
+  ]
+ },
  "hash": {
   "an": "像在派對門口拿著名冊：每來一個人就查名冊、再登記。查名冊是一瞬間的事，不用回頭一個一個問。",
   "idea": [
@@ -359,7 +401,20 @@
     "",
     "紙本書（第 6 版），面試準備的經典教科書"
    ]
-  ]
+  ],
+  "tpl2": {
+   "t": "進階：找邊界（第一個 ≥ target 的位置）",
+   "note": "大部分 Medium 的二分題（搜尋插入位置、Koko 吃香蕉、旋轉陣列）用的都是這個寫法，不是「找到就回傳」。三個重點：區間是 [lo, hi)，所以 hi 從 n 開始；迴圈條件是 lo < hi；mid 本身可能就是答案，所以是 hi = mid 而不是 mid − 1。迴圈結束時 lo == hi，就是答案。",
+   "ex": [
+    "nums = [1, 3, 3, 5]，找第一個 ≥ 3 的位置",
+    "lo = 0、hi = 4，mid = 2：3 ≥ 3 → hi = 2",
+    "lo = 0、hi = 2，mid = 1：3 ≥ 3 → hi = 1",
+    "lo = 0、hi = 1，mid = 0：1 < 3 → lo = 1",
+    "lo == hi == 1，答案是索引 1"
+   ],
+   "cpp": "int lo = 0, hi = nums.size();       // [lo, hi)\nwhile (lo < hi) {\n    int mid = lo + (hi - lo) / 2;\n    if (nums[mid] >= target) hi = mid; // mid 可能是答案\n    else lo = mid + 1;\n}\nreturn lo;  // 等同 lower_bound(...) - nums.begin()",
+   "py": "lo, hi = 0, len(nums)          # [lo, hi)\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if nums[mid] >= target:\n        hi = mid               # mid 可能是答案\n    else:\n        lo = mid + 1\nreturn lo     # 等同 bisect.bisect_left(nums, target)"
+  }
  },
  "ll": {
   "an": "像一排手牽手的人：每個人只知道自己牽著誰，想找第 5 個人只能從頭一個一個問。",
