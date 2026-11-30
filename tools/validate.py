@@ -2,7 +2,9 @@
 """檢查 questions.json 格式。用法：python3 tools/validate.py"""
 import json, pathlib, re, sys, datetime
 root = pathlib.Path(__file__).resolve().parent.parent
-UNITS = {'cx','hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph','iv','greedy','dp1','dp2','bit','prefix','mq','bst','uf','dijk','knap','seg','kmp','bitdp'}
+UNITS = {'cx','hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph','iv','greedy','dp1','dp2','bit','prefix','mq','bst','uf','dijk','knap','seg','kmp','bitdp',
+         'sqlsel','sqlord','sqlnull','sqlagg','sqlgrp','sqlcase','sqljoin','sqlsub','sqlwin','sqldate',
+         'xlref','xlif','xltxt','xlcnt','xllk','xldate','xlpvt','xlarr'}
 qs = json.loads((root/'questions.json').read_text())
 err = []
 seen = {}
@@ -10,7 +12,8 @@ for i, q in enumerate(qs):
     tag = f'#{i} {q[2][:20] if len(q)>2 else q}'
     if not (7 <= len(q) <= 10): err.append(f'{tag}: 欄位數應為 7~10'); continue
     lang = q[6]
-    if lang not in ('', 'cpp', 'py'): err.append(f'{tag}: 語言要是 "" / "cpp" / "py"')
+    if lang not in ('', 'cpp', 'py', 'sql', 'xl'): err.append(f'{tag}: 語言要是 "" / "cpp" / "py" / "sql" / "xl"')
+    if (q[0].startswith('sql') and lang not in ('', 'sql')) or (q[0].startswith('xl') and lang not in ('', 'xl')): err.append(f'{tag}: SQL 關卡語言用 "sql"、Excel 關卡用 "xl"')
     u, t, text, code, opts, expl = q[:6]
     if u not in UNITS: err.append(f'{tag}: 未知單元 {u}')
     if t not in ('mc','fill','tf','ord'): err.append(f'{tag}: 未知類型 {t}')
@@ -41,7 +44,7 @@ for i, q in enumerate(qs):
     key = (u, text.strip(), code.strip(), lang)
     if key in seen: err.append(f'{tag}: 和 #{seen[key]} 重複')
     seen[key] = i
-    if code and lang == '': err.append(f'{tag}: 有程式碼的題目要標語言 cpp 或 py')
+    if code and lang == '': err.append(f'{tag}: 有程式碼的題目要標語言 cpp / py / sql / xl')
     if lang == 'cpp' and re.search(r'\b(enumerate|elif|def |heapq|None\b|True\b|False\b)', code): err.append(f'{tag}: 標 cpp 但程式碼像 Python')
     if lang == 'py' and re.search(r'(;\s*$|->|std::|vector<|nullptr|\+\+)', code, re.M): err.append(f'{tag}: 標 py 但程式碼像 C++')
 print(f'{len(qs)} 題（共用 {sum(1 for q in qs if len(q)>6 and q[6]=="")}、C++ {sum(1 for q in qs if len(q)>6 and q[6]=="cpp")}、Python {sum(1 for q in qs if len(q)>6 and q[6]=="py")}）')
