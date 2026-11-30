@@ -192,6 +192,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if st.get('course') != 'xl' or (st.get('crowns') or {}).get('xlref') != 1: errs.append('xl progress not saved')
+        # Excel 第二關「IF 與邏輯函數」：上完第一關後要變成目前關卡，第一次點先看教學（AND 範例的計算結果、巢狀 IF），再上完一堂課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'xlif': errs.append('xl current unit should be xlif after xlref')
+        await pg.click('[data-u="xlif"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="xlif"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('xlif guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'Excel 模板' not in gt or 'D4 =IF(AND(B4>=$B$1,C4="是"),"通過","補考") → 補考' not in gt or '巢狀 IF' not in gt: errs.append('xlif guide missing template, nested IF or demo output')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        await lesson('xlif', [])
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('xlif') != 1: errs.append('xlif progress not saved')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         for lang in ('py', 'cpp'):

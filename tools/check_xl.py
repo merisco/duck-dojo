@@ -18,6 +18,14 @@ CASES = {
  '九九乘法表：B2 輸入 =$A2*B$1，複製到 D5 會變成？': [('copy', 'B2', 'D5', 'opt0')],
  'E1 的結果是多少？': [('val', 'E1', 'opt0')],
  'B3 顯示 80 是對的，但往下拉到 B4 出現 #VALUE!，為什麼？': [('val', 'B3', '80'), ('copyval', 'B3', 'B4', '#VALUE!')],
+ 'IF 判斷及格：C2 會顯示什麼？': [('val', 'C2', 'opt0')],
+ '要「分數 60 以上，而且有出席」才算通過，空格填什麼？': [('val', 'D2', '補考'), ('copyval', 'D2', 'D3', '通過')],
+ 'D2 會顯示什麼？': [('val', 'D2', 'opt0')],
+ '巢狀 IF：C2 會顯示什麼？': [('val', 'C2', 'opt0')],
+ '這個公式想把 95 分判成 A，C2 實際會顯示什麼？': [('val', 'C2', 'opt0')],
+ '消費 1000 元以上顯示 VIP，空格要怎麼寫？': [('val', 'C2', 'VIP'), ('copyval', 'C2', 'C3', '一般')],
+ '人數是 0 時，C2 會顯示什麼？': [('val', 'C2', 'opt0')],
+ 'C3 輸入下面的公式後往下拉到 C4，C4 裡的公式會是？': [('copy', 'C3', 'C4', 'opt0'), ('copyval', 'C3', 'C4', '補考')],
 }
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -45,7 +53,7 @@ for k, e in g.items():
 
 # 2) 模板裡寫的「往下拉／往右拉」
 DRAG = re.compile(r'(=\S+)\s+往(下|右)拉\s*→\s*(=\S+)')
-MOVE = re.compile(r'([A-Z]+\d+) 拉到 ([A-Z]+\d+) → (=[^，,\s]+)')
+MOVE = re.compile(r'([A-Z]+\d+) 拉到 ([A-Z]+\d+) → (=[^，\s]+)')
 for k, e in g.items():
     texts = [e.get('xl'), (e.get('tpl2') or {}).get('xl'), (e.get('demo') or {}).get('xl')]
     for t in filter(None, texts):
