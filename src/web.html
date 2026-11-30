@@ -628,12 +628,13 @@ function guideHtml(u){
   ${H(LANGS[lang].name+' 模板')}<pre>${codeHtml(g[lang]??g.cpp,lang)}</pre>`;
   if(g.tpl2){const t=g.tpl2;o+=`${H(esc(t.t))}<p>${esc(t.note)}</p>${t.ex?`<p style="margin:0 0 4px;font-weight:700">${esc(t.ex[0])}</p><ol class="steps">${t.ex.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}<pre>${codeHtml(t[lang]??t.cpp,lang)}</pre>`}
   o+=`${H('常見錯誤')}<ul class="pit">${g.pit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
-  if(g.demo){const d=g.demo;o+=`${H('完整範例：LeetCode '+esc(d.zh))}
-  <p style="margin:0 0 6px"><a href="https://leetcode.com/problems/${d.lc}/" target="_blank" rel="noopener">在 LeetCode 開這題 ↗</a>　<a href="https://leetcode.cn/problems/${d.lc}/" target="_blank" rel="noopener">力扣中文版 ↗</a></p>
+  /* Excel 範例沒有 LeetCode 題號（d.lc），只顯示標題；talkT 可以換掉「面試時這樣講」 */
+  if(g.demo){const d=g.demo;o+=`${H('完整範例：'+(d.lc?'LeetCode ':'')+esc(d.zh))}
+  ${d.lc?`<p style="margin:0 0 6px"><a href="https://leetcode.com/problems/${d.lc}/" target="_blank" rel="noopener">在 LeetCode 開這題 ↗</a>　<a href="https://leetcode.cn/problems/${d.lc}/" target="_blank" rel="noopener">力扣中文版 ↗</a></p>`:''}
   <p style="margin:0 0 8px"><b>輸入：</b>${esc(d.inp)}</p>
   <pre>${codeHtml(d[lang]??d.cpp,lang)}</pre>
-  <div class="run"><small>▶ 執行結果（${LANGS[lang].name}）</small><code>${esc(d.out[lang]||d.out.cpp)}</code></div>
-  <div class="talk"><b>面試時這樣講</b>${esc(d.talk)}</div>`}
+  <div class="run"><small>▶ ${lang==='xl'?'計算結果':'執行結果'}（${LANGS[lang].name}）</small><code>${esc(d.out[lang]||d.out.cpp)}</code></div>
+  <div class="talk"><b>${esc(d.talkT||'面試時這樣講')}</b>${esc(d.talk)}</div>`}
   if(g.more)o+=`${H('延伸練習（LeetCode 真題）')}<div class="links">${g.more.map(([s,t,d])=>`<a class="lk" href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener"><span class="dot ${d}"></span><span><b>${esc(t)}</b><small>${{E:'Easy',M:'Medium',H:'Hard'}[d]} · leetcode.com</small></span><span class="arr">↗</span></a>`).join('')}</div>`;
   if(g.read)o+=`${H('延伸閱讀')}<div class="links">${g.read.map(([t,u,s])=>u?`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener"><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="arr">↗</span></a>`:`<div class="lk"><span><b>${esc(t)}</b><small>${esc(s)}</small></span></div>`).join('')}</div>`;
   return o;
@@ -686,7 +687,7 @@ function roadSteps(k){
     {t:'排程式碼：自己排出整段模板',s:all('ord')?(got('ord')?'已經排對過':'上課時會出一題'):'這關的排程式碼題還在準備中',ok:got('ord')>0,na:!all('ord')}];
   /* 這關沒有填空或排程式碼題時不顯示那一步；兩種都沒有（純觀念關卡）就改成「上完 3 堂課」 */
   if(!all('fill')&&!all('ord')){const c=S.crowns[k]||0;st.push({t:'上課：完成 3 堂課',s:c>=3?'已滿星':'已完成 '+c+' / 3 堂，觀念題會用間隔複習幫你記牢',ok:c>=3})}
-  if(d)st.push({t:'自己寫：LeetCode '+d.zh,s:lc?'完成於 '+lc+'，有空可以再寫一次當複習':'不看答案從頭寫完，寫出來後在這裡打勾',ok:!!lc,lc:d.lc});
+  if(d&&d.lc)st.push({t:'自己寫：LeetCode '+d.zh,s:lc?'完成於 '+lc+'，有空可以再寫一次當複習':'不看答案從頭寫完，寫出來後在這裡打勾',ok:!!lc,lc:d.lc});
   const vis=st.filter(x=>!x.na);
   return {st:vis,now:vis.findIndex(x=>!x.ok)};
 }

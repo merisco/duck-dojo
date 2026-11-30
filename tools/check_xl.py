@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Excel 關卡的實際計算檢查（用 LibreOffice 重新計算，見 tools/xlrun.py）：
+1) 教學完整範例（demo.xl 表格＋demo.chk）：每一列 [前綴, 公式所在格, 公式, 複製到哪一格]，
+   結果要和 demo.out.xl 一字不差（每行「前綴＋格子 公式 → 結果」）。加 --write 會把算出來的結果寫回 guide.json。
+2) 模板與第二模板裡「=… 往下拉 → =…」「=… 往右拉 → =…」「B2 拉到 D4 → =…」的寫法，用 openpyxl Translator 驗證。
+3) 題目：程式碼欄有小表格的 xl 題，一定要在下面 CASES 寫檢查；opt0 代表「第一個選項（正解）」。
+   填空題會把每個選項填進去計算，只有正解能通過；選項是數值的選擇題，錯誤選項不能剛好等於計算結果。
+   ('val', 格子, 預期)、('copy', 來源格, 目的格, 預期公式)、('copyval', 來源格, 目的格, 預期值)
+用法：python3 tools/check_xl.py [--write]"""
+import json, pathlib, re, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from xlrun import parse, shift, calc_many
+
+CASES = {
+ 'D2 輸入 =B2*C2 後往下拉到 D3，D3 裡的公式會是？': [('copy', 'D2', 'D3', 'opt0'), ('copyval', 'D2', 'D3', '150')],
+ 'B3 輸入 =A3+$B$1 後往下拉到 B4，B4 會顯示什麼？': [('copyval', 'B3', 'B4', 'opt0')],
+ 'B3 的空格要填什麼，往下拉到 B4 時匯率才不會跑掉？': [('val', 'B3', '300'), ('copyval', 'B3', 'B4', '750')],
+ '九九乘法表：B2 輸入 =$A2*B$1，複製到 D5 會變成？': [('copy', 'B2', 'D5', 'opt0')],
+ 'E1 的結果是多少？': [('val', 'E1', 'opt0')],
+ 'B3 顯示 80 是對的，但往下拉到 B4 出現 #VALUE!，為什麼？': [('val', 'B3', '80'), ('copyval', 'B3', 'B4', '#VALUE!')],
+}
+
+root = pathlib.Path(__file__).resolve().parent.parent
+g = json.loads((root/'guide.json').read_text())
+qs = json.loads((root/'questions.json').read_text())
+err, jobs = [], []   # jobs: (說明, cells, 回呼)
+
+def sheet(grid, formulas):
+    c = dict(grid); c.update(formulas); return c
+
+# 1) 教學範例
+for k, e in g.items():
+    d = e.get('demo') or {}
+    if 'xl' not in d: continue
+    grid, _ = parse(d['xl'])
+    if not grid: err.append(f'{k}: demo.xl 沒有讀到表格'); continue
+    if not d.get('chk'): err.append(f'{k}: Excel 範例要有 demo.chk'); continue
+    lines = []
+    for pre, src, f, dst in d['chk']:
+        f2 = shift(f, src, dst)
+        idx = len(lines); lines.append(None)
+        jobs.append((f'{k} 範例 {dst}', sheet(grid, {src: f, dst: f2}),
+                     lambda r, pre=pre, dst=dst, f2=f2, idx=idx, L=lines: L.__setitem__(idx, f'{pre}{dst} {f2} → {r[dst]}')))
+    d['_lines'] = lines
+
+# 2) 模板裡寫的「往下拉／往右拉」
+DRAG = re.compile(r'(=\S+)\s+往(下|右)拉\s*→\s*(=\S+)')
+MOVE = re.compile(r'([A-Z]+\d+) 拉到 ([A-Z]+\d+) → (=[^，,\s]+)')
+for k, e in g.items():
+    texts = [e.get('xl'), (e.get('tpl2') or {}).get('xl'), (e.get('demo') or {}).get('xl')]
+    for t in filter(None, texts):
+        base = parse(t)[1]
+        for f, way, want in DRAG.findall(t):
+            got = shift(f, 'D5', 'D6' if way == '下' else 'E5')
+            if got != want: err.append(f'{k} 模板：{f} 往{way}拉應該是 {got}，寫成 {want}')
+            else: print(f'✓ {k} 模板 {f} 往{way}拉 → {got}')
+        for src, dst, want in MOVE.findall(t):
+            f = dict(base).get(src)
+            got = shift(f, src, dst) if f else None
+            if got != want: err.append(f'{k} 模板：{src} 拉到 {dst} 應該是 {got}，寫成 {want}')
+            else: print(f'✓ {k} 模板 {src} 拉到 {dst} → {got}')
+
+# 3) 題目
+def isnum(s):
+    return re.fullmatch(r'-?\d+(\.\d+)?', s) is not None
+for q in qs:
+    if q[6] != 'xl' or q[1] not in ('mc', 'fill'): continue
+    text, code, opts = q[2], q[3], q[4]
+    grid, formulas = parse(code.replace('___', '@@'))
+    if text not in CASES:
+        if grid: err.append(f'xl 題「{text}」有表格，請在 tools/check_xl.py 的 CASES 加上計算檢查')
+        continue
+    variants = range(len(opts)) if q[1] == 'fill' else [0]
+    for vi in variants:
+        fs = [(c, f.replace('@@', opts[vi])) for c, f in formulas]
+        fd = dict(fs)
+        ok_flags = []
+        for chk in CASES[text]:
+            kind = chk[0]; want = chk[-1]
+            want = opts[0] if want == 'opt0' else want
+            tag = f'題目「{text}」' + (f'填入 {opts[vi]}' if q[1] == 'fill' else '')
+            if kind == 'copy':
+                got = shift(fd[chk[1]], chk[1], chk[2])
+                if vi == 0:
+                    if got != want: err.append(f'{tag}：{chk[1]} 複製到 {chk[2]} 是 {got}，正解寫 {want}')
+                    else: print(f'✓ {tag} {chk[1]}→{chk[2]} {got}')
+                    for o in opts[1:]:
+                        if o == got: err.append(f'{tag}：錯誤選項 {o} 其實也對')
+                continue
+            if kind == 'val': cells, cell = sheet(grid, fd), chk[1]
+            else: cells, cell = sheet(grid, {chk[1]: fd[chk[1]], chk[2]: shift(fd[chk[1]], chk[1], chk[2])}), chk[2]
+            def cb(r, tag=tag, cell=cell, want=want, vi=vi, opts=opts, q=q, flags=ok_flags, n=len(CASES[text])):
+                got = r[cell]; flags.append(got == want)
+                if vi == 0:
+                    if got != want: err.append(f'{tag}：{cell} 算出 {got}，預期 {want}')
+                    else: print(f'✓ {tag} {cell} = {got}')
+                    if q[1] == 'mc' and want == opts[0] and isnum(want):
+                        for o in opts[1:]:
+                            if o == got: err.append(f'{tag}：錯誤選項 {o} 和計算結果一樣')
+                elif len(flags) == n and all(flags):
+                    err.append(f'{tag}：錯誤選項也能通過所有檢查（兩個選項都對？）')
+            jobs.append((tag, cells, cb))
+
+if jobs:
+    try: res = calc_many([c for _, c, _ in jobs])
+    except Exception as ex: print('❌', ex); sys.exit(1)
+    for (_, _, cb), r in zip(jobs, res): cb(r)
+
+write = '--write' in sys.argv
+for k, e in g.items():
+    d = e.get('demo') or {}
+    lines = d.pop('_lines', None)
+    if lines is None: continue
+    got = '\n'.join(lines)
+    if write: d['out']['xl'] = got; print(f'✎ {k} out.xl 已寫入：\n{got}')
+    elif got != d['out'].get('xl'): err.append(f'{k}: 範例計算結果\n{got}\n和 out.xl 不同\n{d["out"].get("xl")}')
+    else: print(f'✓ {k} 範例 → {lines}')
+if write and not err:
+    (root/'guide.json').write_text(json.dumps(g, ensure_ascii=False, indent=1) + '\n')
+if err: print('\n'.join(err)); sys.exit(1)
+print(f'xl OK（{sum(1 for e in g.values() if "xl" in (e.get("demo") or {}))} 個 Excel 範例、{sum(1 for q in qs if q[6] == "xl" and q[2] in CASES)} 題計算檢查）')
