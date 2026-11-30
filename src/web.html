@@ -308,7 +308,8 @@ function QL(){return Q.filter(q=>!q[6]||q[6]===S.lang)}
 function isDue(id){const r=S.srs[id];return !!(r&&r.due<=ds())}
 function dueList(){return QL().filter(q=>openU(q[0])&&isDue(q.id)).sort((a,b)=>S.srs[a.id].due<S.srs[b.id].due?-1:1)}
 function newThisWeek(){const t=shift(ds(),-7);return QL().filter(q=>q[8]&&q[8]>=t).length}
-function curUnit(){for(let i=0;i<U.length;i++){if(!unlocked(i))return Math.max(0,i-1);if((S.crowns[U[i][0]]||0)<3)return i}return U.length-1}
+/* 目前關卡＝最前面一個還沒上過課的已解鎖關卡；全部都上過才回頭找還沒滿星的 */
+function curUnit(){for(let i=0;i<U.length;i++){if(!unlocked(i))return Math.max(0,i-1);if(!(S.crowns[U[i][0]]||0))return i}for(let i=0;i<U.length;i++)if((S.crowns[U[i][0]]||0)<3)return i;return U.length-1}
 
 /* ---------- 首頁 ---------- */
 const LINES=['嗨！今天只要 3 分鐘。','一天一點點，比週末爆刷有用。','我是你的除錯小鴨，講給我聽就好。','今天的題目很簡單，放心。','保持接觸，手感就不會冷掉。'];
@@ -560,9 +561,11 @@ function roadSteps(k){
     {t:'看教學和完整範例',s:'生活比喻、一步一步的範例、模板',ok:!!(S.guide||{})[k]},
     {t:'填空：補上模板的關鍵行',s:all('fill')?'答對 '+Math.min(got('fill'),Math.min(2,all('fill')))+' / '+Math.min(2,all('fill'))+' 題（上課時會出）':'這關還沒有填空題',ok:all('fill')>0&&got('fill')>=Math.min(2,all('fill')),na:!all('fill')},
     {t:'排程式碼：自己排出整段模板',s:all('ord')?(got('ord')?'已經排對過':'上課時會出一題'):'這關的排程式碼題還在準備中',ok:got('ord')>0,na:!all('ord')}];
+  /* 這關沒有填空或排程式碼題時不顯示那一步；兩種都沒有（純觀念關卡）就改成「上完 3 堂課」 */
+  if(!all('fill')&&!all('ord')){const c=S.crowns[k]||0;st.push({t:'上課：完成 3 堂課',s:c>=3?'已滿星':'已完成 '+c+' / 3 堂，觀念題會用間隔複習幫你記牢',ok:c>=3})}
   if(d)st.push({t:'自己寫：LeetCode '+d.zh,s:lc?'完成於 '+lc+'，有空可以再寫一次當複習':'不看答案從頭寫完，寫出來後在這裡打勾',ok:!!lc,lc:d.lc});
-  const now=st.findIndex(x=>!x.ok&&!x.na);
-  return {st,now};
+  const vis=st.filter(x=>!x.na);
+  return {st:vis,now:vis.findIndex(x=>!x.ok)};
 }
 function roadHtml(k){
   const {st,now}=roadSteps(k);

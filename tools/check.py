@@ -66,6 +66,15 @@ async def main():
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         await pg.click('#check'); await pg.wait_for_timeout(200)
+        # 上完第一關的 1 堂課後，「開始」要移到下一個還沒上過的關卡（雜湊表）；時間複雜度的路線不能有空的填空／排程式碼步驟
+        cur = await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u")
+        if cur != 'hash': errs.append('current unit should move to hash, got %r' % cur)
+        await pg.click('[data-u="cx"]'); await pg.wait_for_timeout(150)
+        cxroad = await pg.evaluate("[...document.querySelectorAll('#uP .road li')].map(l=>l.innerText)")
+        if len(cxroad) != 2 or any('還沒有' in t or '準備中' in t for t in cxroad): errs.append('cx road wrong: %r' % cxroad)
+        await pg.click('#uS', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(100)
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         # 已解鎖到後面關卡的使用者：二分搜尋（C++）與圖論（Python）的課要各出現一題排程式碼題並走完
         for unit, lang in (('bs', 'cpp'), ('graph', 'py')):
             await pg.evaluate("""([u, lang]) => { const ks = ['cx','hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph'];
