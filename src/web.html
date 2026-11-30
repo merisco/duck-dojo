@@ -23,12 +23,14 @@ body{background:var(--bg);color:var(--ink);font:500 16px/1.55 "Noto Sans TC",sys
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 :focus-visible{outline:3px solid var(--y);outline-offset:2px;border-radius:12px}
 .wrap{max-width:560px;margin:0 auto;padding:0 18px}
-.top{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 18px 6px;max-width:560px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 18px 10px;max-width:560px;margin:0 auto;position:sticky;top:0;z-index:10;background:var(--bg);box-shadow:0 2px 0 var(--line)}
+.pill.cold svg{filter:grayscale(1);opacity:.45}.pill.cold span{color:var(--mute)}
 .pill{display:flex;align-items:center;gap:6px;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
 .pill svg{width:26px;height:26px}
-.hero{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;margin:10px 0 4px}
-.bubble{position:relative;background:var(--card);border-radius:18px;padding:12px 14px;font-weight:700;font-size:16px;line-height:1.45}
-.bubble::before{content:"";position:absolute;left:-8px;top:24px;border:8px solid transparent;border-left:0;border-right-color:var(--card)}
+.hero{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;margin:14px 0 0}
+.hero .duck{width:64px;height:64px}
+.bubble{position:relative;background:var(--card);border-radius:16px;padding:9px 12px;font-weight:700;font-size:15px;line-height:1.45}
+.bubble::before{content:"";position:absolute;left:-8px;top:calc(50% - 8px);border:8px solid transparent;border-left:0;border-right-color:var(--card)}
 .duck{width:120px;height:120px}
 .duck .bob{animation:bob 2.6s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes bob{50%{transform:translateY(-4px) rotate(-3deg)}}
@@ -40,7 +42,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .week i{display:block;width:30px;height:30px;margin:4px auto 0;border-radius:50%;background:var(--lock);font-style:normal;line-height:30px;font-weight:900;color:#fff}
 .week i.on{background:var(--y);color:#1b1c22}.week i.fz{background:#5fb6ff}.week i.today{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--y)}
 h2{font-size:20px;font-weight:900;margin:24px 0 4px}
-.path{position:relative;padding:58px 0 40px}
+.path{position:relative;padding:64px 0 40px}
 .node{display:flex;flex-direction:column;align-items:center;margin:0 auto 18px;width:140px}
 .nb{width:76px;height:70px;border-radius:50%;display:grid;place-items:center;background:var(--y);box-shadow:0 7px 0 var(--yd);font-size:26px;font-weight:900;color:#1b1c22;position:relative;transition:transform .1s}
 .nb:active{transform:translateY(5px);box-shadow:0 2px 0 var(--yd)}
@@ -202,7 +204,7 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
 
 <header class="top">
   <button class="pill langb" id="langB" aria-label="切換語言"><span id="langT">C++</span><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg></button>
-  <div class="pill" title="連續天數"><svg><use href="#flame"/></svg><span id="streak">0</span></div>
+  <div class="pill" id="streakP" title="連續天數"><svg><use href="#flame"/></svg><span id="streak">0</span></div>
   <div class="pill" title="連勝保護"><svg><use href="#ice"/></svg><span id="freeze">0</span></div>
   <div class="pill" title="經驗值"><svg><use href="#gem"/></svg><span id="xp">0</span></div>
 </header>
@@ -212,14 +214,6 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
     <svg class="duck" viewBox="0 0 120 120" aria-hidden="true"><use href="#duckS"/></svg>
     <div class="bubble" id="say">嗨！今天只要 3 分鐘。</div>
   </div>
-  <div class="goal">
-    <svg class="ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--lock)" stroke-width="7"/><circle id="ringC" cx="28" cy="28" r="23" fill="none" stroke="var(--y)" stroke-width="7" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5" transform="rotate(-90 28 28)" style="transition:stroke-dashoffset .8s"/><text id="ringT" x="28" y="33" text-anchor="middle" font-size="14" font-weight="900" fill="currentColor">0/1</text></svg>
-    <div style="flex:1"><b id="goalT">今日目標：完成 1 堂課</b><small id="goalS">大約 7 題，選擇、填空和排程式碼</small></div>
-  </div>
-  <div class="week" id="week"></div>
-  <button class="big" id="go" style="margin-top:16px">開始今天的課</button>
-  <h2>學習路徑</h2>
-  <p class="mute small" style="margin:0">點關卡可以上課或看教學。完成 3 堂課就滿星，完成 1 堂就能解鎖下一關。</p>
   <div class="path" id="path"></div>
   <div class="foot">
     <button class="big ghost" id="mix">錯題複習＋綜合練習</button>
@@ -363,16 +357,11 @@ function renderHome(){
   const t=ds(),done=!!S.days[t],st=streak();
   $('langT').textContent=LANGS[S.lang].name;
   $('streak').textContent=st;$('freeze').textContent=S.freeze;$('xp').textContent=S.xp;
-  $('ringC').style.strokeDashoffset=done?0:144.5;$('ringT').textContent=(done?1:0)+'/1';
-  $('goalT').textContent=done?'今日目標完成！':'今日目標：完成 1 堂課';
-  const dn=dueList().length,nw=newThisWeek();
-  $('goalS').textContent=(done?'想多練也可以，繼續累積經驗值':'大約 7 題，選擇、填空和排程式碼')+(dn?'・'+dn+' 題到期複習':'')+(nw?'・本週新增 '+nw+' 題':'');
+  /* 今天還沒上課時火焰是灰的（取代原本的 1/1 目標卡） */
+  $('streakP').classList.toggle('cold',!done);$('streakP').title=done?'連續天數（今天完成）':'連續天數（今天還沒上課）';
+  const dn=dueList().length;
   $('mix').textContent=dn?'到期複習（'+dn+' 題）':'綜合練習';
-  $('go').textContent=done?'再來一堂':'開始今天的課';
-  if(!$('say').dataset.set){$('say').dataset.set=1;say(done?'今天的份完成了，明天見！':st>0?'連續 '+st+' 天了，別讓火熄掉！':LINES[new Date().getDate()%LINES.length])}
-  const wk=['日','一','二','三','四','五','六'];let h='';
-  for(let i=6;i>=0;i--){const d=shift(t,-i),dt=new Date(...d.split('-').map((x,j)=>j===1?x-1:+x));h+=`<div>${wk[dt.getDay()]}<i class="${S.days[d]?'on':S.frozen[d]?'fz':''} ${i===0?'today':''}">${S.days[d]?'✓':''}</i></div>`}
-  $('week').innerHTML=h;
+  if(!$('say').dataset.set){$('say').dataset.set=1;say(done?(dn?'今天的份完成了！還有 '+dn+' 題到期複習，在最下面。':'今天的份完成了！想補星星就點閃爍的關卡。'):st>0?'連續 '+st+' 天了，點閃爍的關卡開始今天的課！':'點閃爍的關卡開始今天的課，只要 3 分鐘。')}
   const cu=curUnit();
   $('path').innerHTML=U.map(([k,n],i)=>{
     const c=S.crowns[k]||0,lock=!unlocked(i),off=Math.round(Math.sin(i*0.9)*70);
@@ -520,7 +509,8 @@ function finish(){
   L.state='end';
   const ck=$('check');ck.textContent='完成';ck.className='big';ck.disabled=false;
 }
-function closeLesson(){$('lesson').classList.remove('on');document.body.style.overflow='';L=null;$('say').dataset.set='';renderHome()}
+function closeLesson(){$('lesson').classList.remove('on');document.body.style.overflow='';L=null;$('say').dataset.set='';renderHome();scrollToCur()}
+function scrollToCur(smooth){const c=document.querySelector('.nb.cur');if(!c)return;const r=c.getBoundingClientRect(),y=window.scrollY+r.top-window.innerHeight*0.42;try{window.scrollTo({top:Math.max(0,y),behavior:smooth?'smooth':'auto'})}catch(e){window.scrollTo(0,Math.max(0,y))}}
 
 /* ---------- 資源 ---------- */
 const RES=[
@@ -651,7 +641,6 @@ document.addEventListener('click',e=>{
   if(b=g('#langB')){$('langOpts').innerHTML=Object.entries(LANGS).map(([k,v])=>{const n=Q.filter(q=>!q[6]||q[6]===k).length;return `<button class="lopt ${S.lang===k?'on':''}" data-lang="${k}"><span class="lbadge" style="background:${k==='cpp'?'#4a6cf7':'#2f9e6e'}">${k==='cpp'?'C++':'Py'}</span><span style="flex:1"><b>${v.name}</b><small style="display:block">${v.sub}</small><small>${n} 題</small></span>${S.lang===k?'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--yd)"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':''}</button>`}).join('');$('langS').classList.add('on');return}
   if(b=g('[data-lang]')){S.lang=b.dataset.lang;save();$('langS').classList.remove('on');$('say').dataset.set='';renderHome();say('切換到 '+LANGS[S.lang].name+'！程式碼題會用 '+LANGS[S.lang].name+' 出。');return}
   if(b=g('#langX')||(e.target.id==='langS'&&e.target)){$('langS').classList.remove('on');return}
-  if(b=g('#go'))return startLesson(U[curUnit()][0]);
   if(b=g('#mix')){if(!Object.keys(S.crowns).length)return say('先完成第一關，再來複習吧！');return startLesson(null)}
 });
 document.addEventListener('keydown',e=>{
@@ -661,7 +650,7 @@ document.addEventListener('keydown',e=>{
 });
 
 $('res').innerHTML=RES.map(([t,u,s])=>`<a class="lk" href="${u}" target="_blank" rel="noopener"><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="arr">↗</span></a>`).join('');
-applyFreeze();renderHome();
+applyFreeze();renderHome();requestAnimationFrame(()=>scrollToCur());setTimeout(()=>scrollToCur(),350);
 if(S.seenBuild!==BUILD){
   if(S.seenBuild&&NEWS.length){
     $('uP').innerHTML=`<h2>小鴨更新了 🦆</h2><p class="mute small" style="margin:0 0 8px">版本 ${esc(BUILD)}</p><ul style="margin:0 0 6px;padding-left:1.2em">${NEWS.map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join('')}</ul><button class="big" id="repX" style="margin-top:12px">好，知道了</button>`;
@@ -679,7 +668,7 @@ if(S.seenBuild!==BUILD){
     const ref=db.collection('data/users/'+id).doc('duck');
     const snap=await ref.get();
     const v=snap&&(typeof snap.data==='function'?snap.data():(snap.data!==undefined?snap.data:snap));
-    if(v&&v.json){const r=JSON.parse(v.json);if((r.xp||0)>=(S.xp||0)){S={...S,...r};try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}applyFreeze();$('say').dataset.set='';renderHome()}}
+    if(v&&v.json){const r=JSON.parse(v.json);if((r.xp||0)>=(S.xp||0)){S={...S,...r};try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}applyFreeze();$('say').dataset.set='';renderHome();scrollToCur()}}
     dbRef=ref;$('syncNote').textContent='進度存在你的 Claude 帳號，換手機也不會斷';
     if(!v||!v.json)save();
   }catch(e){}

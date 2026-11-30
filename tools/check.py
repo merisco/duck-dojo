@@ -73,7 +73,9 @@ async def main():
                     await pg.click('#why', timeout=5000); await pg.wait_for_timeout(150); await pg.click('#gBack', timeout=5000); await pg.wait_for_timeout(100)
                 await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
             errs.append(tag + ': lesson did not finish'); return seen_ord
-        await pg.click('#go'); await pg.wait_for_timeout(300)
+        # 首頁沒有「開始」大按鈕了：點閃爍的目前關卡 → 開始上課；新使用者的目前關卡是第一關
+        if await pg.evaluate("document.querySelector('.nb.cur').dataset.u") != 'cx': errs.append('new user current unit should be cx')
+        await pg.click('.nb.cur'); await pg.wait_for_timeout(150); await pg.click('[data-start="cx"]'); await pg.wait_for_timeout(300)
         if await pg.query_selector('#gS.on'): await pg.click('#gStart'); await pg.wait_for_timeout(200)
         await lesson('first', [])
         if errs:
@@ -81,6 +83,10 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         # 上完第一關的 1 堂課後，「開始」要移到下一個還沒上過的關卡（雜湊表）；時間複雜度的路線不能有空的填空／排程式碼步驟
         cur = await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u")
+        # 回到首頁時要自動捲到目前關卡（在畫面內）
+        await pg.wait_for_timeout(200)
+        vis = await pg.evaluate("(()=>{const r=document.querySelector('.nb.cur').getBoundingClientRect();return r.top>0&&r.bottom<innerHeight})()")
+        if not vis: errs.append('current unit not scrolled into view')
         if cur != 'hash': errs.append('current unit should move to hash, got %r' % cur)
         await pg.click('[data-u="cx"]'); await pg.wait_for_timeout(150)
         cxroad = await pg.evaluate("[...document.querySelectorAll('#uP .road li')].map(l=>l.innerText)")
