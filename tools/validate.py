@@ -47,6 +47,17 @@ for i, q in enumerate(qs):
     if code and lang == '': err.append(f'{tag}: 有程式碼的題目要標語言 cpp / py / sql / xl')
     if lang == 'cpp' and re.search(r'\b(enumerate|elif|def |heapq|None\b|True\b|False\b)', code): err.append(f'{tag}: 標 cpp 但程式碼像 Python')
     if lang == 'py' and re.search(r'(;\s*$|->|std::|vector<|nullptr|\+\+)', code, re.M): err.append(f'{tag}: 標 py 但程式碼像 C++')
+# 題目提到 LeetCode 題名時，一定要在 src/web.html 的 PB 有「題目背景」說明（使用者回報過多次看不懂題名）
+_web = (root/'src/web.html').read_text()
+_pb = re.findall(r"\['([^']+)','\d+\. [^']+','", _web[_web.index('const PB=['):_web.index('function pbOf')])
+_rec = re.findall(r'^\["([^"]+)","', _web[_web.index('const REC=['):_web.index('const PB=[')], re.M)
+_names = set(_rec) | {'股票', '逆波蘭', '合併 K', '下一個更大', '接雨水', '零錢', '編輯距離', '跳躍遊戲', '課程表', '子集', 'Kadane', 'LCS', 'Koko', '3Sum'}
+for i, q in enumerate(qs):
+    text = q[2]
+    if any(k in text for k in _pb): continue
+    hit = [n for n in _names if n in text and n not in ('子集',)]
+    hit += re.findall(r'\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b', text)
+    if hit: err.append(f'#{i} {text[:20]}: 提到題名 {hit}，請在 src/web.html 的 PB 加上「題目背景」')
 print(f'{len(qs)} 題（共用 {sum(1 for q in qs if len(q)>6 and q[6]=="")}、C++ {sum(1 for q in qs if len(q)>6 and q[6]=="cpp")}、Python {sum(1 for q in qs if len(q)>6 and q[6]=="py")}）')
 for lg in ('cpp','py'):
     print(lg, '，'.join(f'{u}:{sum(1 for q in qs if q[0]==u and len(q)>6 and q[6] in ("",lg))}' for u in sorted(UNITS) if any(q[0]==u for q in qs)))
