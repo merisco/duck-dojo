@@ -51,7 +51,7 @@ for i, q in enumerate(qs):
 _web = (root/'src/web.html').read_text()
 _pb = re.findall(r"\['([^']+)','\d+\. [^']+','", _web[_web.index('const PB=['):_web.index('function pbOf')])
 _rec = re.findall(r'^\["([^"]+)","', _web[_web.index('const REC=['):_web.index('const PB=[')], re.M)
-_names = set(_rec) | {'股票', '逆波蘭', '合併 K', '下一個更大', '接雨水', '零錢', '編輯距離', '跳躍遊戲', '課程表', '子集', 'Kadane', 'LCS', 'Koko', '3Sum'}
+_names = set(_rec) | {'股票', '逆波蘭', '合併 K', '下一個更大', '接雨水', '零錢', '編輯距離', '跳躍遊戲', '課程表', '子集', 'Kadane', 'LCS', 'Koko', '3Sum', '第二高的薪水', 'Second Highest'}
 for i, q in enumerate(qs):
     text = q[2]
     if any(k in text for k in _pb): continue

@@ -13,6 +13,7 @@ WORLD = ("CREATE TABLE World (name TEXT, continent TEXT, area INT, population IN
          "  ('Algeria', 'Africa', 2381741, 37100000, 188681000000), ('Andorra', 'Europe', 468, 78115, 3712000000), ('Angola', 'Africa', 1246700, 20609294, 100990000000);\n")
 HARNESS = {
  ('sqlsel', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria'),
+ ('sqlord', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria\nAfghanistan'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),

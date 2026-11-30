@@ -34,12 +34,15 @@ async def main():
             for k in range(150):
                 if await pg.evaluate("document.querySelector('#check').textContent") == '完成': return seen_ord
                 q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
-                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍')) and not await pg.query_selector('#lbody .recd'):
+                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍', '第二高的薪水')) and not await pg.query_selector('#lbody .recd'):
                     errs.append('提到 LeetCode 題名的題目沒有題目背景: ' + q); return seen_ord
                 if await pg.evaluate("document.querySelector('#lbody .kind').textContent") == '辨識模式' and not await pg.query_selector('#lbody .recd'):
                     errs.append('辨識模式題沒有題目說明: ' + q); return seen_ord
                 if await pg.query_selector('#lbody #ordB'):
                     seen_ord += 1
+                    hint = await pg.evaluate("document.querySelector('#lbody .ordhint').textContent")
+                    if tag.startswith('sql') and '書寫順序' not in hint: errs.append('SQL 排程式碼題應提示「書寫順序」: ' + hint)
+                    if not tag.startswith('sql') and '執行順序' not in hint: errs.append('程式排程式碼題應提示「執行順序」: ' + hint)
                     n = await pg.evaluate("document.querySelectorAll('#lbody #ordB .ln').length")
                     shown = await pg.evaluate("[...document.querySelectorAll('#lbody #ordB .ln')].map(b=>b.dataset.l)")
                     order = [str(i) for i in range(n)] if q in known else shown
@@ -159,6 +162,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if st.get('course') != 'sql' or (st.get('crowns') or {}).get('sqlsel') != 1: errs.append('sql progress not saved: %r' % {k: st.get(k) for k in ('course',)})
+        # SQL 第二關「排序與 LIMIT」：上完第一關後要變成目前關卡，第一次點先看教學（範例 1148 的執行結果），再上完一堂含排程式碼題的課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'sqlord': errs.append('sql current unit should be sqlord after sqlsel')
+        await pg.click('[data-u="sqlord"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="sqlord"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('sqlord guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'SQL 模板' not in gt or 'ORDER BY score DESC, name' not in gt or '1148' not in gt or 'LIMIT 1 OFFSET 1' not in gt: errs.append('sqlord guide missing template, steps or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        if not await lesson('sqlord', [1]): errs.append('sqlord: lesson had no ord question')
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('sqlord') != 1: errs.append('sqlord progress not saved')
         # Excel 課程：第一關「儲存格參照與 $」第一次點會先看教學（Excel 模板＋計算結果、沒有 LeetCode 連結），再上完一堂課；路線不能有 LeetCode 那一步
         await pg.click('#langB'); await pg.click('[data-course="xl"]'); await pg.wait_for_timeout(200)
         if (await pg.text_content('#langT')).strip() != 'Excel': errs.append('course label should be Excel')

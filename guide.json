@@ -1284,6 +1284,92 @@
    ]
   ]
  },
+ "sqlord": {
+  "an": "像在 Excel 按「排序」再只看前幾列：ORDER BY 決定誰排前面，LIMIT 決定只拿幾列，DISTINCT 把一模一樣的列只留一份。",
+  "idea": [
+   "ORDER BY 欄位：由小到大排（ASC，預設可省略）；後面加 DESC 變成由大到小",
+   "可以排好幾個欄位：ORDER BY score DESC, name 先比分數，分數一樣才比名字；ASC／DESC 只管緊鄰的那一個欄位",
+   "LIMIT n 只取前 n 列；LIMIT n OFFSET k 先跳過 k 列再取 n 列，常用來找「第 2 名」",
+   "SELECT DISTINCT 把整列一模一樣的結果只留一份",
+   "沒寫 ORDER BY 時，資料庫不保證任何順序；題目要求順序就一定要寫",
+   "完整的執行順序：FROM → WHERE → SELECT → DISTINCT → ORDER BY → LIMIT，所以 ORDER BY 可以用 SELECT 取的別名"
+  ],
+  "when": [
+   "由小到大／由大到小",
+   "前 N 名（ORDER BY … DESC LIMIT N）",
+   "第 N 名（LIMIT 1 OFFSET N-1）",
+   "同分再比另一欄（ORDER BY a, b）",
+   "答案不能重複（DISTINCT）"
+  ],
+  "ex": {
+   "t": "Scores 表有 5 位同學：Eve 88、Amy 95、Dan 88、Ben 72、Cat 90。找分數最高的 3 位；同分時名字照字母排",
+   "s": [
+    "FROM Scores：先拿到整張表，共 5 列",
+    "ORDER BY score DESC：分數由大到小 → Amy 95、Cat 90、Eve 88／Dan 88（同分，順序還不確定）、Ben 72",
+    "第二個排序鍵 name（沒寫就是 ASC）：只有分數一樣的 Eve、Dan 才比名字，D 在 E 前面 → Dan、Eve",
+    "排好的順序：Amy、Cat、Dan、Eve、Ben",
+    "LIMIT 3：只留前 3 列 → Amy 95、Cat 90、Dan 88"
+   ]
+  },
+  "sql": "SELECT article_id, viewer_id, view_date\nFROM Views\n-- 日期新到舊；同一天再比文章編號\nORDER BY view_date DESC, article_id\n-- 只要前 3 列\nLIMIT 3;",
+  "tpl2": {
+   "t": "去重複、找第 N 名",
+   "note": "DISTINCT 寫在 SELECT 後面。找第 N 高時，先 DISTINCT 去掉同分，否則兩個並列第一會讓「第 2 名」還是第一名的分數。",
+   "sql": "-- 每個作者只出現一次\nSELECT DISTINCT author_id\nFROM Views\nORDER BY author_id;\n\n-- 第 2 高：大到小、跳過 1 列、取 1 列\nSELECT DISTINCT author_id\nFROM Views\nORDER BY author_id DESC\nLIMIT 1 OFFSET 1;"
+  },
+  "pit": [
+   "DESC 只作用在它前面那一個欄位：ORDER BY a, b DESC 是 a 由小到大、b 由大到小",
+   "沒寫 ORDER BY 就沒有順序保證，就算這次剛好照插入順序，換個資料量或資料庫就可能變",
+   "LIMIT 寫在最後面，要在 ORDER BY 之後；SQL Server 用的是 SELECT TOP 3，LeetCode 的 MySQL 用 LIMIT",
+   "MySQL 的 LIMIT 1, 2 是「跳過 1 列、取 2 列」，數字順序和 LIMIT 2 OFFSET 1 相反，建議寫 OFFSET 比較不會搞混",
+   "找第 N 高時忘了 DISTINCT：薪水 300、300、200，第 2 高應該是 200，不去重複會拿到 300"
+  ],
+  "demo": {
+   "lc": "article-views-i",
+   "zh": "1148. 文章瀏覽 I",
+   "d": "E",
+   "inp": "Views 表：7 筆瀏覽紀錄（文章、作者、讀者、日期），其中有一筆重複",
+   "talk": "「看過自己文章的作者」翻成條件就是 author_id = viewer_id。同一個作者可能看了自己好幾篇、甚至同一篇看兩次，所以要 DISTINCT 去重複；題目要求依 id 由小到大，所以最後 ORDER BY id。這裡 ORDER BY 能用別名 id，是因為 ORDER BY 在 SELECT 之後執行，和 WHERE 不能用別名剛好相反。",
+   "sql": "CREATE TABLE Views (article_id INT, author_id INT, viewer_id INT, view_date DATE);\nINSERT INTO Views VALUES\n  (1, 3, 5, '2019-08-01'),\n  (1, 3, 6, '2019-08-02'),\n  (2, 7, 7, '2019-08-01'),\n  (2, 7, 6, '2019-08-02'),\n  (4, 7, 1, '2019-07-22'),\n  (3, 4, 4, '2019-07-21'),\n  (3, 4, 4, '2019-07-21');\n\n-- 看自己的文章：作者 = 讀者\n-- DISTINCT 去重複，再由小到大排\nSELECT DISTINCT author_id AS id\nFROM Views\nWHERE author_id = viewer_id\nORDER BY id;",
+   "out": {
+    "sql": "id\n4\n7"
+   }
+  },
+  "more": [
+   [
+    "second-highest-salary",
+    "176. 第二高的薪水",
+    "M"
+   ],
+   [
+    "fix-names-in-a-table",
+    "1667. 修復表中的名字",
+    "E"
+   ],
+   [
+    "not-boring-movies",
+    "620. 有趣的電影",
+    "E"
+   ],
+   [
+    "classes-more-than-5-students",
+    "596. 超過 5 名學生的課",
+    "E"
+   ]
+  ],
+  "read": [
+   [
+    "SQLBolt：Filtering and sorting Query results",
+    "https://sqlbolt.com/lesson/filtering_sorting_query_results",
+    "英文。互動式教學，網頁上就能練 DISTINCT、ORDER BY、LIMIT、OFFSET"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。面試最常見的 50 題 SQL，1148 文章瀏覽 I 就在第一部分"
+   ]
+  ]
+ },
  "xlref": {
   "an": "相對參照像「往左數兩格那個人」：你換位子，指到的人也跟著換。加了 $ 的絕對參照像寫下完整地址「B1 這一格」：搬到哪裡，指的都是同一格。",
   "idea": [

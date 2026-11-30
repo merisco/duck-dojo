@@ -25,7 +25,7 @@
 `src/web.html` 的 `COURSES`：`algo` 演算法（C++ / Python 可切換）、`sql` SQL、`xl` Excel。每門課有自己的 `sec`（大單元與關卡），關卡依 `sec` 的順序解鎖；連勝、經驗值、連勝保護全部共用。使用者在首頁左上角切換，存在 `state.course`（預設 `algo`）。
 - SQL 關卡代號以 `sql` 開頭、Excel 以 `xl` 開頭，兩者都要放進 `U`、`COURSES` 與 `tools/validate.py` 的 `UNITS`
 - 題目語言：SQL 關卡用 `"sql"`（或 `""` 純觀念）、Excel 關卡用 `"xl"`（或 `""`）；程式碼欄放 SQL 查詢或 Excel 公式，SQL 註解用 `--`
-- SQL 題目寫 MySQL（LeetCode 預設）和 SQLite 都能跑的標準寫法；兩者行為不同時（例如 WHERE 用別名、雙引號字串）以 MySQL／標準 SQL 為準並在詳解說明。需要資料時在程式碼欄用 `--` 註解列出 3～7 列的小資料表
+- SQL 題目寫 MySQL（LeetCode 預設）和 SQLite 都能跑的標準寫法；兩者行為不同時（例如 WHERE 用別名、雙引號字串）以 MySQL／標準 SQL 為準並在詳解說明。需要資料時在程式碼欄用 `--` 註解列出 3～7 列的小資料表（格式：`-- 表名 表`、`-- 欄 | 欄`、`-- 值 | 值`，後面接查詢）。附資料表的 SQL 選擇題由 `tools/check_sql.py` 用 SQLite 實際執行：結果要是單欄，正解寫成各列值用 `, ` 接起來（沒有結果寫「沒有任何結果」），錯誤選項不能也一樣
 - Excel 題目用 Microsoft 365 的函數（XLOOKUP、FILTER 可用），公式以 `=` 開頭；題目要給一張小表格（儲存格位置 A1、B2…）讓人推算結果
 - Excel 小表格寫在程式碼欄，格式固定（`tools/xlrun.py` 會解析）：第一行 `  | A    | B` 欄標、之後 `1 | 匯率 | 30` 每列一行，最後 `B3 =A3*$B$1` 公式行。有表格的 xl 選擇／填空題要在 `tools/check_xl.py` 的 `CASES` 寫檢查，推送前用 LibreOffice 實際計算：正解要算得出來、錯誤選項不能也對
 - Excel 教學範例（`demo.xl` 表格＋`demo.chk`：`[前綴, 公式所在格, 公式, 複製到哪一格]`）由 `tools/check_xl.py` 計算，結果要和 `out.xl` 一字不差（`python3 tools/check_xl.py --write` 產生）；Excel 範例沒有 `lc`，不會出現 LeetCode 連結與打勾步驟，`talkT` 可把「面試時這樣講」換成「工作上這樣用」。模板裡 `=… 往下拉 → =…` 的寫法也會自動驗證
