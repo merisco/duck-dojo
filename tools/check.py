@@ -32,6 +32,8 @@ async def main():
             for k in range(150):
                 if await pg.evaluate("document.querySelector('#check').textContent") == '完成': return seen_ord
                 q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
+                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍')) and not await pg.query_selector('#lbody .recd'):
+                    errs.append('提到 LeetCode 題名的題目沒有題目背景: ' + q); return seen_ord
                 if await pg.evaluate("document.querySelector('#lbody .kind').textContent") == '辨識模式' and not await pg.query_selector('#lbody .recd'):
                     errs.append('辨識模式題沒有題目說明: ' + q); return seen_ord
                 if await pg.query_selector('#lbody #ordB'):

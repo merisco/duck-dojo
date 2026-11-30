@@ -311,6 +311,18 @@ const REC=[
 ["不同路徑","dp2","在 m×n 的格子從左上走到右下，只能往右或往下，有幾種走法。","每一格的走法 = 上面那格 ＋ 左邊那格，dp[i][j] = dp[i−1][j] + dp[i][j−1]。"],
 ["只出現一次的數字","bit","陣列裡每個數字都出現兩次，只有一個出現一次，把它找出來。","用 XOR：a ^ a = 0、a ^ 0 = a，全部 XOR 起來，成對的會互相抵消，剩下的就是答案。"],
 ["位元計數","bit","對 0 到 n 的每個數，算出它的二進位有幾個 1。","i 的 1 的個數 = (i >> 1) 的 1 的個數 + (i & 1)，用前面算過的結果直接推出來。"]];
+/* 題目裡提到的 LeetCode 題：[題目文字中的關鍵字, 題號與中文名, 在問什麼（空字串＝用 REC 同名題的說明）]，作答時顯示「題目背景」卡片 */
+const PB=[
+['Two Sum','1. 兩數之和',''],['有序陣列找兩數和','167. 兩數之和 II','陣列已經由小到大排好，找兩個數加起來剛好等於目標值。'],
+['Move Zeroes','283. 移動零','把陣列裡的 0 全部移到最後面，其他數字保持原本的前後順序，而且要直接改原本的陣列。'],
+['Valid Parentheses','20. 有效的括號',''],['Kadane','53. 最大子陣列和','在陣列裡找一段連續的數字，讓它們的總和最大。Kadane 是解這題的經典演算法的名字。'],
+['LCS','1143. 最長公共子序列',''],['最長公共子序列','1143. 最長公共子序列',''],['Single Number','136. 只出現一次的數字',''],
+['Group Anagrams','49. 字母異位詞分組',''],['Container With Most Water','11. 盛最多水的容器',''],['3Sum','15. 三數之和',''],
+['Daily Temperatures','739. 每日溫度',''],['Koko','875. 愛吃香蕉的珂珂',''],['Jump Game','55. 跳躍遊戲',''],['Edit Distance','72. 編輯距離',''],
+['打家劫舍','198. 打家劫舍',''],['爬樓梯','70. 爬樓梯',''],['合併兩條有序串列','21. 合併兩個有序鏈結串列','兩條已經由小到大排好的鏈結串列，合併成一條，結果仍然由小到大。'],
+['翻轉二元樹','226. 翻轉二元樹','把二元樹左右鏡像翻過來：每個節點的左小孩和右小孩對調。'],['反轉鏈結串列','206. 反轉鏈結串列',''],
+['島嶼數量','200. 島嶼數量',''],['不同路徑','62. 不同路徑',''],['加油站','134. 加油站',''],['合併區間','56. 合併區間',''],['全排列','46. 全排列','']];
+function pbOf(text){for(const [k,t,d] of PB)if(text.includes(k)){const zh=t.replace(/^\d+\. /,''),r=REC.find(x=>x[0]===zh);return {t:'題目背景：LeetCode '+t,d:d||(r?r[2]:'')}}return null}
 const hid=s=>{let h=5381;for(const c of s)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return 'h'+h.toString(36)};
 Q.forEach(q=>q.id=hid(q[0]+'|'+q[2]+'|'+q[3]+(q[6]?'|'+q[6]:'')));
 const IVS=[1,3,7,21,60];
@@ -415,6 +427,9 @@ function startLesson(unit,skipGuide){
 }
 function norm(q){
   if(q.rec)return {kind:'辨識模式',type:'mc',q:q.q,desc:q.d,code:'',opts:q.o,ans:0,e:q.e};
+  const n=norm0(q),pb=pbOf(q[2]);if(pb&&pb.d){n.desc=pb.d;n.descT=pb.t}return n;
+}
+function norm0(q){
   const [u,type,text,code,o,e]=q;
   const lg=q[6]?' · '+LANGS[q[6]].name:'';
   if(type==='ord')return {kind:'排程式碼 · '+UN[u]+lg,type:'ord',q:text,code:'',opts:o,ans:null,e};
@@ -433,14 +448,14 @@ function next(){
     let ord=shuffle(n.opts.map((_,i)=>i));
     for(let t=0;t<5&&ord.every((v,k)=>n.opts[v]===n.opts[k]);t++)ord=shuffle(ord);
     L.cur.order=ord;L.sel=[];
-    $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>
+    $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:''}
     <p class="mute small ordhint">依照執行順序，點下面的程式碼排上去；點排好的那段可以拿回來。</p>
     <div class="ordA" id="ordA" aria-label="你排的順序"></div><div class="ordB" id="ordB" aria-label="可以用的程式碼"></div>`;
     renderOrd();$('lbody').scrollTop=0;return;
   }
   const codeHtml=n.code?'<pre>'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>')+'</pre>':'';
   const chips=n.type==='fill'||n.type==='tf';
-  const descHtml=n.desc?`<div class="recd"><small>這題在問什麼</small>${esc(n.desc)}</div>`:'';
+  const descHtml=n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'';
   $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${descHtml}${codeHtml}
   <div class="opts ${chips?'chips':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>`;
   $('lbody').scrollTop=0;
@@ -563,7 +578,7 @@ function closeGuide(){$('gS').classList.remove('on')}
 function explainHead(){
   const n=L.cur,raw=L.curRaw,lang=raw.rec?S.lang:(raw[6]||S.lang);
   const isOrd=n.type==='ord',right=isOrd?n.opts.join('\n'):n.opts[n.ans],mine=isOrd?L.sel.map(v=>n.opts[v]).join('\n'):L.sel!=null?n.opts[L.sel]:null,ok=isOrd?ordOk():L.sel===n.ans;
-  let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`+(n.desc?`<div class="recd"><small>這題在問什麼</small>${esc(n.desc)}</div>`:'');
+  let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`+(n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'');
   if(isOrd)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你排的順序</small><pre>${codeHtml(mine,lang)}</pre></div>`}<div class="ri"><small>正確順序</small><pre>${codeHtml(right,lang)}</pre></div></div>`;
   else{
   if(n.type==='fill'&&n.code)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你填「${esc(mine)}」的話</small><pre>${codeHtml(n.code,lang,mine,1)}</pre></div>`}<div class="ri"><small>正確答案「${esc(right)}」</small><pre>${codeHtml(n.code,lang,right)}</pre></div></div>`;
