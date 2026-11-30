@@ -1,6 +1,6 @@
 # 小鴨刷題 duck-dojo
 
-每天 3 分鐘的演算法小課，跑在 iPhone 的 [Scriptable](https://apps.apple.com/app/id1405459188) 上：選擇題＋填空題、連勝、主畫面／鎖定畫面小工具、每日提醒。
+每天 3 分鐘的演算法、SQL、Excel 小課，跑在 iPhone 的 [Scriptable](https://apps.apple.com/app/id1405459188) 上：選擇題＋填空題、連勝、主畫面／鎖定畫面小工具、每日提醒。
 
 ## 檔案
 - `小鴨刷題.js`：啟動器。放進 iCloud 雲碟 › Scriptable，只需安裝一次。
@@ -21,10 +21,18 @@
 - 詳解（填空題與所有新題必填，舊的選擇／是非題陸續補上）：寫給第一次學這個觀念的人，3～5 句：為什麼正解對、錯誤選項錯在哪、一個具體的小例子。要填詳解時，難度與新增日期也要填（舊題沒有日期可填 `""`）
 - 作答後按「看詳解」會顯示：完整程式碼（填空處補上正解）、你的答案 vs 正解、解說、詳解，再接該單元的教學
 
-## 大單元
-`src/web.html` 的 `SEC`：6 個大單元，每個單元列出包含的關卡。新增關卡時要放進某個單元。每個單元最後有「單元綜合練習」，單元內每關都上過一堂後開放，混合出題。
+## 課程
+`src/web.html` 的 `COURSES`：`algo` 演算法（C++ / Python 可切換）、`sql` SQL、`xl` Excel。每門課有自己的 `sec`（大單元與關卡），關卡依 `sec` 的順序解鎖；連勝、經驗值、連勝保護全部共用。使用者在首頁左上角切換，存在 `state.course`（預設 `algo`）。
+- SQL 關卡代號以 `sql` 開頭、Excel 以 `xl` 開頭，兩者都要放進 `U`、`COURSES` 與 `tools/validate.py` 的 `UNITS`
+- 題目語言：SQL 關卡用 `"sql"`（或 `""` 純觀念）、Excel 關卡用 `"xl"`（或 `""`）；程式碼欄放 SQL 查詢或 Excel 公式，SQL 註解用 `--`
+- SQL 題目統一使用 SQLite 語法（和 LeetCode Database 題相容的寫法優先），必要時在題目中附一張 3～5 列的小資料表（用程式碼欄、`--` 開頭的註解列出）
+- Excel 題目用 Microsoft 365 的函數（XLOOKUP、FILTER 可用），公式以 `=` 開頭；題目要給一張小表格（儲存格位置 A1、B2…）讓人推算結果
+- 教學（guide.json）：SQL 關卡把模板放在 `sql` 欄位、Excel 放在 `xl` 欄位（取代 `cpp` / `py`）；`demo.out` 也用 `sql` / `xl` 當 key。SQL 範例要用 `sqlite3` 實際執行，把輸出寫進 `out`
 
-新增關卡：在 `src/web.html` 的 `U`、`SEC` 與 `tools/validate.py` 的 `UNITS` 加上代號（已預先放好 prefix mq bst uf dijk knap seg kmp bitdp）。guide.json 還沒有這個 key 時，路徑上顯示「準備中」；補上教學後自動開放。
+## 大單元
+演算法課程的大單元（`COURSES.algo.sec`）：7 個大單元，每個單元列出包含的關卡。新增關卡時要放進某個單元。每個單元最後有「單元綜合練習」，單元內每關都上過一堂後開放，混合出題。
+
+新增關卡：在 `src/web.html` 的 `U`、該課程的 `COURSES[...].sec` 與 `tools/validate.py` 的 `UNITS` 加上代號（已預先放好 prefix mq bst uf dijk knap seg kmp bitdp）。guide.json 還沒有這個 key 時，路徑上顯示「準備中」；補上教學後自動開放。
 
 ## 教學
 `guide.json`：每個單元一份教學，欄位 `an` 生活比喻、`idea` 核心觀念、`when` 什麼時候用、`ex` 一步一步的範例（`t` 題目、`s` 步驟）、`cpp` / `py` 模板、`pit` 常見錯誤。`demo` 完整範例（LeetCode 題號 `lc`、可執行的 `cpp` / `py` 程式、實際執行輸出 `out`、`talk` 面試時怎麼講）、`more` 延伸練習題、`read` 延伸閱讀。範例程式改動後要實際編譯執行，更新 `out`。第一次進某個關卡會先顯示，點關卡也可以隨時看。
