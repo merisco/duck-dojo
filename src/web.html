@@ -70,14 +70,14 @@ h2{font-size:20px;font-weight:900;margin:24px 0 4px}
 .lbody{flex:1;overflow-y:auto;padding:8px 18px 24px;max-width:560px;width:100%;margin:0 auto}
 .kind{font-size:13px;font-weight:900;color:var(--yd);margin:6px 0}
 .q{font-size:21px;font-weight:900;line-height:1.4;margin:0 0 14px;text-wrap:pretty}
-pre{background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/1.6 "JetBrains Mono",monospace;overflow-x:auto;margin:0 0 16px;white-space:pre}
+pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/1.6 "JetBrains Mono",monospace;overflow-x:auto;margin:0 0 16px;white-space:pre}
 .blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--y);text-align:center;color:var(--yd);font-weight:700}
 .blank.fill{background:color-mix(in srgb,var(--y) 25%,transparent);border-radius:6px 6px 0 0}
 .opts{display:grid;gap:10px}
 .opts.chips{grid-template-columns:repeat(2,minmax(0,1fr))}
 .opt{min-height:56px;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:10px 14px;text-align:left;font-weight:700;font-size:16px;line-height:1.4;background:var(--bg);transition:transform .06s}
 .opt:active{transform:translateY(2px)}
-.chips .opt{text-align:center;font-family:"JetBrains Mono",monospace}
+.chips .opt{text-align:center;font-family:"JetBrains Mono",monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 .opt.sel{border-color:var(--y);background:color-mix(in srgb,var(--y) 14%,var(--bg))}
 .opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
 .opt.wrong{border-color:var(--no);background:color-mix(in srgb,var(--no) 12%,var(--bg))}
@@ -120,6 +120,7 @@ pre{background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/
 .nextstep{min-height:44px;border-radius:12px;border:2px dashed var(--yd);color:var(--yd);font-weight:900;width:100%;margin-top:4px}
 pre .cm{color:var(--mute)}
 pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;border-radius:4px;padding:0 2px;font-weight:700}
+pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
 .pit li::marker{color:var(--no)}
 .cmp{display:grid;gap:8px;margin:12px 0}
 .cmp div{border-radius:14px;padding:10px 14px;font-weight:700}
@@ -153,7 +154,7 @@ pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;b
 .recd small{display:block;color:var(--mute);font-size:12px;font-weight:900;margin-bottom:2px}
 .ordA{display:grid;gap:6px;min-height:64px;padding:10px;border-radius:16px;border:2px dashed var(--line);background:var(--card);margin-bottom:14px}
 .ordB{display:grid;gap:8px}
-.ln{display:block;width:100%;text-align:left;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:8px 10px;background:var(--bg);font:500 13px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px;transition:transform .06s}
+.ln{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;display:block;width:100%;text-align:left;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:8px 10px;background:var(--bg);font:500 13px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px;transition:transform .06s}
 .ln:active{transform:translateY(2px)}
 .ln.used{display:none}
 .ordA .ln{border-color:color-mix(in srgb,var(--y) 70%,var(--line))}
@@ -517,12 +518,12 @@ const RES=[
 ['刷題道場','https://claude.ai/artifact/TTcm9nWfFvKA1crwhyxLrm','你的另一個 app：151 題 LeetCode 真題、計時、提示、AI 教練']];
 /* ---------- 教學 ---------- */
 const DUCK='<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#duckS"/></svg>';
-function codeHtml(code,lang,fillAns){
+function codeHtml(code,lang,fillAns,bad){
   const cm=lang==='py'?'#':'//';
   return code.split('\n').map(line=>{
     let i=-1;if(lang==='py'){const m=line.match(/(^|\s)#/);if(m)i=m.index+m[1].length}else i=line.indexOf('//');
     let a=i>=0?line.slice(0,i):line,c=i>=0?line.slice(i):'';
-    a=esc(a);if(fillAns!=null)a=a.replace('___','<mark>'+esc(fillAns)+'</mark>');
+    a=esc(a);if(fillAns!=null)a=a.replace('___','<mark'+(bad?' class="bad"':'')+'>'+esc(fillAns)+'</mark>');
     return a+(c?'<span class="cm">'+esc(c)+'</span>':'');
   }).join('\n');
 }
@@ -565,10 +566,12 @@ function explainHead(){
   let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`+(n.desc?`<div class="recd"><small>這題在問什麼</small>${esc(n.desc)}</div>`:'');
   if(isOrd)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你排的順序</small><pre>${codeHtml(mine,lang)}</pre></div>`}<div class="ri"><small>正確順序</small><pre>${codeHtml(right,lang)}</pre></div></div>`;
   else{
-  if(n.code) h+=`<pre>${codeHtml(n.code,lang,n.type==='fill'?right:null)}</pre>`;
-  h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你的答案</small>${esc(mine)}</div>`}<div class="ri"><small>正確答案</small>${esc(right)}</div></div>`;}
+  if(n.type==='fill'&&n.code)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你填「${esc(mine)}」的話</small><pre>${codeHtml(n.code,lang,mine,1)}</pre></div>`}<div class="ri"><small>正確答案「${esc(right)}」</small><pre>${codeHtml(n.code,lang,right)}</pre></div></div>`;
+  else{
+  if(n.code) h+=`<pre>${codeHtml(n.code,lang)}</pre>`;
+  h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你的答案</small>${esc(mine)}</div>`}<div class="ri"><small>正確答案</small>${esc(right)}</div></div>`;}}
   h+=`<p style="font-weight:700">${esc(n.e)}</p>`;
-  const det=!raw.rec&&raw[9];if(det)h+=`<p>${esc(det)}</p>`;
+  const det=!raw.rec&&raw[9];if(det)h+=`<div class="talk"><b>為什麼？</b>${esc(det)}</div>`;
   h+=`<button class="why" id="rep" style="color:var(--mute)">這題怪怪的？回報給我 ›</button>`;
   if(raw.rec)h+=`<p>辨識模式的訣竅：先看題目的關鍵字（連續？最少步數？所有組合？），再對照下面「看到這些就想到它」。還不認識「${esc(UN[raw.u])}」沒關係，下面就是它的完整教學，從生活比喻開始看。</p>`;
   return h;

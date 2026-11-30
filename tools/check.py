@@ -28,7 +28,7 @@ async def main():
         await pg.goto('file://' + sys.argv[2]); await pg.wait_for_timeout(600)
         async def lesson(tag, why):
             """走完一堂課：選擇／填空／是非點選項；排程式碼題第一次故意排錯（走答錯流程），重出時排對。"""
-            known = {}; seen_ord = 0
+            known = {}; seen_ord = 0; done_fill = [0]
             for k in range(150):
                 if await pg.evaluate("document.querySelector('#check').textContent") == '完成': return seen_ord
                 q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
@@ -50,7 +50,9 @@ async def main():
                     if (q in known) != ok: errs.append('ord judged wrongly: ' + q); return seen_ord
                     known[q] = 'ord'
                 else:
-                    sel = '#lbody .opt[data-o="%s"]' % known.get(q, '0')
+                    kind = await pg.evaluate("document.querySelector('#lbody .kind').textContent")
+                    fill_wrong = kind.startswith('填空題') and q not in known and not done_fill[0]
+                    sel = '#lbody .opt[data-o="%s"]' % ('1' if fill_wrong else known.get(q, '0'))
                     for _ in range(3):
                         await pg.click(sel, timeout=5000); await pg.wait_for_timeout(80)
                         if not await pg.evaluate("document.querySelector('#check').disabled"): break
@@ -58,6 +60,13 @@ async def main():
                         errs.append('option click did not register: ' + q); return seen_ord
                     await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
                     known[q] = await pg.evaluate("document.querySelector('#lbody .opt.right').dataset.o")
+                    if fill_wrong:
+                        # 填空答錯：詳解要把你的答案代進程式碼（紅色標記）並附上「為什麼？」
+                        done_fill[0] = 1
+                        await pg.click('#why', timeout=5000); await pg.wait_for_timeout(150)
+                        if not await pg.query_selector('#gB .cmp .yo pre mark.bad') or not await pg.query_selector('#gB .talk'):
+                            errs.append('填空答錯的詳解缺少代入程式碼或為什麼: ' + q); return seen_ord
+                        await pg.click('#gBack', timeout=5000); await pg.wait_for_timeout(100)
                 if k == 0 or (why and q.startswith('排出') and known.get(q) == 'ord' and why.pop()):
                     await pg.click('#why', timeout=5000); await pg.wait_for_timeout(150); await pg.click('#gBack', timeout=5000); await pg.wait_for_timeout(100)
                 await pg.click('#check', timeout=5000); await pg.wait_for_timeout(80)
