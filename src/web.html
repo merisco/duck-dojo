@@ -23,7 +23,16 @@ body{background:var(--bg);color:var(--ink);font:500 16px/1.55 "Noto Sans TC",sys
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 :focus-visible{outline:3px solid var(--y);outline-offset:2px;border-radius:12px}
 .wrap{max-width:560px;margin:0 auto;padding:0 18px}
-.top{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 18px 10px;max-width:560px;margin:0 auto;position:sticky;top:0;z-index:10;background:var(--bg);box-shadow:0 2px 0 var(--line)}
+.stick{position:sticky;top:0;z-index:10;background:var(--bg);padding-bottom:8px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 18px 8px;max-width:560px;margin:0 auto}
+.secbar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:524px;margin:0 auto;width:calc(100% - 36px);background:var(--y);color:#1b1c22;border-radius:16px;padding:8px 16px;box-shadow:0 4px 0 var(--yd)}
+.secbar small{display:block;font-size:12px;font-weight:900;opacity:.7}.secbar b{display:block;font-size:16px;font-weight:900;line-height:1.3}
+.secbar span{font-weight:900;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.secdiv{display:flex;align-items:center;gap:12px;margin:8px 0 70px;color:var(--mute);font-weight:900;font-size:15px;text-align:center}
+.secdiv::before,.secdiv::after{content:"";flex:1;height:2px;background:var(--line)}
+.nb.sec{border-radius:22px;background:#8b5cf6;box-shadow:0 7px 0 #6d3fd6;color:#fff}
+.nb.sec:active{box-shadow:0 2px 0 #6d3fd6}
+.nb.sec.lock{background:var(--lock);box-shadow:0 7px 0 var(--lockd);color:var(--mute)}
 .pill.cold svg{filter:grayscale(1);opacity:.45}.pill.cold span{color:var(--mute)}
 .pill{display:flex;align-items:center;gap:6px;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
 .pill svg{width:26px;height:26px}
@@ -202,12 +211,15 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
   </symbol>
 </svg>
 
+<div class="stick">
 <header class="top">
   <button class="pill langb" id="langB" aria-label="切換語言"><span id="langT">C++</span><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg></button>
   <div class="pill" id="streakP" title="連續天數"><svg><use href="#flame"/></svg><span id="streak">0</span></div>
   <div class="pill" title="連勝保護"><svg><use href="#ice"/></svg><span id="freeze">0</span></div>
   <div class="pill" title="經驗值"><svg><use href="#gem"/></svg><span id="xp">0</span></div>
 </header>
+<div class="secbar" id="secbar" aria-live="polite"><div><small id="secN">第 1 單元</small><b id="secT"></b></div><span id="secP"></span></div>
+</div>
 
 <main class="wrap" id="home">
   <div class="hero">
@@ -327,7 +339,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ds=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const shift=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return ds(t)};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{},lang:'cpp',guide:{},lc:{}};
+let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{},lang:'cpp',guide:{},lc:{},secDone:{}};
 const LS='duck-dojo-v1';
 try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&v.days)S={...S,...v}}catch(e){}
 let dbRef=null,saveT=null;
@@ -342,6 +354,10 @@ function applyFreeze(){
 function streak(){let d=ds(),n=0;if(!S.days[d])d=shift(d,-1);while(S.days[d]||S.frozen[d]){if(S.days[d])n++;d=shift(d,-1)}return n}
 function unlocked(i){return i===0||(S.crowns[U[i-1][0]]||0)>=1||(S.crowns[U[i][0]]||0)>0}
 const UI=Object.fromEntries(U.map(([k],i)=>[k,i]));
+/* 大單元：[名稱, 關卡]；每個單元最後有一堂「單元綜合練習」（交錯練習，混合這個單元的關卡），完成次數存在 S.secDone */
+const SEC=[['陣列基本功',['cx','hash','two','win']],['堆疊、二分、鏈結串列',['stack','bs','ll']],['樹與堆積',['tree','trie','heap']],['回溯與圖',['bt','graph']],['區間與貪心',['iv','greedy']],['動態規劃與位元',['dp1','dp2','bit']]];
+const SECOF=Object.fromEntries(SEC.flatMap(([,us],i)=>us.map(u=>[u,i])));
+function secOpen(i){return SEC[i][1].every(k=>(S.crowns[k]||0)>0)}
 function openU(k){return unlocked(UI[k])&&(S.crowns[k]||0)>0}
 function QL(){return Q.filter(q=>!q[6]||q[6]===S.lang)}
 function isDue(id){const r=S.srs[id];return !!(r&&r.due<=ds())}
@@ -363,19 +379,44 @@ function renderHome(){
   $('mix').textContent=dn?'到期複習（'+dn+' 題）':'綜合練習';
   if(!$('say').dataset.set){$('say').dataset.set=1;say(done?(dn?'今天的份完成了！還有 '+dn+' 題到期複習，在最下面。':'今天的份完成了！想補星星就點閃爍的關卡。'):st>0?'連續 '+st+' 天了，點閃爍的關卡開始今天的課！':'點閃爍的關卡開始今天的課，只要 3 分鐘。')}
   const cu=curUnit();
-  $('path').innerHTML=U.map(([k,n],i)=>{
-    const c=S.crowns[k]||0,lock=!unlocked(i),off=Math.round(Math.sin(i*0.9)*70);
+  let pos=0;const node=(i)=>Math.round(Math.sin((pos++)*0.9)*70);
+  $('path').innerHTML=SEC.map(([sn,us],si)=>(si?`<div class="secdiv" data-sec="${si}">第 ${si+1} 單元・${esc(sn)}</div>`:`<div data-sec="0"></div>`)+us.map(k=>{
+    const i=UI[k],n=UN[k];
+    const c=S.crowns[k]||0,lock=!unlocked(i),off=node();
     return `<div class="node" style="transform:translateX(${off}px)">
       <button class="nb ${lock?'lock':''} ${i===cu&&!lock?'cur':''}" data-u="${k}" aria-label="${esc(n)}${lock?'（未解鎖）':''}">
         ${i===cu&&!lock?'<span class="start">開始</span>':''}
         ${lock?'<svg><use href="#lockI"/></svg>':c>=3?'<svg style="color:#1b1c22"><use href="#star"/></svg>':i+1}
       </button>
       <div class="nl">${esc(n)}</div><div class="crowns">${[0,1,2].map(j=>`<i class="${j<c?'on':''}"></i>`).join('')}</div></div>`;
-  }).join('');
+  }).join('')+(()=>{const op=secOpen(si),d=(S.secDone||{})[si]||0,off=node();
+    return `<div class="node" style="transform:translateX(${off}px)"><button class="nb sec ${op?'':'lock'}" data-sec-go="${si}" aria-label="第 ${si+1} 單元綜合練習${op?'':'（未解鎖）'}">${op?(d?'<svg style="color:#fff"><use href="#star"/></svg>':'<svg viewBox="0 0 24 24" style="color:#fff"><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v1a3 3 0 0 0 3 3M17 5h3v1a3 3 0 0 1-3 3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M10 14h4v3h-4zM8 18h8v3H8z" fill="currentColor"/></svg>'):'<svg><use href="#lockI"/></svg>'}</button><div class="nl">單元綜合練習</div><div class="mute small">${d?'完成 '+d+' 次':'混合這個單元的題目'}</div></div>`})()).join('');
+  updSecBar();
 }
+/* 頂端橫幅：顯示目前捲到的單元 */
+function updSecBar(){
+  const ds_=[...document.querySelectorAll('#path [data-sec]')];if(!ds_.length)return;
+  const lim=($('secbar').getBoundingClientRect().bottom||0)+120;let si=0;
+  for(const d of ds_)if(d.getBoundingClientRect().top<lim)si=+d.dataset.sec;
+  const us=SEC[si][1],done=us.filter(k=>(S.crowns[k]||0)>0).length;
+  $('secN').textContent='第 '+(si+1)+' 單元';$('secT').textContent=SEC[si][0];$('secP').textContent=done+' / '+us.length+' 關';
+}
+window.addEventListener('scroll',()=>{if(!$('lesson').classList.contains('on'))updSecBar()},{passive:true});
 
 /* ---------- 課程 ---------- */
 let L=null;
+function buildSecLesson(si){
+  const us=SEC[si][1],pool=QL().filter(q=>us.includes(q[0]));
+  const st=q=>(S.srs[q.id]||{}).stage??-1;
+  let qs=pool.filter(q=>isDue(q.id));
+  /* 每個關卡輪流挑最不熟的題，讓不同關卡的題目交錯出現 */
+  const by=us.map(u=>shuffle(pool.filter(q=>q[0]===u&&!qs.includes(q))).sort((a,b)=>st(a)-st(b)));
+  for(let r=0;qs.length<6&&r<20;r++)for(const l of by)if(l[r]&&qs.length<6)qs.push(l[r]);
+  qs=shuffle(qs.slice(0,6));
+  const rp=shuffle(REC.filter(r=>us.includes(r[1]))).slice(0,2);
+  rp.forEach(r=>{const q=recQ(r),same=shuffle(us.filter(u=>u!==r[1])).map(u=>UN[u]),other=q.o.slice(1).filter(x=>!same.includes(x));q.o=[q.o[0],...same,...other].slice(0,4);qs.splice(Math.floor(Math.random()*(qs.length+1)),0,q)});
+  return qs;
+}
 function buildLesson(unit){
   let qs;
   const byDue=(a,b)=>S.srs[a.id].due<S.srs[b.id].due?-1:1;
@@ -407,10 +448,10 @@ function recQ(r){
   const wrong=shuffle(U.filter(u=>u[0]!==r[1])).slice(0,3).map(u=>u[1]);
   return {rec:true,id:'r:'+r[0],u:r[1],q:'「'+r[0]+'」最適合用哪個模式？',d:r[2],o:[UN[r[1]],...wrong],e:'用「'+UN[r[1]]+'」：'+r[3]};
 }
-function startLesson(unit,skipGuide){
+function startLesson(unit,skipGuide,sec){
   if(unit&&!skipGuide&&!(S.guide||{})[unit]){S.guide=S.guide||{};S.guide[unit]=1;save();return openGuide(unit,'learn')}
-  const qs=buildLesson(unit);
-  L={unit,qs,queue:qs.slice(),i:0,total:qs.length,correct:0,first:0,miss:new Set(),done:0,sel:null,state:'pick',t0:Date.now()};
+  const qs=sec!=null?buildSecLesson(sec):buildLesson(unit);
+  L={unit,sec,qs,queue:qs.slice(),i:0,total:qs.length,correct:0,first:0,miss:new Set(),done:0,sel:null,state:'pick',t0:Date.now()};
   $('lesson').classList.add('on');document.body.style.overflow='hidden';
   next();
 }
@@ -492,6 +533,7 @@ function finish(){
   const gain=10+L.first+(L.miss.size===0?5:0);
   S.xp+=gain;S.xpDay[t]=(S.xpDay[t]||0)+gain;S.days[t]=(S.days[t]||0)+1;
   if(L.unit)S.crowns[L.unit]=Math.min(3,(S.crowns[L.unit]||0)+1);
+  if(L.sec!=null){S.secDone=S.secDone||{};S.secDone[L.sec]=(S.secDone[L.sec]||0)+1}
   const st=streak();
   let bonus='';
   if(firstToday&&st>0&&st%7===0&&S.freeze<2){S.freeze++;bonus='連續 '+st+' 天，獲得 1 個連勝保護！'}
@@ -627,6 +669,14 @@ document.addEventListener('click',e=>{
   if(b=g('#check')){if(!L)return;if(L.state==='pick'&&L.sel!==null)return check();if(L.state==='fb')return next();if(L.state==='end')return closeLesson();return}
   if(b=g('#quit')){if(L&&L.state!=='end'&&L.done>0){if(!$('quit').dataset.warn){$('quit').dataset.warn=1;$('fbT').textContent='';$('lfoot').className='lfoot no';$('fbT').textContent='確定要離開？';$('why').style.display='none';$('fbP').textContent='這堂課的進度不會保存。再按一次 × 離開。';setTimeout(()=>{delete $('quit').dataset.warn},3000);return}}delete $('quit').dataset.warn;return closeLesson()}
   if(b=g('[data-u]')){const i=U.findIndex(u=>u[0]===b.dataset.u);if(!unlocked(i))return say('先完成「'+U[i-1][1]+'」的 1 堂課就能解鎖這關！');return openUnit(b.dataset.u)}
+  if(b=g('[data-sec-go]')){const si=+b.dataset.secGo,us=SEC[si][1];
+    if(!secOpen(si)){const k=us.find(u=>!(S.crowns[u]||0));return say('先把「'+UN[k]+'」也上過一堂，就能打開「'+SEC[si][0]+'」的綜合練習！')}
+    $('uS').style.zIndex='';
+    $('uP').innerHTML=`<h2>第 ${si+1} 單元綜合練習</h2><p class="mute small" style="margin:0">${esc(SEC[si][0])}：${us.map(u=>esc(UN[u])).join('、')}</p>
+    <p style="margin:12px 0 0">這堂課會把這幾關的題目混在一起出，還有「辨識模式」題，練習看到題目先判斷該用哪一招。混在一起會覺得比較難，這是正常的，代表你正在真的學會分辨。</p>
+    <div class="ubtns"><button class="big" data-sec-start="${si}">開始練習</button><button class="big ghost" id="repX">取消</button></div>`;
+    $('uS').classList.add('on');return}
+  if(b=g('[data-sec-start]')){$('uS').classList.remove('on');return startLesson(null,true,+b.dataset.secStart)}
   if(b=g('[data-lcdone]')){const k=b.dataset.lcdone;S.lc=S.lc||{};if(S.lc[k]){delete S.lc[k];S.xp=Math.max(0,S.xp-5)}else{S.lc[k]=ds();S.xp+=5;say('太強了！自己寫出「'+UN[k]+'」的範例題，+5 經驗值');}save();renderHome();return openUnit(k)}
   if(b=g('[data-start]')){$('uS').classList.remove('on');return startLesson(b.dataset.start)}
   if(b=g('[data-guide]')){$('uS').classList.remove('on');S.guide=S.guide||{};S.guide[b.dataset.guide]=1;save();return openGuide(b.dataset.guide,'view')}

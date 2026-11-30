@@ -122,6 +122,18 @@ async def main():
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('lc') or {}).get('bs') or st['xp'] != xp0: errs.append('lc uncheck failed')
         await pg.click('#uS', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(100)
+        # 大單元：第 1 單元四關都上過 → 單元綜合練習要能打開、走完，並記錄 secDone；頂端橫幅要顯示單元名稱
+        if not (await pg.evaluate("document.querySelector('#secT').textContent")): errs.append('section banner empty')
+        if await pg.query_selector('[data-sec-go="0"].lock'): errs.append('section 0 review should be open')
+        await pg.click('[data-sec-go="0"]'); await pg.wait_for_timeout(150)
+        await pg.click('[data-sec-start="0"]'); await pg.wait_for_timeout(300)
+        await lesson('sec0', [])
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        sd = await pg.evaluate("(JSON.parse(localStorage.getItem('duck-dojo-v1')).secDone||{})['0']")
+        if sd != 1: errs.append('secDone not recorded: %r' % sd)
+        if not await pg.query_selector('[data-sec-go="5"].lock'): errs.append('last section review should be locked')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         for lang in ('py', 'cpp'):
             await pg.click('#langB'); await pg.click(f'[data-lang={lang}]'); await pg.wait_for_timeout(100)
         await b.close()
