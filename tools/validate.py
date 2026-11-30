@@ -35,6 +35,7 @@ for i, q in enumerate(qs):
     if len(q) >= 9 and q[8] != '':
         try: datetime.date.fromisoformat(q[8])
         except Exception: err.append(f'{tag}: 日期格式要 YYYY-MM-DD 或空字串')
+    if len(q) >= 9 and q[8] and (len(q) < 10 or not q[9]): err.append(f'{tag}: 新題（有新增日期）一定要有詳解')
     if q[1] == 'fill' and len(q) < 10: err.append(f'{tag}: 填空題要有詳解（第 10 欄）：為什麼正解對、錯誤選項錯在哪、一個小例子')
     if len(q) == 10 and not (isinstance(q[9], str) and len(q[9].strip()) >= 20): err.append(f'{tag}: 詳解要是 20 字以上的字串')
     key = (u, text.strip(), code.strip(), lang)
