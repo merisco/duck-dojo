@@ -81,6 +81,19 @@ async def main():
             if errs:
                 await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
             await pg.click('#check'); await pg.wait_for_timeout(200)
+        # 關卡頁的逐步放手路線：二分搜尋要有 4 步，看過教學那步要打勾、剛好一步是「目前」；LeetCode 打勾會存進 S.lc 並加 5 XP，再按一次取消
+        await pg.click('[data-u="bs"]'); await pg.wait_for_timeout(200)
+        road = await pg.evaluate("[...document.querySelectorAll('#uP .road li')].map(l=>l.className.trim())")
+        if len(road) != 4 or road[0] != 'ok' or road.count('now') != 1: errs.append('road steps wrong: %r' % road)
+        xp0 = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1')).xp")
+        await pg.click('[data-lcdone="bs"]'); await pg.wait_for_timeout(150)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if not (st.get('lc') or {}).get('bs') or st['xp'] != xp0 + 5: errs.append('lc check failed')
+        if not await pg.query_selector('#uP .road li:last-child.ok'): errs.append('lc step not marked')
+        await pg.click('[data-lcdone="bs"]'); await pg.wait_for_timeout(150)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('lc') or {}).get('bs') or st['xp'] != xp0: errs.append('lc uncheck failed')
+        await pg.click('#uS', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(100)
         for lang in ('py', 'cpp'):
             await pg.click('#langB'); await pg.click(f'[data-lang={lang}]'); await pg.wait_for_timeout(100)
         await b.close()

@@ -143,7 +143,7 @@ pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;b
 .langb{border:2px solid var(--line);border-radius:12px;padding:4px 8px 4px 10px;font-size:15px;min-height:40px;gap:2px}
 .lsheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
 .lsheet.on{display:flex}
-.lpanel{background:var(--bg);width:100%;max-width:560px;margin:0 auto;border-radius:24px 24px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
+.lpanel{background:var(--bg);width:100%;max-width:560px;margin:0 auto;border-radius:24px 24px 0 0;max-height:92vh;overflow-y:auto;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
 .lopt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:12px 14px;margin-bottom:12px}
 .lopt.on{border-color:var(--y);background:color-mix(in srgb,var(--y) 12%,var(--bg))}
 .lbadge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font:700 17px "JetBrains Mono",monospace;flex:none;color:#fff}
@@ -159,6 +159,17 @@ pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;b
 .ln.wrong{border-color:var(--no);background:color-mix(in srgb,var(--no) 12%,var(--bg))}
 .ln.ph{border-style:dashed;border-bottom-width:2px;color:var(--mute);font:700 13px "Noto Sans TC",sans-serif;display:flex;align-items:center;justify-content:center;background:transparent}
 .cmp pre{margin:6px 0 0;background:transparent;padding:0}
+.road{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.road li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;border:2px solid var(--line);border-radius:14px;padding:9px 12px}
+.road li>i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:14px;background:var(--lock);color:var(--mute)}
+.road li.ok>i{background:var(--ok);color:#fff}
+.road li.now{border-color:var(--y);background:color-mix(in srgb,var(--y) 12%,var(--bg))}
+.road li.now>i{background:var(--y);color:#1b1c22}
+.road li.na{opacity:.6}
+.road b{display:block;font-size:15px;line-height:1.35}.road small{display:block;color:var(--mute);font-size:12.5px;line-height:1.45}
+.road .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.road .act a,.road .act button{min-height:40px;display:inline-flex;align-items:center;border-radius:12px;padding:0 12px;font-weight:900;font-size:14px;border:2px solid var(--line);color:var(--ink);text-decoration:none;background:var(--bg)}
+.road .act .on{border-color:var(--ok);color:var(--okd)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -277,7 +288,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ds=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const shift=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return ds(t)};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{},lang:'cpp',guide:{}};
+let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{},lang:'cpp',guide:{},lc:{}};
 const LS='duck-dojo-v1';
 try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&v.days)S={...S,...v}}catch(e){}
 let dbRef=null,saveT=null;
@@ -541,10 +552,27 @@ function reportSheet(){
   <button class="big ghost" id="repX" style="margin-top:14px">取消</button>`;
   $('uS').style.zIndex=50;$('uS').classList.add('on');
 }
+/* 逐步放手路線：看教學 → 填空 → 排程式碼 → 去 LeetCode 自己寫（依現有進度計算，lc 為自行打勾） */
+function roadSteps(k){
+  const pool=QL().filter(q=>q[0]===k),got=t=>pool.filter(q=>q[1]===t&&((S.srs[q.id]||{}).stage||0)>=1).length,all=t=>pool.filter(q=>q[1]===t).length;
+  const g=GUIDE[k]||{},d=g.demo,lc=(S.lc||{})[k];
+  const st=[
+    {t:'看教學和完整範例',s:'生活比喻、一步一步的範例、模板',ok:!!(S.guide||{})[k]},
+    {t:'填空：補上模板的關鍵行',s:all('fill')?'答對 '+Math.min(got('fill'),Math.min(2,all('fill')))+' / '+Math.min(2,all('fill'))+' 題（上課時會出）':'這關還沒有填空題',ok:all('fill')>0&&got('fill')>=Math.min(2,all('fill')),na:!all('fill')},
+    {t:'排程式碼：自己排出整段模板',s:all('ord')?(got('ord')?'已經排對過':'上課時會出一題'):'這關的排程式碼題還在準備中',ok:got('ord')>0,na:!all('ord')}];
+  if(d)st.push({t:'自己寫：LeetCode '+d.zh,s:lc?'完成於 '+lc+'，有空可以再寫一次當複習':'不看答案從頭寫完，寫出來後在這裡打勾',ok:!!lc,lc:d.lc});
+  const now=st.findIndex(x=>!x.ok&&!x.na);
+  return {st,now};
+}
+function roadHtml(k){
+  const {st,now}=roadSteps(k);
+  return `<ol class="road" aria-label="學習路線">${st.map((x,j)=>`<li class="${x.ok?'ok':j===now?'now':x.na?'na':''}"><i>${x.ok?'✓':j+1}</i><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small>${x.lc?`<div class="act"><a href="https://leetcode.com/problems/${x.lc}/" target="_blank" rel="noopener">開 LeetCode ↗</a><button data-lcdone="${k}" class="${x.ok?'on':''}">${x.ok?'✓ 已寫出來':'我寫出來了'}</button></div>`:''}</div></li>`).join('')}</ol>`;
+}
 function openUnit(k){
   $('uS').style.zIndex='';
-  const i=UI[k],c=S.crowns[k]||0;
-  $('uP').innerHTML=`<h2>${esc(UN[k])}</h2><p class="mute small" style="margin:0">${c>=3?'已滿星，可以繼續練習':'已完成 '+c+' / 3 堂課'}</p>
+  const i=UI[k],c=S.crowns[k]||0,{st,now}=roadSteps(k);
+  $('uP').innerHTML=`<h2>${esc(UN[k])}</h2><p class="mute small" style="margin:0">${c>=3?'已滿星，可以繼續練習':'已完成 '+c+' / 3 堂課'}・${now<0?'學習路線全部完成！':'學習路線第 '+(now+1)+' / '+st.length+' 步'}</p>
+  ${roadHtml(k)}
   <div class="ubtns"><button class="big" data-start="${k}">開始上課</button><button class="big ghost" data-guide="${k}">看教學</button></div>`;
   $('uS').classList.add('on');
 }
@@ -555,6 +583,7 @@ document.addEventListener('click',e=>{
   if(b=g('#check')){if(!L)return;if(L.state==='pick'&&L.sel!==null)return check();if(L.state==='fb')return next();if(L.state==='end')return closeLesson();return}
   if(b=g('#quit')){if(L&&L.state!=='end'&&L.done>0){if(!$('quit').dataset.warn){$('quit').dataset.warn=1;$('fbT').textContent='';$('lfoot').className='lfoot no';$('fbT').textContent='確定要離開？';$('why').style.display='none';$('fbP').textContent='這堂課的進度不會保存。再按一次 × 離開。';setTimeout(()=>{delete $('quit').dataset.warn},3000);return}}delete $('quit').dataset.warn;return closeLesson()}
   if(b=g('[data-u]')){const i=U.findIndex(u=>u[0]===b.dataset.u);if(!unlocked(i))return say('先完成「'+U[i-1][1]+'」的 1 堂課就能解鎖這關！');return openUnit(b.dataset.u)}
+  if(b=g('[data-lcdone]')){const k=b.dataset.lcdone;S.lc=S.lc||{};if(S.lc[k]){delete S.lc[k];S.xp=Math.max(0,S.xp-5)}else{S.lc[k]=ds();S.xp+=5;say('太強了！自己寫出「'+UN[k]+'」的範例題，+5 經驗值');}save();renderHome();return openUnit(k)}
   if(b=g('[data-start]')){$('uS').classList.remove('on');return startLesson(b.dataset.start)}
   if(b=g('[data-guide]')){$('uS').classList.remove('on');S.guide=S.guide||{};S.guide[b.dataset.guide]=1;save();return openGuide(b.dataset.guide,'view')}
   if(e.target.id==='uS'){$('uS').classList.remove('on');return}
