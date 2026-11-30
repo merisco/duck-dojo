@@ -25,9 +25,9 @@
 `src/web.html` 的 `COURSES`：`algo` 演算法（C++ / Python 可切換）、`sql` SQL、`xl` Excel。每門課有自己的 `sec`（大單元與關卡），關卡依 `sec` 的順序解鎖；連勝、經驗值、連勝保護全部共用。使用者在首頁左上角切換，存在 `state.course`（預設 `algo`）。
 - SQL 關卡代號以 `sql` 開頭、Excel 以 `xl` 開頭，兩者都要放進 `U`、`COURSES` 與 `tools/validate.py` 的 `UNITS`
 - 題目語言：SQL 關卡用 `"sql"`（或 `""` 純觀念）、Excel 關卡用 `"xl"`（或 `""`）；程式碼欄放 SQL 查詢或 Excel 公式，SQL 註解用 `--`
-- SQL 題目統一使用 SQLite 語法（和 LeetCode Database 題相容的寫法優先），必要時在題目中附一張 3～5 列的小資料表（用程式碼欄、`--` 開頭的註解列出）
+- SQL 題目寫 MySQL（LeetCode 預設）和 SQLite 都能跑的標準寫法；兩者行為不同時（例如 WHERE 用別名、雙引號字串）以 MySQL／標準 SQL 為準並在詳解說明。需要資料時在程式碼欄用 `--` 註解列出 3～7 列的小資料表
 - Excel 題目用 Microsoft 365 的函數（XLOOKUP、FILTER 可用），公式以 `=` 開頭；題目要給一張小表格（儲存格位置 A1、B2…）讓人推算結果
-- 教學（guide.json）：SQL 關卡把模板放在 `sql` 欄位、Excel 放在 `xl` 欄位（取代 `cpp` / `py`）；`demo.out` 也用 `sql` / `xl` 當 key。SQL 範例要用 `sqlite3` 實際執行，把輸出寫進 `out`
+- 教學（guide.json）：SQL 關卡把模板放在 `sql` 欄位、Excel 放在 `xl` 欄位（取代 `cpp` / `py`）；`demo.out` 也用 `sql` / `xl` 當 key。SQL 範例（`demo.sql`，要含 CREATE TABLE／INSERT）由 `tools/check_sql.py` 用 SQLite 實際執行，結果必須和 `out.sql` 一字不差（格式：第一行欄名，每列用 ` | ` 分隔）；模板 `sql` 與 `tpl2.sql` 也會接在範例的建表敘述後面執行。SQL 的 `ord` 題在 `tools/check_ord.py` 用範例資料表實際執行
 
 ## 大單元
 演算法課程的大單元（`COURSES.algo.sec`）：7 個大單元，每個單元列出包含的關卡。新增關卡時要放進某個單元。每個單元最後有「單元綜合練習」，單元內每關都上過一堂後開放，混合出題。

@@ -1198,5 +1198,90 @@
     "紙本書（第 6 版），面試準備的經典教科書"
    ]
   ]
+ },
+ "sqlsel": {
+  "an": "像在 Excel 裡用篩選：表很大，你先決定要看哪幾欄（SELECT），再用條件把不要的列藏起來（WHERE）。",
+  "idea": [
+   "資料表＝很多列 × 很多欄：一列是一筆資料（一個國家），一欄是一種屬性（名稱、人口）",
+   "SELECT 決定輸出哪幾「欄」，WHERE 決定留下哪幾「列」",
+   "寫的順序是 SELECT → FROM → WHERE，但資料庫執行的順序是 FROM → WHERE → SELECT：先拿表、再篩列、最後挑欄",
+   "條件可以用 =、<>、>、>=、AND、OR、NOT、IN、BETWEEN、LIKE 組合；字串用單引號 'Asia'"
+  ],
+  "when": [
+   "只要某幾欄",
+   "篩出符合條件的資料",
+   "「而且」用 AND、「或」用 OR",
+   "在清單裡（IN）",
+   "某個範圍內（BETWEEN）",
+   "開頭／包含某字（LIKE）"
+  ],
+  "ex": {
+   "t": "Big Countries：World 表有 5 個國家，找出面積 ≥ 300 萬或人口 ≥ 2500 萬的國家",
+   "s": [
+    "FROM World：先拿到整張表，共 5 列",
+    "WHERE 逐列檢查。Afghanistan 人口 25,500,100 ≥ 2500 萬 → 留下",
+    "Albania、Andorra 面積和人口都太小 → 丟掉；Angola 人口 20,609,294，差一點 → 丟掉",
+    "Algeria 面積 2,381,741 不到 300 萬，但人口 37,100,000 夠 → 留下（OR 只要一個成立）",
+    "SELECT name, population, area：只輸出這三欄，結果是 Afghanistan 和 Algeria 兩列"
+   ]
+  },
+  "sql": "-- 要看哪些欄\nSELECT name, population\n-- 從哪張表\nFROM World\n-- 留下哪些列（字串用單引號，多個條件用 AND / OR 接）\nWHERE continent = 'Africa'\n  AND population >= 25000000;",
+  "tpl2": {
+   "t": "常用的條件寫法",
+   "note": "WHERE 後面可以把這些條件組合起來。AND 比 OR 先算，兩個混用時一定要加括號。",
+   "sql": "SELECT name FROM World\n-- 在清單裡\nWHERE continent IN ('Asia', 'Europe')\n-- 範圍：含頭也含尾\n  AND population BETWEEN 1000000 AND 30000000\n-- A 開頭（'%a%' 是包含 a）\n  AND name LIKE 'A%'\n-- 不等於\n  AND name <> 'Andorra'\n-- AND、OR 混用要加括號\n  AND (area > 500000 OR gdp > 10000000000);"
+  },
+  "pit": [
+   "比較用一個等號 =，不是 ==；不等於寫 <>（多數資料庫也接受 !=）",
+   "字串一律用單引號 'Asia'；雙引號在標準 SQL 裡代表欄位名稱",
+   "AND 比 OR 先算：a OR b AND c 會變成 a OR (b AND c)，混用時加括號",
+   "WHERE 不能用 SELECT 裡取的別名，因為 WHERE 比 SELECT 先執行",
+   "判斷空值不能用 = NULL，要用 IS NULL（下一關會細講）"
+  ],
+  "demo": {
+   "lc": "big-countries",
+   "zh": "595. 大的國家",
+   "d": "E",
+   "inp": "World 表：5 個國家的名稱、洲、面積、人口、GDP",
+   "talk": "先把題目的「或」翻成 OR：面積 ≥ 300 萬 OR 人口 ≥ 2500 萬，注意「至少」要用 >=，剛好等於也算。SELECT 只選題目要的三欄，不要用 SELECT *。可以補一句：OR 跨兩個不同欄位時，有些資料庫用不到索引，這時可以改寫成兩個 SELECT 再用 UNION 合併。",
+   "sql": "CREATE TABLE World (name TEXT, continent TEXT, area INT, population INT, gdp INT);\nINSERT INTO World VALUES\n  ('Afghanistan', 'Asia',   652230,  25500100, 20343000000),\n  ('Albania',     'Europe', 28748,   2831741,  12960000000),\n  ('Algeria',     'Africa', 2381741, 37100000, 188681000000),\n  ('Andorra',     'Europe', 468,     78115,    3712000000),\n  ('Angola',      'Africa', 1246700, 20609294, 100990000000);\n\n-- 面積至少 300 萬，或人口至少 2500 萬\nSELECT name, population, area\nFROM World\nWHERE area >= 3000000\n   OR population >= 25000000;",
+   "out": {
+    "sql": "name | population | area\nAfghanistan | 25500100 | 652230\nAlgeria | 37100000 | 2381741"
+   }
+  },
+  "more": [
+   [
+    "recyclable-and-low-fat-products",
+    "1757. 可回收且低脂的產品",
+    "E"
+   ],
+   [
+    "find-customer-referee",
+    "584. 尋找用戶推薦人",
+    "E"
+   ],
+   [
+    "article-views-i",
+    "1148. 文章瀏覽 I",
+    "E"
+   ],
+   [
+    "invalid-tweets",
+    "1683. 無效的推文",
+    "E"
+   ]
+  ],
+  "read": [
+   [
+    "SQLBolt：Queries with constraints",
+    "https://sqlbolt.com/lesson/select_queries_with_constraints",
+    "英文。互動式教學，網頁上就能練 WHERE、AND、OR、BETWEEN、IN"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。面試最常見的 50 題 SQL，第一部分「Select」就是這關的內容"
+   ]
+  ]
  }
 }

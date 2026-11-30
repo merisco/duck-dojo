@@ -9,6 +9,7 @@ def run(cmd, **kw):
 run(['python3', 'tools/validate.py'])
 run(['python3', 'tools/build.py'])
 run(['python3', 'tools/check_ord.py'])
+run(['python3', 'tools/check_sql.py'])
 json.loads((root/'guide.json').read_text())
 h = (root/'dist/web.html').read_text()
 s = re.findall(r'<script>\n\{([\s\S]*?)</script>', h)[-1]
@@ -140,8 +141,26 @@ async def main():
         if await pg.query_selector('#lesson.on') or await pg.query_selector('#uS.on'): errs.append('soon node opened something')
         if not await pg.query_selector('#toast.on'): errs.append('toast not shown for soon node')
         if await pg.query_selector('[data-u="bs"].lock'): errs.append('bs locked by soon unit')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        # SQL 課程：從課程選單切到 SQL，第一關「SELECT 與 WHERE」第一次點會先看教學（SQL 模板＋執行結果），再上完一堂含排程式碼題的課
+        await pg.click('#langB'); await pg.click('[data-course="sql"]'); await pg.wait_for_timeout(200)
+        if (await pg.text_content('#langT')).strip() != 'SQL': errs.append('course label should be SQL')
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'sqlsel': errs.append('sql current unit should be sqlsel')
+        await pg.click('[data-u="sqlsel"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="sqlsel"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('sql guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'SQL 模板' not in gt or 'Algeria | 37100000 | 2381741' not in gt: errs.append('sql guide missing template or demo output')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        n = await lesson('sqlsel', [1])
+        if not n: errs.append('sqlsel: lesson had no ord question')
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if st.get('course') != 'sql' or (st.get('crowns') or {}).get('sqlsel') != 1: errs.append('sql progress not saved: %r' % {k: st.get(k) for k in ('course',)})
         for lang in ('py', 'cpp'):
-            await pg.click('#langB'); await pg.click(f'[data-lang={lang}]'); await pg.wait_for_timeout(100)
+            await pg.click('#langB'); await pg.click(f'[data-course=algo][data-lang={lang}]'); await pg.wait_for_timeout(100)
+        if (await pg.text_content('#langT')).strip() != 'C++': errs.append('switch back to algo failed')
         await b.close()
         if errs: print('JS errors:', errs); sys.exit(1)
         print('browser smoke OK')

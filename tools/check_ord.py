@@ -3,9 +3,16 @@
 新增其他單元的 ord 題時，要在 HARNESS 補上該單元＋語言的外框與預期輸出。
 用法：python3 tools/check_ord.py"""
 import json, pathlib, subprocess, sys, tempfile, textwrap
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from sqlrun import run_sql
 root = pathlib.Path(__file__).resolve().parent.parent
 CPP_HEAD = '#include <bits/stdc++.h>\nusing namespace std;\n'
+# SQL 題用的範例資料（LeetCode 595. Big Countries 的 World 表）
+WORLD = ("CREATE TABLE World (name TEXT, continent TEXT, area INT, population INT, gdp INT);\n"
+         "INSERT INTO World VALUES ('Afghanistan', 'Asia', 652230, 25500100, 20343000000), ('Albania', 'Europe', 28748, 2831741, 12960000000),\n"
+         "  ('Algeria', 'Africa', 2381741, 37100000, 188681000000), ('Andorra', 'Europe', 468, 78115, 3712000000), ('Angola', 'Africa', 1246700, 20609294, 100990000000);\n")
 HARNESS = {
+ ('sqlsel', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),
@@ -37,6 +44,12 @@ with tempfile.TemporaryDirectory() as d:
         tpl, want = HARNESS[key]
         code = '\n'.join(q[4])
         src = tpl.replace('{code4}', textwrap.indent(code, '    ')).replace('{code}', code)
+        if q[6] == 'sql':
+            try: got = run_sql(src)
+            except Exception as ex: err.append(f'{tag}: SQL 執行失敗 {ex}'); continue
+            if got != want: err.append(f'{tag}: 執行結果 {got!r}，預期 {want!r}')
+            else: print(f'✓ {tag} → {got!r}')
+            continue
         if q[6] == 'cpp':
             (d/f'{i}.cpp').write_text(src)
             r = subprocess.run(['g++', '-std=c++17', '-o', str(d/f'{i}'), str(d/f'{i}.cpp')], capture_output=True, text=True)
