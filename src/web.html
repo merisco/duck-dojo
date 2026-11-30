@@ -149,6 +149,8 @@ pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;b
 .lbadge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font:700 17px "JetBrains Mono",monospace;flex:none;color:#fff}
 .lopt b{display:block;font-size:18px;font-weight:900}.lopt small{color:var(--mute);font-size:13px}
 .ordhint{margin:-6px 0 12px}
+.recd{background:var(--card);border-radius:14px;padding:10px 14px;margin:-4px 0 16px;font-weight:700;font-size:15px;line-height:1.55}
+.recd small{display:block;color:var(--mute);font-size:12px;font-weight:900;margin-bottom:2px}
 .ordA{display:grid;gap:6px;min-height:64px;padding:10px;border-radius:16px;border:2px dashed var(--line);background:var(--card);margin-bottom:14px}
 .ordB{display:grid;gap:8px}
 .ln{display:block;width:100%;text-align:left;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:8px 10px;background:var(--bg);font:500 13px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px;transition:transform .06s}
@@ -260,24 +262,54 @@ const BUILD='__BUILD__',NEWS=__NEWS__;
 /* 題目：[單元, 類型 mc/fill/tf/ord（排程式碼：選項依正確順序列出各段）, 題目, 程式碼(含 ___), 選項(第一個為正解；tf 為答案 true/false), 解說, 語言 ''/cpp/py, 難度 1-3（選填）, 新增日期（選填）]，題庫在 questions.json */
 const LANGS={cpp:{name:'C++',sub:'STL、指標、priority_queue'},py:{name:'Python',sub:'dict、heapq、list 切片'}};
 const Q=__QUESTIONS__;
-/* 模式辨識題：題目 → 單元 */
+/* 模式辨識題：[題目, 單元, 題目在問什麼, 為什麼用這個模式]——寫給還不認識這題的人 */
 const REC=[
-['兩數之和','hash'],['字母異位詞分組','hash'],['最長連續序列','hash'],['和為 K 的子陣列','hash'],
-['盛最多水的容器','two'],['三數之和','two'],['驗證回文串','two'],['接雨水','two'],
-['無重複字元的最長子字串','win'],['最小覆蓋子字串','win'],['最大連續 1 的個數 III','win'],
-['有效的括號','stack'],['每日溫度','stack'],['柱狀圖中最大的矩形','stack'],
-['搜尋旋轉排序陣列','bs'],['愛吃香蕉的珂珂','bs'],['尋找峰值','bs'],
-['反轉鏈結串列','ll'],['環狀鏈結串列','ll'],['LRU 快取','ll'],
-['二元樹的層序遍歷','tree'],['驗證二元搜尋樹','tree'],['二元樹的最近公共祖先','tree'],
-['實作字典樹','trie'],['搜尋推薦系統','trie'],
-['陣列中的第 K 個最大元素','heap'],['資料流的中位數','heap'],['前 K 個高頻元素','heap'],
-['子集','bt'],['全排列','bt'],['N 皇后','bt'],
-['島嶼數量','graph'],['課程表','graph'],['腐爛的橘子','graph'],
-['合併區間','iv'],['無重疊區間','iv'],
-['跳躍遊戲','greedy'],['加油站','greedy'],
-['爬樓梯','dp1'],['零錢兌換','dp1'],['打家劫舍','dp1'],
-['最長公共子序列','dp2'],['編輯距離','dp2'],['不同路徑','dp2'],
-['只出現一次的數字','bit'],['位元計數','bit']];
+["兩數之和","hash","在陣列裡找兩個數，加起來剛好等於目標值，回傳它們的位置。","邊走邊把看過的數字存進雜湊表，每到一個數就查「目標 − 它」有沒有出現過，掃一次就好，O(n)。"],
+["字母異位詞分組","hash","把字母相同、只是順序不同的單字（例如 eat、tea、ate）分到同一組。","把每個單字排序後當成 key（eat、tea 都變成 aet），相同 key 的放進雜湊表的同一格。"],
+["最長連續序列","hash","沒排序的陣列裡，找出最長一串連續整數（例如 1,2,3,4）的長度，要求 O(n)。","把數字全放進雜湊集合，只從「前一個數不存在」的起點往後數，每次查下一個數只要 O(1)。"],
+["和為 K 的子陣列","hash","數一數有幾段連續子陣列，總和剛好等於 K。","用雜湊表記「每個前綴和出現過幾次」，查「目前前綴和 − K」出現過幾次，就是以這裡結尾的答案數。"],
+["盛最多水的容器","two","一排高度不同的柱子，選兩根當容器的兩邊，求最多能裝多少水。","左右兩個指針從兩端往內走，每次移動比較矮的那根，因為移動高的那根，面積只會變小。"],
+["三數之和","two","在陣列裡找出所有「三個數加起來等於 0」的組合，不能重複。","先排序，固定第一個數，剩下兩個數用左右指針從兩端往中間夾：和太小就左指針右移，太大就右指針左移。"],
+["驗證回文串","two","判斷一個字串（忽略標點和大小寫）正著讀和反著讀是不是一樣。","一個指針從頭、一個從尾，一起往中間走、逐一比對字元。"],
+["接雨水","two","一排高度不同的柱子，下雨後柱子之間總共能積多少水。","左右指針各記住自己那邊看過的最高柱，比較矮的那一邊可以直接算出能積多少水，再往內走。"],
+["無重複字元的最長子字串","win","找出字串裡最長的一段連續子字串，裡面沒有重複的字元。","右邊界一直往右擴，遇到重複字元就把左邊界往右縮，讓窗口裡永遠沒有重複。"],
+["最小覆蓋子字串","win","在字串 s 裡找最短的一段，包含字串 t 的所有字元。","右邊界擴張到窗口包含全部字元，再縮左邊界找最短，重複這個過程。"],
+["最大連續 1 的個數 III","win","由 0 和 1 組成的陣列，最多可以把 k 個 0 改成 1，求最長的連續 1 有多長。","窗口裡 0 的數量不超過 k 就往右擴，超過就縮左邊界。"],
+["有效的括號","stack","判斷由 ()[]{} 組成的字串，每個括號是不是都正確配對、正確包住。","遇到左括號就放進堆疊，遇到右括號就看堆疊頂端是不是對應的左括號：最後放進去的要最先配對。"],
+["每日溫度","stack","給每天的溫度，對每一天算出還要等幾天才會更暖。","堆疊裡放「還沒等到更暖的日子」，新的一天比頂端暖，就一路彈出並算出等了幾天（單調堆疊）。"],
+["柱狀圖中最大的矩形","stack","一排寬度為 1 的柱子，找出能畫出的最大矩形面積。","用遞增的單調堆疊，遇到比較矮的柱子就彈出，被彈出的柱子能往左右延伸多寬就確定了。"],
+["搜尋旋轉排序陣列","bs","排好序的陣列被從中間「轉」了一下（例如 4,5,6,7,0,1,2），在裡面找目標值，要求 O(log n)。","每次切一半時，至少有一半是排好序的，判斷目標在不在那一半，就能丟掉另一半。"],
+["愛吃香蕉的珂珂","bs","珂珂要在 h 小時內吃完幾堆香蕉，求每小時最少要吃幾根。","吃越快越容易吃完（單調），所以對「速度」做二分搜尋，每次檢查這個速度能不能在 h 小時內吃完。"],
+["尋找峰值","bs","找到任何一個比左右鄰居都大的元素，要求 O(log n)。","比較 mid 和 mid+1：往上坡的方向一定有峰值，所以可以丟掉另一半。"],
+["反轉鏈結串列","ll","把一條鏈結串列的方向整個反過來。","一邊往前走，一邊把每個節點的 next 改指回前一個節點，用 prev、cur 兩個指標。"],
+["環狀鏈結串列","ll","判斷鏈結串列有沒有繞成一個圈。","快慢指標：慢的一次走一步、快的一次走兩步，有圈的話兩個一定會相遇。"],
+["LRU 快取","ll","設計一個容量固定的快取，滿了就丟掉最久沒用的資料，讀寫都要 O(1)。","雙向鏈結串列記錄使用順序（最近用的放前面），搭配雜湊表用 O(1) 找到節點。"],
+["二元樹的層序遍歷","tree","把二元樹一層一層、由上到下、由左到右列出來。","用佇列做 BFS，每次把一整層的節點拿出來處理，再把它們的子節點放進去。"],
+["驗證二元搜尋樹","tree","判斷一棵二元樹是不是「左邊都比根小、右邊都比根大」。","遞迴往下時，帶著「允許的最小值和最大值」，每個節點都要落在範圍內。"],
+["二元樹的最近公共祖先","tree","給樹上的兩個節點，找出同時是兩者祖先、而且最靠近它們的那個節點。","遞迴問左右子樹有沒有找到目標，兩邊都找到時，目前這個節點就是答案。"],
+["實作字典樹","trie","設計一個資料結構，可以加入單字、查某個單字在不在、查有沒有單字以某個字首開頭。","字典樹的每個節點代表一個字元，有相同字首的單字共用同一條路徑。"],
+["搜尋推薦系統","trie","使用者每打一個字母，就推薦最多 3 個以目前字首開頭的商品名稱。","把商品名稱放進字典樹，沿著打過的字首走下去，底下的單字就是推薦候選。"],
+["陣列中的第 K 個最大元素","heap","找出陣列裡第 k 大的數字。","維持一個大小為 k 的最小堆積，堆頂就是第 k 大，O(n log k)。"],
+["資料流的中位數","heap","數字一個一個進來，隨時要能回答目前所有數字的中位數。","一個最大堆積放較小的一半、一個最小堆積放較大的一半，中位數就在兩個堆頂。"],
+["前 K 個高頻元素","heap","找出陣列裡出現次數最多的 k 個數字。","先用雜湊表算次數，再用大小為 k 的最小堆積，只留下次數最多的 k 個。"],
+["子集","bt","列出一組數字的所有子集合（例如 [1,2] → [], [1], [2], [1,2]）。","回溯：每個數字都「選或不選」，一路做選擇到底就記錄，再撤銷選擇回頭試另一種。"],
+["全排列","bt","列出一組數字所有可能的排列順序。","回溯：每一格從還沒用過的數字裡挑一個，填滿就記錄，然後撤銷、回頭試下一個。"],
+["N 皇后","bt","在 n×n 的棋盤放 n 個皇后，讓她們互相攻擊不到，列出所有放法。","回溯：一列一列放皇后，會互相攻擊就不往下走（剪枝），放完一種就記錄再回頭。"],
+["島嶼數量","graph","由 1（陸地）和 0（水）組成的地圖，數一數有幾座島。","掃過每一格，遇到還沒走過的陸地，就用 DFS／BFS 把整座島都標記起來，島數加一。"],
+["課程表","graph","有些課要先修別的課才能上，判斷能不能修完所有的課。","把課程看成有向圖（先修課 → 後面的課），用拓撲排序檢查有沒有「互相要先修」的環。"],
+["腐爛的橘子","graph","爛橘子每分鐘會讓上下左右的新鮮橘子也爛掉，求全部爛掉要幾分鐘。","把所有爛橘子同時放進佇列做 BFS，往外擴一層就是過了一分鐘。"],
+["合併區間","iv","把有重疊的區間（例如 [1,3] 和 [2,6]）合併成一個（[1,6]）。","先依起點排序，再一個一個看有沒有和上一個區間重疊，重疊就把結尾延長。"],
+["無重疊區間","iv","最少要刪掉幾個區間，剩下的才會互不重疊。","依結尾排序，每次留下結尾最早的區間，跟它重疊的就刪掉。"],
+["跳躍遊戲","greedy","每格的數字代表最多能往前跳幾步，判斷能不能從第一格跳到最後一格。","貪心：一路記錄「目前最遠能到哪」，如果走到的位置超過最遠距離，就代表到不了。"],
+["加油站","greedy","環狀路線上有幾個加油站，判斷從哪一站出發可以繞完一圈。","貪心：油量一變成負的，就代表前面的起點都不行，直接從下一站重新當起點。"],
+["爬樓梯","dp1","每次可以爬 1 或 2 階，爬到第 n 階有幾種方法。","到第 i 階 = 從 i−1 階爬 1 步 ＋ 從 i−2 階爬 2 步，所以 dp[i] = dp[i−1] + dp[i−2]，用前面的答案推出後面的。"],
+["零錢兌換","dp1","用幾種面額的硬幣湊出某個金額，最少需要幾枚。","dp[x] = 湊出金額 x 的最少枚數，每種硬幣 c 都試試 dp[x−c] + 1，取最小。"],
+["打家劫舍","dp1","一排房子各有一些錢，不能偷相鄰的兩間，最多能偷多少。","每間房子選偷或不偷：dp[i] = max(dp[i−1], dp[i−2] + 這間的錢)。"],
+["最長公共子序列","dp2","兩個字串，找出兩者都有的最長子序列（字元順序相同但不用連在一起）有多長。","dp[i][j] 表示兩個字串前 i、前 j 個字元的答案：字元相同就是左上 +1，不同就取左邊或上面比較大的。"],
+["編輯距離","dp2","把一個單字改成另一個，最少需要幾次插入、刪除或替換。","dp[i][j] 表示前 i 個字元變成前 j 個字元的最少步數，從插入、刪除、替換三種情況取最小。"],
+["不同路徑","dp2","在 m×n 的格子從左上走到右下，只能往右或往下，有幾種走法。","每一格的走法 = 上面那格 ＋ 左邊那格，dp[i][j] = dp[i−1][j] + dp[i][j−1]。"],
+["只出現一次的數字","bit","陣列裡每個數字都出現兩次，只有一個出現一次，把它找出來。","用 XOR：a ^ a = 0、a ^ 0 = a，全部 XOR 起來，成對的會互相抵消，剩下的就是答案。"],
+["位元計數","bit","對 0 到 n 的每個數，算出它的二進位有幾個 1。","i 的 1 的個數 = (i >> 1) 的 1 的個數 + (i & 1)，用前面算過的結果直接推出來。"]];
 const hid=s=>{let h=5381;for(const c of s)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return 'h'+h.toString(36)};
 Q.forEach(q=>q.id=hid(q[0]+'|'+q[2]+'|'+q[3]+(q[6]?'|'+q[6]:'')));
 const IVS=[1,3,7,21,60];
@@ -371,7 +403,7 @@ function buildLesson(unit){
 }
 function recQ(r){
   const wrong=shuffle(U.filter(u=>u[0]!==r[1])).slice(0,3).map(u=>u[1]);
-  return {rec:true,id:'r:'+r[0],u:r[1],q:'「'+r[0]+'」最適合用哪個模式？',o:[UN[r[1]],...wrong],e:'這題的核心模式是「'+UN[r[1]]+'」。下次看到類似題目就先想到它。'};
+  return {rec:true,id:'r:'+r[0],u:r[1],q:'「'+r[0]+'」最適合用哪個模式？',d:r[2],o:[UN[r[1]],...wrong],e:'用「'+UN[r[1]]+'」：'+r[3]};
 }
 function startLesson(unit,skipGuide){
   if(unit&&!skipGuide&&!(S.guide||{})[unit]){S.guide=S.guide||{};S.guide[unit]=1;save();return openGuide(unit,'learn')}
@@ -381,7 +413,7 @@ function startLesson(unit,skipGuide){
   next();
 }
 function norm(q){
-  if(q.rec)return {kind:'辨識模式',type:'mc',q:q.q,code:'',opts:q.o,ans:0,e:q.e};
+  if(q.rec)return {kind:'辨識模式',type:'mc',q:q.q,desc:q.d,code:'',opts:q.o,ans:0,e:q.e};
   const [u,type,text,code,o,e]=q;
   const lg=q[6]?' · '+LANGS[q[6]].name:'';
   if(type==='ord')return {kind:'排程式碼 · '+UN[u]+lg,type:'ord',q:text,code:'',opts:o,ans:null,e};
@@ -407,7 +439,8 @@ function next(){
   }
   const codeHtml=n.code?'<pre>'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>')+'</pre>':'';
   const chips=n.type==='fill'||n.type==='tf';
-  $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${codeHtml}
+  const descHtml=n.desc?`<div class="recd"><small>這題在問什麼</small>${esc(n.desc)}</div>`:'';
+  $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${descHtml}${codeHtml}
   <div class="opts ${chips?'chips':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>`;
   $('lbody').scrollTop=0;
 }
@@ -529,7 +562,7 @@ function closeGuide(){$('gS').classList.remove('on')}
 function explainHead(){
   const n=L.cur,raw=L.curRaw,lang=raw.rec?S.lang:(raw[6]||S.lang);
   const isOrd=n.type==='ord',right=isOrd?n.opts.join('\n'):n.opts[n.ans],mine=isOrd?L.sel.map(v=>n.opts[v]).join('\n'):L.sel!=null?n.opts[L.sel]:null,ok=isOrd?ordOk():L.sel===n.ans;
-  let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`;
+  let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`+(n.desc?`<div class="recd"><small>這題在問什麼</small>${esc(n.desc)}</div>`:'');
   if(isOrd)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你排的順序</small><pre>${codeHtml(mine,lang)}</pre></div>`}<div class="ri"><small>正確順序</small><pre>${codeHtml(right,lang)}</pre></div></div>`;
   else{
   if(n.code) h+=`<pre>${codeHtml(n.code,lang,n.type==='fill'?right:null)}</pre>`;
@@ -537,7 +570,7 @@ function explainHead(){
   h+=`<p style="font-weight:700">${esc(n.e)}</p>`;
   const det=!raw.rec&&raw[9];if(det)h+=`<p>${esc(det)}</p>`;
   h+=`<button class="why" id="rep" style="color:var(--mute)">這題怪怪的？回報給我 ›</button>`;
-  if(raw.rec)h+=`<p>辨識模式的訣竅：先看題目的關鍵字（連續？最少步數？所有組合？），再對照下面「看到這些就想到它」。</p>`;
+  if(raw.rec)h+=`<p>辨識模式的訣竅：先看題目的關鍵字（連續？最少步數？所有組合？），再對照下面「看到這些就想到它」。還不認識「${esc(UN[raw.u])}」沒關係，下面就是它的完整教學，從生活比喻開始看。</p>`;
   return h;
 }
 const REASONS=['正確答案好像是錯的','有兩個選項都對','程式碼有錯或跑不動','題目或解說看不懂','其他'];
