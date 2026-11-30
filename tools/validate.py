@@ -2,7 +2,7 @@
 """檢查 questions.json 格式。用法：python3 tools/validate.py"""
 import json, pathlib, re, sys, datetime
 root = pathlib.Path(__file__).resolve().parent.parent
-UNITS = {'cx','hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph','iv','greedy','dp1','dp2','bit'}
+UNITS = {'cx','hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph','iv','greedy','dp1','dp2','bit','prefix','mq','bst','uf','dijk','knap','seg','kmp','bitdp'}
 qs = json.loads((root/'questions.json').read_text())
 err = []
 seen = {}
@@ -46,7 +46,7 @@ for i, q in enumerate(qs):
     if lang == 'py' and re.search(r'(;\s*$|->|std::|vector<|nullptr|\+\+)', code, re.M): err.append(f'{tag}: 標 py 但程式碼像 C++')
 print(f'{len(qs)} 題（共用 {sum(1 for q in qs if len(q)>6 and q[6]=="")}、C++ {sum(1 for q in qs if len(q)>6 and q[6]=="cpp")}、Python {sum(1 for q in qs if len(q)>6 and q[6]=="py")}）')
 for lg in ('cpp','py'):
-    print(lg, '，'.join(f'{u}:{sum(1 for q in qs if q[0]==u and len(q)>6 and q[6] in ("",lg))}' for u in sorted(UNITS)))
+    print(lg, '，'.join(f'{u}:{sum(1 for q in qs if q[0]==u and len(q)>6 and q[6] in ("",lg))}' for u in sorted(UNITS) if any(q[0]==u for q in qs)))
 if err:
     print('\n'.join(err)); sys.exit(1)
 print('OK')

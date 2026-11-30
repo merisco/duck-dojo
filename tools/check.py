@@ -134,6 +134,12 @@ async def main():
         if not await pg.query_selector('[data-sec-go="5"].lock'): errs.append('last section review should be locked')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        # 準備中的關卡：要顯示、點了只跳提示，不能擋住後面已開放的關卡（二分搜尋前面的單調佇列還沒做）
+        if not await pg.query_selector('[data-soon="mq"]'): errs.append('soon node mq missing')
+        await pg.click('[data-soon="mq"]'); await pg.wait_for_timeout(200)
+        if await pg.query_selector('#lesson.on') or await pg.query_selector('#uS.on'): errs.append('soon node opened something')
+        if not await pg.query_selector('#toast.on'): errs.append('toast not shown for soon node')
+        if await pg.query_selector('[data-u="bs"].lock'): errs.append('bs locked by soon unit')
         for lang in ('py', 'cpp'):
             await pg.click('#langB'); await pg.click(f'[data-lang={lang}]'); await pg.wait_for_timeout(100)
         await b.close()

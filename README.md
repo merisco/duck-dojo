@@ -24,6 +24,8 @@
 ## 大單元
 `src/web.html` 的 `SEC`：6 個大單元，每個單元列出包含的關卡。新增關卡時要放進某個單元。每個單元最後有「單元綜合練習」，單元內每關都上過一堂後開放，混合出題。
 
+新增關卡：在 `src/web.html` 的 `U`、`SEC` 與 `tools/validate.py` 的 `UNITS` 加上代號（已預先放好 prefix mq bst uf dijk knap seg kmp bitdp）。guide.json 還沒有這個 key 時，路徑上顯示「準備中」；補上教學後自動開放。
+
 ## 教學
 `guide.json`：每個單元一份教學，欄位 `an` 生活比喻、`idea` 核心觀念、`when` 什麼時候用、`ex` 一步一步的範例（`t` 題目、`s` 步驟）、`cpp` / `py` 模板、`pit` 常見錯誤。`demo` 完整範例（LeetCode 題號 `lc`、可執行的 `cpp` / `py` 程式、實際執行輸出 `out`、`talk` 面試時怎麼講）、`more` 延伸練習題、`read` 延伸閱讀。範例程式改動後要實際編譯執行，更新 `out`。第一次進某個關卡會先顯示，點關卡也可以隨時看。
 
