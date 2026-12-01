@@ -12,8 +12,8 @@
 
 依學習研究排序（見下方「設計依據」）：
 - [ ] 【大】補 SQL 課程「準備中」關卡（使用者要求：做 SQL & Excel 版的刷題）。一次做一關，依序：~~sqlsel~~ → ~~sqlord~~ → ~~sqlnull~~（已完成）→ sqlagg → sqlgrp → sqlcase → sqljoin → sqlsub → sqlwin → sqldate。每關要：guide.json 加同名 key（模板放 `sql` 欄位）＋用 sqlite3 實際執行的完整範例（輸出寫進 out.sql）＋ 8 題以上（語言標 sql 或 ""，所有新題附詳解，題目附小資料表；附資料表的選擇題答案寫成「單欄結果用 , 接起來」，tools/check_sql.py 會實際執行比對）；格式見 README「課程」 — 理由：使用者想同時練 SQL，路徑已放好、內容逐步補上
-- [ ] 【大】補 Excel 課程「準備中」關卡，和 SQL 關卡交替做（一次 SQL、一次 Excel）。依序：~~xlref~~ → ~~xlif~~（已完成）→ xltxt → xlcnt → xllk → xldate → xlpvt → xlarr。每關要：guide.json 同名 key（模板放 `xl` 欄位）＋一個小表格範例＋ 8 題以上（看表格推算公式結果、選正確公式、填空公式），語言標 xl 或 ""，所有新題附詳解 — 理由：同上
-- [ ] 【小】tools/xlrun.py 寫進 .xlsx 時，Microsoft 365 新函數（XLOOKUP、FILTER、IFS、XOR、TEXTJOIN…）要自動加 `_xlfn.` 前綴 — 理由：做 xlif 時發現沒加前綴 LibreOffice 會算成 #NAME?，所以 IFS 只能放在模板不能出計算題；xllk（XLOOKUP）、xlarr（FILTER）上線前一定要先修
+- [ ] 【大】補 Excel 課程「準備中」關卡，和 SQL 關卡交替做（一次 SQL、一次 Excel）。依序：~~xlref~~ → ~~xlif~~ → ~~xltxt~~（已完成）→ xlcnt → xllk → xldate → xlpvt → xlarr。每關要：guide.json 同名 key（模板放 `xl` 欄位）＋一個小表格範例＋ 8 題以上（看表格推算公式結果、選正確公式、填空公式），語言標 xl 或 ""，所有新題附詳解 — 理由：同上
+- [ ] 【小】讓 tools/check_xl.py 能驗證 XLOOKUP、FILTER：`_xlfn.` 前綴已自動加上（CONCAT、TEXTJOIN、IFS、XOR 已能計算），但目前環境的 LibreOffice 24.2 不認得 XLOOKUP、FILTER（24.8 才支援），算出 #NAME?／#VALUE!；xllk、xlarr 上線前要裝新版 LibreOffice，或把這兩個函數的題目改用等價的 INDEX/MATCH 驗證 — 理由：做 xltxt 時實測確認，沒處理的話 xllk 的計算題無法自動檢查
 - [ ] 【小】選擇題與是非題補詳解（雙指針已完成；其他單元約 98 題只有一句解說），每次補 2～3 個單元，從使用者已解鎖的前面關卡（時間複雜度、雜湊表、滑動窗口、堆疊…）往後補；題目提到 LeetCode 題名但 PB 沒有的也順便補：為什麼正解對、錯誤選項錯在哪、一個具體例子 — 理由：使用者回報答錯時只看到一句話，不知道自己為什麼錯
 - [ ] 【大】補「準備中」關卡（路徑上已經放好，使用者要求先上架、之後補）。一次做一關，依序：prefix 前綴和 → mq 單調佇列（滑動窗口最大值）→ bst 二元搜尋樹 → uf 併查集 → dijk 最短路徑（Dijkstra）→ knap 背包 DP → seg 線段樹／樹狀陣列 → kmp 字串匹配 → bitdp 狀態壓縮 DP。每關要：guide.json 加同名 key（加了就自動開放）＋可執行完整範例（實際編譯執行、輸出寫進 out）＋ 8 題以上（填空必附詳解，所有新題附詳解）＋ REC 加 2 題辨識模式＋題目提到 LeetCode 題名時補 PB — 理由：使用者一天上一兩關，先讓路徑完整、內容逐步補上
 - [ ] 【大】逐步放手路線第二步：用每關教學的完整範例程式碼自動產生「挖 1 個空 → 挖 3 個空」的練習（同一段程式碼逐步挖空），接在路線的「看教學」和「排程式碼」之間 — 理由：第一步（關卡頁路線＋LeetCode 打勾）已完成，還缺研究建議的漸進挖空
@@ -38,6 +38,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- 2026-12-01 使用者要求：Excel 第三關「文字函數」上線：教學（剪刀和膠水比喻、FIND＋LEFT 取 Email 帳號逐步範例、& / LEFT / RIGHT / MID / FIND / LEN / TRIM / SUBSTITUTE / PROPER / TEXT 模板、TEXTJOIN 第二模板、常見錯誤含 MID 第三參數是長度、LEFT 取出的數字 SUM 會變 0、& 丟掉千分位、TRIM 清不掉全形空白、會員資料整理完整範例＋LibreOffice 實際計算結果）、14 題（全部附詳解，12 題由 check_xl.py 實際計算、填空錯誤選項確認算不出正解）；順便完成【小】xlrun.py 自動加 `_xlfn.` 前綴（TEXTJOIN 要用到，沒加會算成 #NAME?）、TRUE/FALSE 顯示成 Excel 的寫法、公式行支援引號裡的空白（" "）；瀏覽器測試上完 xlif 後接著走完 xltxt 一堂課。下一次照交替規則做 SQL 第四關 sqlagg
 - 2026-12-01 使用者要求：SQL 第三關「NULL 與條件」上線：教學（問卷沒填的比喻、三值邏輯 UNKNOWN、「不是 2 號推薦」逐步範例、IS NULL／IS NOT NULL 模板、COALESCE 與 LeetCode 176「查不到回傳 NULL」的包一層 SELECT、常見錯誤含 NULL 排序位置與空字串、LeetCode 584 完整範例＋SQLite 實際執行結果）、12 題（含 1 題排程式碼、全部附詳解，6 題附資料表由 check_sql.py 實際執行）；sqlrun.py 結果的 NULL 顯示成 NULL（原本是 Python 的 None），check_sql.py 的題目小資料表支援寫 NULL；check_ord.py 新增 Customer 表外框；瀏覽器測試上完 sqlord 後接著走完 sqlnull 一堂課。下一次照交替規則做 Excel 第三關 xltxt
 - 2026-12-01 使用者要求：Excel 第二關「IF 與邏輯函數」上線：教學（捷運閘門比喻、業績獎金逐步範例、IF／AND／OR／NOT／IFERROR 模板、巢狀 IF 與 IFS、常見錯誤含手機全形引號與 60<=B2<=80、補考名單完整範例＋LibreOffice 實際計算結果）、12 題（全部附詳解，8 題附表格由 check_xl.py 實際計算、填空的錯誤選項確認算不出正解）；check_xl.py 修正「X 拉到 Y → =…」的檢查遇到公式裡的半形逗號會截斷；瀏覽器測試上完 xlref 後接著走完 xlif 一堂課。下一次照交替規則做 SQL 第三關 sqlnull
 - 2026-11-30 使用者要求：SQL 第二關「排序與 LIMIT」上線：教學（比喻、同分再比名字的前三名逐步範例、SQL 模板、DISTINCT 與第 N 名、常見錯誤、LeetCode 1148 完整範例＋SQLite 實際執行結果）、11 題（含 1 題排程式碼、全部附詳解）、PB 補「第二高的薪水」；check_sql.py 新增：附小資料表的 SQL 選擇題用 SQLite 實際執行，正解要等於執行結果、錯誤選項不能也對（sqlsel 的舊題一併檢查通過）；順便修正 SQL 排程式碼題提示寫「依照執行順序」，但 SQL 書寫順序（SELECT 在前）和執行順序（FROM 在前）不同，會和教學矛盾，改為「依照 SQL 的書寫順序」。下一次照交替規則做 Excel 第二關 xlif

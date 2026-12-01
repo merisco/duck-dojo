@@ -216,6 +216,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('crowns') or {}).get('xlif') != 1: errs.append('xlif progress not saved')
+        # Excel 第三關「文字函數」：上完 xlif 後變成目前關卡，第一次點先看教學（FIND＋LEFT 範例的計算結果、TEXTJOIN），再上完一堂課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'xltxt': errs.append('xl current unit should be xltxt after xlif')
+        await pg.click('[data-u="xltxt"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="xltxt"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('xltxt guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'Excel 模板' not in gt or 'D3 =LEFT(C3,FIND("@",C3)-1) → mei.li' not in gt or 'TEXTJOIN' not in gt: errs.append('xltxt guide missing template, TEXTJOIN or demo output')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        await lesson('xltxt', [])
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('xltxt') != 1: errs.append('xltxt progress not saved')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         for lang in ('py', 'cpp'):
