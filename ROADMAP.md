@@ -12,7 +12,7 @@
 
 依學習研究排序（見下方「設計依據」）：
 - [ ] 【大】補 SQL 課程「準備中」關卡（使用者要求：做 SQL & Excel 版的刷題）。一次做一關，依序：~~sqlsel~~ → ~~sqlord~~ → ~~sqlnull~~ → ~~sqlagg~~（已完成）→ sqlgrp → sqlcase → sqljoin → sqlsub → sqlwin → sqldate。每關要：guide.json 加同名 key（模板放 `sql` 欄位）＋用 sqlite3 實際執行的完整範例（輸出寫進 out.sql）＋ 8 題以上（語言標 sql 或 ""，所有新題附詳解，題目附小資料表；附資料表的選擇題答案寫成「單欄結果用 , 接起來」，tools/check_sql.py 會實際執行比對）；格式見 README「課程」 — 理由：使用者想同時練 SQL，路徑已放好、內容逐步補上
-- [ ] 【大】補 Excel 課程「準備中」關卡，和 SQL 關卡交替做（一次 SQL、一次 Excel）。依序：~~xlref~~ → ~~xlif~~ → ~~xltxt~~（已完成）→ xlcnt → xllk → xldate → xlpvt → xlarr。每關要：guide.json 同名 key（模板放 `xl` 欄位）＋一個小表格範例＋ 8 題以上（看表格推算公式結果、選正確公式、填空公式），語言標 xl 或 ""，所有新題附詳解 — 理由：同上
+- [ ] 【大】補 Excel 課程「準備中」關卡，和 SQL 關卡交替做（一次 SQL、一次 Excel）。依序：~~xlref~~ → ~~xlif~~ → ~~xltxt~~ → ~~xlcnt~~（已完成）→ xllk → xldate → xlpvt → xlarr。每關要：guide.json 同名 key（模板放 `xl` 欄位）＋一個小表格範例＋ 8 題以上（看表格推算公式結果、選正確公式、填空公式），語言標 xl 或 ""，所有新題附詳解 — 理由：同上
 - [ ] 【小】sqlcase 上線時，在 sqlagg 教學補一句「SUM(條件) 的通用寫法是 SUM(CASE WHEN 條件 THEN 1 ELSE 0 END)」並出 1 題對照 — 理由：sqlagg 教的 SUM(條件) 只在 MySQL／SQLite 能用，PostgreSQL、SQL Server 會報錯，學到 CASE 後要補上通用寫法
 - [ ] 【小】讓 tools/check_xl.py 能驗證 XLOOKUP、FILTER：`_xlfn.` 前綴已自動加上（CONCAT、TEXTJOIN、IFS、XOR 已能計算），但目前環境的 LibreOffice 24.2 不認得 XLOOKUP、FILTER（24.8 才支援），算出 #NAME?／#VALUE!；xllk、xlarr 上線前要裝新版 LibreOffice，或把這兩個函數的題目改用等價的 INDEX/MATCH 驗證 — 理由：做 xltxt 時實測確認，沒處理的話 xllk 的計算題無法自動檢查
 - [ ] 【小】選擇題與是非題補詳解（雙指針已完成；其他單元約 98 題只有一句解說），每次補 2～3 個單元，從使用者已解鎖的前面關卡（時間複雜度、雜湊表、滑動窗口、堆疊…）往後補；題目提到 LeetCode 題名但 PB 沒有的也順便補：為什麼正解對、錯誤選項錯在哪、一個具體例子 — 理由：使用者回報答錯時只看到一句話，不知道自己為什麼錯
@@ -21,6 +21,7 @@
 - [ ] 【小】（單元綜合練習已提供單元內的交錯練習）關卡學完後加重交錯練習：每天的課在已解鎖 2 個以上關卡時，混入 2～3 題其他已學關卡的題目，並多出 1 題「辨識模式」題
 - [ ] 【小】圖論教學補「拓撲排序」與「BFS 最短步數」段落（類似二分搜尋的 tpl2）＋題目
 - [ ] 【小】其他關卡也加排程式碼題（雙指針、滑動窗口、堆疊、二元樹遍歷、一維 DP 各 C++ / Python 一題，記得在 tools/check_ord.py 補測試外框）— 理由：目前只有 4 個關卡有這個題型，其他關卡的模板也需要「排序」這一步來銜接逐步放手路線
+- [ ] 【小】check.py 瀏覽器測試在 375 寬量測每份教學的程式碼框有沒有需要左右捲動，超過的列出來；先修 xlif（4 行）與 SQL 範例的長行（拆行、把說明移到下一行）— 理由：做 xlcnt 時截圖發現「往下拉 → =…」寫在同一行會超出手機畫面，xlif、sqlsel、sqlagg 也有同樣寫法，之後新關卡容易照抄
 - [ ] 【小】首頁顯示「最常錯的單元」與「本週 XP」
 - [ ] 【小】每日提醒：如果 21:00 那次沒上課，23:00 再補一次語氣比較急的提醒
 - [ ] 【小】Scriptable 畫面頂端與 Scriptable 本身的關閉／分享按鈕重疊的問題：首頁已改為固定頂端列，課程與教學頁仍需在實機確認
@@ -39,6 +40,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- 2026-12-02 使用者要求：Excel 第四關「COUNTIFS 與 SUMIFS」上線（第 2 單元第一關）：教學（點名舉手比喻、北區筆數與合計逐步範例、COUNTIF／SUMIF／AVERAGEIF／COUNTIFS／SUMIFS／COUNT／COUNTA 模板、「或者」要兩個 COUNTIF 相加與 * 萬用字元的第二模板、常見錯誤含條件沒加引號、">=E1" 要寫成 ">="&E1、SUMIF 與 SUMIFS 順序相反、往下拉沒加 $ 漏掉資料、各地區業績報表完整範例＋LibreOffice 實際計算結果）、12 題（全部附詳解，11 題由 check_xl.py 實際計算、3 題填空確認錯誤選項算不出正解）；教學裡的長公式拆行，375 寬手機上程式碼框不用左右捲動；瀏覽器測試上完 xltxt 後接著走完 xlcnt 一堂課。下一次照交替規則做 SQL 第五關 sqlgrp
 - 2026-12-01 使用者要求：SQL 第四關「聚合函數」上線：教學（收銀機結帳比喻、Orders 有 NULL 的 COUNT(*)／COUNT(欄)／SUM／AVG 逐步範例、COUNT／COUNT(DISTINCT)／MIN／MAX／SUM(條件)／AVG(條件) 模板、「最大值是哪一列」第二模板（子查詢、並列全部列出、第二大）、常見錯誤含 AVG 跳過 NULL、聚合不能寫在 WHERE、整數除法、查不到時 COUNT 是 0 其他是 NULL、LeetCode 1173 完整範例＋SQLite 實際執行結果 33.33）、12 題（含 1 題排程式碼、全部附詳解，8 題附資料表由 check_sql.py 實際執行、2 題填空填回正解用 SQLite 執行確認）、PB 補「即時食物配送」；check_ord.py 新增 Delivery 表外框；瀏覽器測試上完 sqlnull 後接著走完 sqlagg 一堂課。下一次照交替規則做 Excel 第四關 xlcnt
 - 2026-12-01 使用者要求：Excel 第三關「文字函數」上線：教學（剪刀和膠水比喻、FIND＋LEFT 取 Email 帳號逐步範例、& / LEFT / RIGHT / MID / FIND / LEN / TRIM / SUBSTITUTE / PROPER / TEXT 模板、TEXTJOIN 第二模板、常見錯誤含 MID 第三參數是長度、LEFT 取出的數字 SUM 會變 0、& 丟掉千分位、TRIM 清不掉全形空白、會員資料整理完整範例＋LibreOffice 實際計算結果）、14 題（全部附詳解，12 題由 check_xl.py 實際計算、填空錯誤選項確認算不出正解）；順便完成【小】xlrun.py 自動加 `_xlfn.` 前綴（TEXTJOIN 要用到，沒加會算成 #NAME?）、TRUE/FALSE 顯示成 Excel 的寫法、公式行支援引號裡的空白（" "）；瀏覽器測試上完 xlif 後接著走完 xltxt 一堂課。下一次照交替規則做 SQL 第四關 sqlagg
 - 2026-12-01 使用者要求：SQL 第三關「NULL 與條件」上線：教學（問卷沒填的比喻、三值邏輯 UNKNOWN、「不是 2 號推薦」逐步範例、IS NULL／IS NOT NULL 模板、COALESCE 與 LeetCode 176「查不到回傳 NULL」的包一層 SELECT、常見錯誤含 NULL 排序位置與空字串、LeetCode 584 完整範例＋SQLite 實際執行結果）、12 題（含 1 題排程式碼、全部附詳解，6 題附資料表由 check_sql.py 實際執行）；sqlrun.py 結果的 NULL 顯示成 NULL（原本是 Python 的 None），check_sql.py 的題目小資料表支援寫 NULL；check_ord.py 新增 Customer 表外框；瀏覽器測試上完 sqlord 後接著走完 sqlnull 一堂課。下一次照交替規則做 Excel 第三關 xltxt

@@ -240,6 +240,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('crowns') or {}).get('xltxt') != 1: errs.append('xltxt progress not saved')
+        # Excel 第四關「COUNTIFS 與 SUMIFS」：第二單元第一關，上完 xltxt 後變成目前關卡，第一次點先看教學（SUMIF 報表範例的計算結果、「或者」與萬用字元），再上完一堂課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'xlcnt': errs.append('xl current unit should be xlcnt after xltxt')
+        await pg.click('[data-u="xlcnt"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="xlcnt"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('xlcnt guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'Excel 模板' not in gt or 'F3 =SUMIF($B$2:$B$6,E3,$C$2:$C$6) → 130' not in gt or '萬用字元' not in gt: errs.append('xlcnt guide missing template, wildcard section or demo output')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        await lesson('xlcnt', [])
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('xlcnt') != 1: errs.append('xlcnt progress not saved')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         for lang in ('py', 'cpp'):
