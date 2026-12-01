@@ -14,10 +14,15 @@ WORLD = ("CREATE TABLE World (name TEXT, continent TEXT, area INT, population IN
 # NULL 關卡用的範例資料（LeetCode 584. 尋找用戶推薦人的 Customer 表）
 CUSTOMER = ("CREATE TABLE Customer (id INT, name TEXT, referee_id INT);\n"
             "INSERT INTO Customer VALUES (1, 'Will', NULL), (2, 'Jane', NULL), (3, 'Alex', 2), (4, 'Bill', NULL), (5, 'Zack', 1), (6, 'Mark', 2);\n")
+# 聚合函數關卡用的範例資料（LeetCode 1173. 即時食物配送 I 的 Delivery 表）
+DELIVERY = ("CREATE TABLE Delivery (delivery_id INT, customer_id INT, order_date DATE, customer_pref_delivery_date DATE);\n"
+            "INSERT INTO Delivery VALUES (1, 1, '2019-08-01', '2019-08-02'), (2, 5, '2019-08-02', '2019-08-02'), (3, 1, '2019-08-11', '2019-08-11'),\n"
+            "  (4, 3, '2019-08-24', '2019-08-26'), (5, 4, '2019-08-21', '2019-08-22'), (6, 2, '2019-08-11', '2019-08-13');\n")
 HARNESS = {
  ('sqlsel', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria'),
  ('sqlord', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria\nAfghanistan'),
  ('sqlnull', 'sql'): (CUSTOMER + '{code}\n', 'name\nWill\nJane\nBill\nZack'),
+ ('sqlagg', 'sql'): (DELIVERY + '{code}\n', 'orders | customers\n5 | 4'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),

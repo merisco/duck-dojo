@@ -1451,6 +1451,88 @@
    ]
   ]
  },
+ "sqlagg": {
+  "an": "聚合函數像收銀機的「結帳」：一整串品項（很多列）按下去，只吐出一張小計單（一列）——共幾件、總金額、最貴的是多少。",
+  "idea": [
+   "聚合函數把「很多列」濃縮成「一個值」：COUNT 數幾列、SUM 加總、AVG 平均、MAX 最大、MIN 最小",
+   "沒有 GROUP BY 時，整張表（WHERE 篩完剩下的列）只會得到一列結果",
+   "COUNT(*) 數「有幾列」；COUNT(欄) 只數這欄「不是 NULL」的列；COUNT(DISTINCT 欄) 數「有幾種不同的值」",
+   "SUM、AVG、MAX、MIN 都會直接跳過 NULL：AVG 是「有值的列」加總 ÷「有值的列數」，不是 ÷ 全部列數",
+   "執行順序是 FROM → WHERE → 聚合 → SELECT：先篩選列，再把剩下的列濃縮",
+   "MySQL 和 SQLite 的比較式成立是 1、不成立是 0，所以 SUM(條件) 是「符合條件的列數」，AVG(條件) 是「符合條件的比例」"
+  ],
+  "when": [
+   "題目問「有幾筆／有幾位」（COUNT）",
+   "問總金額、總時數（SUM）或平均（AVG）",
+   "問最高、最低、最早、最晚（MAX、MIN）",
+   "問「有幾種不同的」（COUNT(DISTINCT 欄)）",
+   "問比例、百分比（SUM(條件) / COUNT(*)）"
+  ],
+  "ex": {
+   "t": "Orders 表有 5 筆訂單，金額 amount 依序是 100、NULL、250、NULL、50（2 筆還沒結帳）。分別算 COUNT(*)、COUNT(amount)、SUM(amount)、AVG(amount)",
+   "s": [
+    "COUNT(*) 不管內容，只數列數：5",
+    "COUNT(amount) 只數 amount 有值的列：100、250、50，共 3",
+    "SUM(amount) 跳過 NULL，100 + 250 + 50 = 400（NULL 不會讓總和變成 NULL）",
+    "AVG(amount) 也跳過 NULL：400 ÷ 3 ≈ 133.3，不是 400 ÷ 5 = 80",
+    "如果「沒結帳的也要當 0 算進平均」，就寫 AVG(COALESCE(amount, 0))，結果才是 80"
+   ]
+  },
+  "sql": "-- 整張表濃縮成一列（沒有 GROUP BY）\n-- 有幾列、幾位不同的客戶、最早、最晚\nSELECT COUNT(*) AS orders,\n       COUNT(DISTINCT customer_id) AS customers,\n       MIN(order_date) AS first_day,\n       MAX(order_date) AS last_day\nFROM Delivery;\n\n-- 先 WHERE 篩選，再聚合\n-- 8 月 10 日以後的訂單數\nSELECT COUNT(*) AS late_orders\nFROM Delivery\nWHERE order_date >= '2019-08-10';\n\n-- SUM(條件)：符合條件的列數\n-- AVG(條件)：符合條件的比例\nSELECT SUM(order_date = customer_pref_delivery_date) AS immediate,\n       AVG(order_date = customer_pref_delivery_date) AS ratio\nFROM Delivery;",
+  "tpl2": {
+   "t": "找出「最大值是哪一列」",
+   "note": "MAX 只告訴你最大的值是多少，不會告訴你是哪一列。要拿到那一列的其他欄位，把 MAX 放進子查詢，再用 WHERE 比對；並列時會全部列出來。ORDER BY … LIMIT 1 也可以，但並列時只會留一列。",
+   "sql": "-- 最晚下單的是哪幾筆（並列全部列出）\nSELECT delivery_id, order_date\nFROM Delivery\nWHERE order_date = (SELECT MAX(order_date) FROM Delivery);\n\n-- 第二晚的下單日：\n-- 比最大值小的裡面，再取最大\nSELECT MAX(order_date) AS second_day\nFROM Delivery\nWHERE order_date < (SELECT MAX(order_date) FROM Delivery);"
+  },
+  "pit": [
+   "以為 AVG 會把 NULL 當 0：AVG 直接跳過 NULL，分母變小；要當 0 算就寫 AVG(COALESCE(欄, 0))",
+   "用 COUNT(欄) 數列數：那欄有 NULL 就會少算，數「有幾列」請用 COUNT(*)",
+   "把聚合寫在 WHERE：WHERE AVG(score) > 60 會報錯，因為 WHERE 是一列一列判斷、那時平均還沒算出來（要用子查詢，或下一關的 HAVING）",
+   "同時 SELECT 一般欄位和聚合：SELECT name, MAX(score) 在 MySQL 預設會報錯，SQLite 雖然不報錯但結果不可靠；想知道是誰拿最高分，用子查詢找那一列",
+   "整數相除：SQLite 和 PostgreSQL 的 1 / 3 是 0（整數除法），MySQL 是 0.3333；算百分比寫 100.0 * … 最保險",
+   "查不到任何列時：COUNT 回傳 0，SUM、AVG、MAX、MIN 回傳 NULL（還是有一列結果，不是「沒有結果」）"
+  ],
+  "demo": {
+   "lc": "immediate-food-delivery-i",
+   "zh": "1173. 即時食物配送 I",
+   "d": "E",
+   "inp": "Delivery 表：6 筆訂單，其中 2 筆的下單日等於客戶希望的送達日（當天送達）",
+   "talk": "題目要的是整張表的一個百分比，所以不用 GROUP BY，直接用聚合函數。分子是「當天送達」的訂單數：在 MySQL 裡比較式成立是 1、不成立是 0，所以 SUM(order_date = customer_pref_delivery_date) 就是符合的筆數；分母是 COUNT(*) 全部訂單數。乘上 100.0 再用 ROUND 取到小數第 2 位，6 筆裡 2 筆是 33.33。寫 100.0 而不是 100，是為了避免有些資料庫做整數除法。",
+   "sql": "CREATE TABLE Delivery (\n  delivery_id INT,\n  customer_id INT,\n  order_date DATE,\n  customer_pref_delivery_date DATE\n);\nINSERT INTO Delivery VALUES\n  (1, 1, '2019-08-01', '2019-08-02'),\n  (2, 5, '2019-08-02', '2019-08-02'),\n  (3, 1, '2019-08-11', '2019-08-11'),\n  (4, 3, '2019-08-24', '2019-08-26'),\n  (5, 4, '2019-08-21', '2019-08-22'),\n  (6, 2, '2019-08-11', '2019-08-13');\n\n-- 當天送達：下單日 = 希望送達日\n-- 成立算 1、不成立算 0\n-- SUM 起來就是即時訂單數\n-- 寫 100.0 避免整數除法\nSELECT ROUND(\n  100.0 * SUM(order_date = customer_pref_delivery_date)\n        / COUNT(*), 2) AS immediate_percentage\nFROM Delivery;",
+   "out": {
+    "sql": "immediate_percentage\n33.33"
+   }
+  },
+  "more": [
+   [
+    "second-highest-salary",
+    "176. 第二高的薪水",
+    "M"
+   ],
+   [
+    "immediate-food-delivery-ii",
+    "1174. 即時食物配送 II",
+    "M"
+   ],
+   [
+    "number-of-unique-subjects-taught-by-each-teacher",
+    "2356. 每位教師所教授的科目種類的數量",
+    "E"
+   ]
+  ],
+  "read": [
+   [
+    "SQLBolt：Queries with aggregates",
+    "https://sqlbolt.com/lesson/select_queries_with_aggregates",
+    "英文。互動式教學，網頁上就能練 COUNT、SUM、AVG、MAX、MIN"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。面試最常見的 50 題 SQL，1173 即時食物配送在「Basic Aggregate Functions」"
+   ]
+  ]
+ },
  "xlref": {
   "an": "相對參照像「往左數兩格那個人」：你換位子，指到的人也跟著換。加了 $ 的絕對參照像寫下完整地址「B1 這一格」：搬到哪裡，指的都是同一格。",
   "idea": [

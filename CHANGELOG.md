@@ -1,6 +1,8 @@
 # 更新紀錄
 
 ## 2026-12-01
+- SQL 第四關「聚合函數」開放了！學會用 COUNT 數幾筆、SUM 加總、AVG 平均、MAX／MIN 找最高最低，搞懂 COUNT(*) 和 COUNT(欄) 差在哪、AVG 為什麼會跳過 NULL，還有 LeetCode 1173 即時食物配送的完整範例和 12 題練習
+- 教學特別提醒：MAX 只告訴你最高分是多少，想知道「是誰」要用子查詢；查不到資料時 COUNT 是 0，SUM 卻是 NULL
 - Excel 第三關「文字函數」開放了！學會用 & 把姓名接起來、FIND＋LEFT 從 Email 取出帳號、MID 取出月份、TRIM 和 SUBSTITUTE 清掉空白和 -，還有 14 題練習
 - 教學特別提醒：LEFT 取出來的「數字」其實是文字，拿去 SUM 會變成 0；& 接數字會丟掉千分位，要用 TEXT
 - SQL 第三關「NULL 與條件」開放了！搞懂為什麼 = NULL 永遠查不到、<> 2 會默默漏掉沒填的人，學會 IS NULL、COALESCE 把空值換成 0，還有 LeetCode 584 尋找用戶推薦人的完整範例和 12 題練習
