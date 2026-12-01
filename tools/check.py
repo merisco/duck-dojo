@@ -174,6 +174,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('crowns') or {}).get('sqlord') != 1: errs.append('sqlord progress not saved')
+        # SQL 第三關「NULL 與條件」：上完第二關後要變成目前關卡，第一次點先看教學（IS NULL 模板、584 範例的執行結果），再上完一堂含排程式碼題的課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'sqlnull': errs.append('sql current unit should be sqlnull after sqlord')
+        await pg.click('[data-u="sqlnull"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="sqlnull"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('sqlnull guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'SQL 模板' not in gt or 'WHERE referee_id IS NULL' not in gt or '584' not in gt or 'COALESCE' not in gt or 'UNKNOWN' not in gt: errs.append('sqlnull guide missing template, steps or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        if not await lesson('sqlnull', [1]): errs.append('sqlnull: lesson had no ord question')
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('sqlnull') != 1: errs.append('sqlnull progress not saved')
         # Excel 課程：第一關「儲存格參照與 $」第一次點會先看教學（Excel 模板＋計算結果、沒有 LeetCode 連結），再上完一堂課；路線不能有 LeetCode 那一步
         await pg.click('#langB'); await pg.click('[data-course="xl"]'); await pg.wait_for_timeout(200)
         if (await pg.text_content('#langT')).strip() != 'Excel': errs.append('course label should be Excel')

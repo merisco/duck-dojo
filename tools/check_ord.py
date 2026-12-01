@@ -11,9 +11,13 @@ CPP_HEAD = '#include <bits/stdc++.h>\nusing namespace std;\n'
 WORLD = ("CREATE TABLE World (name TEXT, continent TEXT, area INT, population INT, gdp INT);\n"
          "INSERT INTO World VALUES ('Afghanistan', 'Asia', 652230, 25500100, 20343000000), ('Albania', 'Europe', 28748, 2831741, 12960000000),\n"
          "  ('Algeria', 'Africa', 2381741, 37100000, 188681000000), ('Andorra', 'Europe', 468, 78115, 3712000000), ('Angola', 'Africa', 1246700, 20609294, 100990000000);\n")
+# NULL 關卡用的範例資料（LeetCode 584. 尋找用戶推薦人的 Customer 表）
+CUSTOMER = ("CREATE TABLE Customer (id INT, name TEXT, referee_id INT);\n"
+            "INSERT INTO Customer VALUES (1, 'Will', NULL), (2, 'Jane', NULL), (3, 'Alex', 2), (4, 'Bill', NULL), (5, 'Zack', 1), (6, 'Mark', 2);\n")
 HARNESS = {
  ('sqlsel', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria'),
  ('sqlord', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria\nAfghanistan'),
+ ('sqlnull', 'sql'): (CUSTOMER + '{code}\n', 'name\nWill\nJane\nBill\nZack'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),

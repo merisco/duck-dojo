@@ -1370,6 +1370,87 @@
    ]
   ]
  },
+ "sqlnull": {
+  "an": "NULL 像問卷上「沒填」的那一格：不是 0、也不是空白字串，而是「不知道」。問「沒填的人是不是 2 號？」答案既不是「是」也不是「不是」，而是「不知道」。",
+  "idea": [
+   "NULL 代表「沒有值／不知道」，和 0、空字串 '' 都不一樣",
+   "任何值和 NULL 用 =、<>、>、< 比較，結果都不是 TRUE 也不是 FALSE，而是 UNKNOWN（不知道）",
+   "WHERE 只留下條件是 TRUE 的列，所以 UNKNOWN 的列會被丟掉——包括 referee_id <> 2 這種「看起來應該成立」的條件",
+   "判斷是不是空值只能用 IS NULL、IS NOT NULL；= NULL 永遠不會成立",
+   "算式碰到 NULL 結果也是 NULL：5 + NULL 還是 NULL",
+   "COALESCE(欄, 預設值)：欄位是 NULL 就換成預設值，MySQL 和 SQLite 也可以寫 IFNULL(欄, 預設值)"
+  ],
+  "when": [
+   "找「沒填／沒有」的資料（IS NULL）",
+   "只要「有填」的資料（IS NOT NULL）",
+   "「不等於某值」而且沒填的也要算（<> … OR … IS NULL）",
+   "把空值換成 0 或預設文字再計算、顯示（COALESCE）",
+   "查不到時要回傳 NULL（外面包一層 SELECT）"
+  ],
+  "ex": {
+   "t": "Customer 表有 6 位客戶，referee_id 是推薦人編號：Will 空、Jane 空、Alex 2、Bill 空、Zack 1、Mark 2。找出「不是被 2 號推薦」的客戶",
+   "s": [
+    "先只寫 WHERE referee_id <> 2，逐列檢查：Alex 2 <> 2 → FALSE 丟掉；Mark 一樣丟掉；Zack 1 <> 2 → TRUE 留下",
+    "Will、Jane、Bill 的 referee_id 是 NULL：NULL <> 2 → UNKNOWN，WHERE 只留 TRUE，所以也被丟掉了",
+    "只寫 <> 2 的結果只有 Zack，可是 Will、Jane、Bill 根本沒有推薦人，當然「不是被 2 號推薦」，答案漏掉 3 個人",
+    "補上 OR referee_id IS NULL：Will、Jane、Bill 的 IS NULL 是 TRUE，OR 只要一邊成立就留下",
+    "最後結果：Will、Jane、Bill、Zack 四位"
+   ]
+  },
+  "sql": "-- 沒有推薦人的客戶：只能用 IS NULL，不能用 = NULL\nSELECT name FROM Customer\nWHERE referee_id IS NULL;\n\n-- 有推薦人的客戶\nSELECT name FROM Customer\nWHERE referee_id IS NOT NULL;\n\n-- 不是 2 號推薦（沒有推薦人的也算）\nSELECT name FROM Customer\nWHERE referee_id <> 2\n   OR referee_id IS NULL;",
+  "tpl2": {
+   "t": "把 NULL 換成預設值、查不到時回傳 NULL",
+   "note": "COALESCE 從左到右回傳第一個不是 NULL 的值，常用來把空值當 0 算。LeetCode 176 要求「沒有第二高就回傳 NULL」：把查詢包進 SELECT ( … ) 裡，裡面查不到任何列時，外層會得到一列 NULL，而不是什麼都沒有。",
+   "sql": "-- 沒有推薦人就顯示 0\nSELECT name,\n  COALESCE(referee_id, 0) AS ref\nFROM Customer;\n\n-- 第二高的值；沒有第二高時回傳 NULL\nSELECT (\n  SELECT DISTINCT referee_id FROM Customer\n  ORDER BY referee_id DESC\n  LIMIT 1 OFFSET 1\n) AS second_ref;"
+  },
+  "pit": [
+   "寫 = NULL 或 <> NULL：結果永遠是 UNKNOWN，一列都撈不到，而且不會報錯，很難發現",
+   "寫 <> 2、> 100 這類條件時，NULL 的列會被默默丟掉；題目說「沒有的也算」就要加 OR … IS NULL",
+   "NULL 不等於 0 也不等於空字串 ''：沒填電話和電話是 '' 是兩種不同的資料（Oracle 是例外，會把 '' 當成 NULL）",
+   "算式裡有 NULL 整個變 NULL：price * qty 只要有一邊是 NULL，結果就是 NULL，要先用 COALESCE 換成 0",
+   "排序時 NULL 的位置：MySQL 和 SQLite 把 NULL 當成最小，ASC 排最前面；PostgreSQL 剛好相反，排最後面"
+  ],
+  "demo": {
+   "lc": "find-customer-referee",
+   "zh": "584. 尋找用戶推薦人",
+   "d": "E",
+   "inp": "Customer 表：6 位客戶，其中 3 位沒有推薦人（referee_id 是 NULL）",
+   "talk": "題目要的是「推薦人不是 2 號」，直覺會寫 referee_id <> 2，但沒有推薦人的列是 NULL，NULL 和任何值比較都是 UNKNOWN，WHERE 會把它們丟掉。可是沒有推薦人當然也不是被 2 號推薦，所以要再用 OR referee_id IS NULL 把它們撈回來。判斷空值一定要用 IS NULL，不能用 = NULL。",
+   "sql": "CREATE TABLE Customer (id INT, name VARCHAR(25), referee_id INT);\nINSERT INTO Customer VALUES\n  (1, 'Will', NULL),\n  (2, 'Jane', NULL),\n  (3, 'Alex', 2),\n  (4, 'Bill', NULL),\n  (5, 'Zack', 1),\n  (6, 'Mark', 2);\n\n-- 「不是 2 號推薦」要包含「沒有推薦人」\n-- NULL <> 2 不是 TRUE，所以要另外用 IS NULL 撈回來\nSELECT name\nFROM Customer\nWHERE referee_id <> 2\n   OR referee_id IS NULL;",
+   "out": {
+    "sql": "name\nWill\nJane\nBill\nZack"
+   }
+  },
+  "more": [
+   [
+    "second-highest-salary",
+    "176. 第二高的薪水",
+    "M"
+   ],
+   [
+    "employee-bonus",
+    "577. 員工獎金",
+    "E"
+   ],
+   [
+    "customers-who-never-order",
+    "183. 從不訂購的客戶",
+    "E"
+   ]
+  ],
+  "read": [
+   [
+    "SQLBolt：A short note on NULLs",
+    "https://sqlbolt.com/lesson/select_queries_with_nulls",
+    "英文。互動式教學，網頁上就能練 IS NULL、IS NOT NULL"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。面試最常見的 50 題 SQL，584 尋找用戶推薦人就在第一部分「Select」"
+   ]
+  ]
+ },
  "xlref": {
   "an": "相對參照像「往左數兩格那個人」：你換位子，指到的人也跟著換。加了 $ 的絕對參照像寫下完整地址「B1 這一格」：搬到哪裡，指的都是同一格。",
   "idea": [

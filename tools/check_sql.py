@@ -35,8 +35,9 @@ def table_question(code):
             cols = [c.strip() for c in lines[i + 1][2:].split('|')]; rows = []; i += 2
             while i < len(lines) and lines[i].startswith('--') and '|' in lines[i]:
                 rows.append([v.strip() for v in lines[i][2:].split('|')]); i += 1
-            isint = [all(re.fullmatch(r'-?\d+', r[j]) for r in rows) for j in range(len(cols))]
-            lit = lambda v, j: v if isint[j] else "'" + v.replace("'", "''") + "'"
+            # 寫 NULL 的格子當成 SQL 的 NULL（不是字串 'NULL'），也不影響這欄是不是整數欄
+            isint = [all(r[j] == 'NULL' or re.fullmatch(r'-?\d+', r[j]) for r in rows) for j in range(len(cols))]
+            lit = lambda v, j: 'NULL' if v == 'NULL' else v if isint[j] else "'" + v.replace("'", "''") + "'"
             setup += f'CREATE TABLE {m.group(1)} (' + ', '.join(f'{c} {"INT" if isint[j] else "TEXT"}' for j, c in enumerate(cols)) + ');\n'
             setup += f'INSERT INTO {m.group(1)} VALUES ' + ', '.join('(' + ', '.join(lit(v, j) for j, v in enumerate(r)) + ')' for r in rows) + ';\n'
             continue
