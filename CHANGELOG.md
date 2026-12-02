@@ -1,6 +1,8 @@
 # 更新紀錄
 
 ## 2026-12-02
+- Excel 第五關「XLOOKUP 與 VLOOKUP」開放了！學會用商品編號從價目表帶出單價、XLOOKUP 往左查和「找不到時顯示查無」、INDEX＋MATCH，還有分數換等級的近似比對和 13 題練習
+- 教學特別提醒：VLOOKUP 最後一定要寫 FALSE，不寫的話會悄悄查到別人的資料；表格往下拉要加 $，不然會出現 #N/A
 - SQL 和 Excel 教學裡的程式碼在手機上不用再左右滑了：長註解、CREATE TABLE、「往下拉 →」後面的公式都改成換行顯示，一眼就能看完
 - SQL 第五關「GROUP BY 與 HAVING」開放了！學會用 GROUP BY 算「每個地區」的業績、HAVING 篩出「至少 5 位學生的課」、找出重複的 email，還有 LeetCode 596 的完整範例和 12 題練習
 - 教學特別提醒：WHERE 在分組前一列一列篩，HAVING 在分組後一組一組篩，所以「COUNT(*) >= 5」這種條件要寫在 HAVING，不能寫在 WHERE

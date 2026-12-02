@@ -264,6 +264,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('crowns') or {}).get('xlcnt') != 1: errs.append('xlcnt progress not saved')
+        # Excel 第五關「XLOOKUP 與 VLOOKUP」：上完 xlcnt 後變成目前關卡，第一次點先看教學（訂單帶出單價範例的計算結果、近似比對），再上完一堂課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'xllk': errs.append('xl current unit should be xllk after xlcnt')
+        await pg.click('[data-u="xllk"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="xllk"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('xllk guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'Excel 模板' not in gt or 'C3 =VLOOKUP(A3,$D$2:$F$4,3,FALSE) → 50' not in gt or '近似比對' not in gt or 'INDEX' not in gt: errs.append('xllk guide missing template, approximate match section or demo output')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        await lesson('xllk', [])
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('xllk') != 1: errs.append('xllk progress not saved')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         for lang in ('py', 'cpp'):
