@@ -22,12 +22,16 @@ DELIVERY = ("CREATE TABLE Delivery (delivery_id INT, customer_id INT, order_date
 COURSES = ("CREATE TABLE Courses (student TEXT, class TEXT);\n"
            "INSERT INTO Courses VALUES ('A', 'Math'), ('B', 'English'), ('C', 'Math'), ('D', 'Biology'), ('E', 'Math'),\n"
            "  ('F', 'Computer'), ('G', 'Math'), ('H', 'Math'), ('I', 'Math'), ('A', 'English');\n")
+# CASE WHEN 關卡用的範例資料（LeetCode 1873. 計算特殊獎金的 Employees 表）
+EMPLOYEES = ("CREATE TABLE Employees (employee_id INT, name TEXT, salary INT);\n"
+             "INSERT INTO Employees VALUES (2, 'Meir', 3000), (3, 'Michael', 3800), (7, 'Addilyn', 7400), (8, 'Juan', 6100), (9, 'Kannon', 7700);\n")
 HARNESS = {
  ('sqlsel', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria'),
  ('sqlord', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria\nAfghanistan'),
  ('sqlnull', 'sql'): (CUSTOMER + '{code}\n', 'name\nWill\nJane\nBill\nZack'),
  ('sqlagg', 'sql'): (DELIVERY + '{code}\n', 'orders | customers\n5 | 4'),
  ('sqlgrp', 'sql'): (COURSES + '{code}\n', 'class\nMath'),
+ ('sqlcase', 'sql'): (EMPLOYEES + '{code}\n', 'employee_id | bonus\n2 | 0\n3 | 0\n7 | 7400\n8 | 0\n9 | 7700'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),

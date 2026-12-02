@@ -1490,7 +1490,8 @@
    "把聚合寫在 WHERE：WHERE AVG(score) > 60 會報錯，因為 WHERE 是一列一列判斷、那時平均還沒算出來（要用子查詢，或下一關的 HAVING）",
    "同時 SELECT 一般欄位和聚合：SELECT name, MAX(score) 在 MySQL 預設會報錯，SQLite 雖然不報錯但結果不可靠；想知道是誰拿最高分，用子查詢找那一列",
    "整數相除：SQLite 和 PostgreSQL 的 1 / 3 是 0（整數除法），MySQL 是 0.3333；算百分比寫 100.0 * … 最保險",
-   "查不到任何列時：COUNT 回傳 0，SUM、AVG、MAX、MIN 回傳 NULL（還是有一列結果，不是「沒有結果」）"
+   "查不到任何列時：COUNT 回傳 0，SUM、AVG、MAX、MIN 回傳 NULL（還是有一列結果，不是「沒有結果」）",
+   "SUM(條件)、AVG(條件) 只有 MySQL 和 SQLite 能用：PostgreSQL、SQL Server 會報錯，通用寫法是 SUM(CASE WHEN 條件 THEN 1 ELSE 0 END)（第六關 CASE WHEN 會教）"
   ],
   "demo": {
    "lc": "immediate-food-delivery-i",
@@ -2130,6 +2131,89 @@
     "Exceljet：INDEX and MATCH",
     "https://exceljet.net/articles/index-and-match",
     "英文。一步一步拆解 INDEX＋MATCH 為什麼能取代 VLOOKUP"
+   ]
+  ]
+ },
+ "sqlcase": {
+  "an": "CASE WHEN 像郵局分信：每封信由上往下對照一排格子的規則，碰到第一個符合的格子就放進去、不再往下看；全部都不符合，就放進最後那格「其他」（ELSE）。",
+  "idea": [
+   "CASE WHEN 條件 THEN 值 … ELSE 值 END：依條件算出一個「新的值」，通常放在 SELECT 當成新欄位，用 AS 取名字",
+   "每一列都各自從上往下比：第一個成立的 WHEN 決定結果，後面的 WHEN 就不看了，所以範圍大的條件要放後面",
+   "全部 WHEN 都不成立時用 ELSE 的值；沒寫 ELSE 就是 NULL",
+   "條件遇到 NULL 會變成 UNKNOWN（第三關學過），UNKNOWN 不算成立，所以 NULL 的列會一路掉到 ELSE",
+   "簡單 CASE：CASE 欄 WHEN 值 THEN …，等於一個一個用 = 比對；因為是用 =，WHEN NULL 永遠不會成立",
+   "CASE 是一個「值」，所以可以放在 SELECT、ORDER BY、聚合函數裡面：SUM(CASE WHEN 條件 THEN 1 ELSE 0 END) 是所有資料庫都能用的「數符合條件的列」"
+  ],
+  "when": [
+   "把數字分等級：分數 → A／B／C、薪水 → 高／中／低",
+   "依條件決定要顯示的值：符合條件給獎金、不符合給 0（LeetCode 1873）、三邊能不能組成三角形回答 Yes／No",
+   "把代碼換成文字：'M' → 男、'F' → 女",
+   "條件計數：「每個地區有幾筆大訂單」寫成 SUM(CASE WHEN amount >= 100 THEN 1 ELSE 0 END) 再 GROUP BY",
+   "自訂排序：ORDER BY CASE … END，讓某些列固定排在最前面"
+  ],
+  "ex": {
+   "t": "Scores 表有 4 位學生，分數依序是 95、72、58、NULL（最後一位缺考）。用 90 分以上 A、60 分以上 B、其他 C 分等級",
+   "s": [
+    "寫成 CASE WHEN score >= 90 THEN 'A' WHEN score >= 60 THEN 'B' ELSE 'C' END AS grade",
+    "95：第一個 WHEN 就成立 → A，後面的 WHEN 不再看（雖然 95 >= 60 也成立）",
+    "72：>= 90 不成立，>= 60 成立 → B；58：兩個都不成立 → 走 ELSE → C",
+    "NULL：NULL >= 90 是 UNKNOWN、NULL >= 60 也是 UNKNOWN，都不算成立 → 也走 ELSE 變成 C；想標成「缺考」，要在最前面加 WHEN score IS NULL THEN '缺考'",
+    "如果把 >= 60 寫在 >= 90 前面，95 會先碰到 >= 60 → 變成 B，永遠沒有人拿 A"
+   ]
+  },
+  "sql": "-- 依薪水分等級：由上往下比，\n-- 第一個成立的 WHEN 就決定結果\nSELECT name,\n  CASE\n    WHEN salary >= 7000 THEN '高'\n    WHEN salary >= 5000 THEN '中'\n    ELSE '低'\n  END AS level\nFROM Employees;\n\n-- 簡單 CASE：拿一個值逐一比對\nSELECT name,\n  CASE employee_id % 2\n    WHEN 1 THEN '單號'\n    ELSE '雙號'\n  END AS kind\nFROM Employees;\n\n-- 放在 ORDER BY：自訂排序\n-- M 開頭的排前面，其他依名字\nSELECT name\nFROM Employees\nORDER BY\n  CASE WHEN name LIKE 'M%'\n    THEN 0 ELSE 1 END,\n  name;",
+  "tpl2": {
+   "t": "條件計數：SUM(CASE WHEN …)",
+   "note": "上一關的 SUM(條件) 只有 MySQL 和 SQLite 能用（比較式會變成 1／0），PostgreSQL、SQL Server 會報錯。各資料庫通用的寫法是 SUM(CASE WHEN 條件 THEN 1 ELSE 0 END)；也可以寫 COUNT(CASE WHEN 條件 THEN 1 END)，不成立時是 NULL，COUNT 不會數到。搭配 GROUP BY 就能一次算出每一組的各種數量。",
+   "sql": "-- 高薪（>= 7000）有幾位：\n-- 三種寫法結果都是 2\nSELECT\n  SUM(CASE WHEN salary >= 7000\n    THEN 1 ELSE 0 END) AS high,\n  COUNT(CASE WHEN salary >= 7000\n    THEN 1 END) AS high2,\n  -- 只有 MySQL／SQLite 能用：\n  SUM(salary >= 7000) AS high3\nFROM Employees;\n\n-- 搭配 GROUP BY：每組各數一次\nSELECT employee_id % 2 AS odd,\n  COUNT(*) AS n,\n  SUM(CASE WHEN salary >= 7000\n    THEN 1 ELSE 0 END) AS high\nFROM Employees\nGROUP BY employee_id % 2;"
+  },
+  "pit": [
+   "WHEN 的順序寫反：先寫 WHEN score >= 60 再寫 WHEN score >= 90，95 分會先被 >= 60 接走，永遠不會出現 A；範圍小（嚴格）的條件放前面",
+   "忘了寫 END：CASE 一定要用 END 收尾，少了會報語法錯誤；END CASE 是 MySQL 預存程序的寫法，放在 SELECT 裡會報錯",
+   "沒寫 ELSE：所有 WHEN 都不成立的列會得到 NULL，不是 0 也不是空字串；拿去 SUM 時 NULL 會被跳過",
+   "以為 NULL 會被 WHEN 接住：score >= 60 遇到 NULL 是 UNKNOWN，NULL 的列會掉到 ELSE；簡單 CASE 寫 CASE score WHEN NULL THEN … 也永遠不成立，要改寫 CASE WHEN score IS NULL THEN …",
+   "COUNT(CASE WHEN 條件 THEN 0 END)：0 不是 NULL，不成立的才是 NULL，所以還是只會數到「成立」的列；但寫成 THEN 0 ELSE 0 就會全部都數到。數符合的列最清楚的寫法是 SUM(… THEN 1 ELSE 0 END)",
+   "在 WHERE 用 SELECT 取的別名：WHERE level = '高' 會報錯，因為 WHERE 在 SELECT 之前執行，level 還不存在；要把整段 CASE 寫進 WHERE，或包一層子查詢",
+   "THEN 的型別混著用：有的 THEN 回數字、有的回文字，MySQL 會全部轉成文字、其他資料庫可能報錯；同一個 CASE 的結果用同一種型別"
+  ],
+  "demo": {
+   "lc": "calculate-special-bonus",
+   "zh": "1873. 計算特殊獎金",
+   "d": "E",
+   "inp": "Employees 表：5 位員工（編號、名字、薪水），編號 7 和 9 是單號而且名字不是 M 開頭",
+   "talk": "每個人都要出現在結果裡，只是獎金依條件不同，所以不是用 WHERE 篩掉人，而是用 CASE WHEN 算出新欄位 bonus。條件有兩個要同時成立：編號是單號（employee_id % 2 = 1，% 是除以 2 的餘數）而且名字不是 M 開頭（NOT LIKE 'M%'），成立就給薪水，其他人走 ELSE 給 0。這份資料只有 7 號 Addilyn 和 9 號 Kannon 拿到獎金；3 號 Michael 雖然是單號，但名字是 M 開頭，所以是 0。最後依題目要求用 employee_id 排序。",
+   "sql": "CREATE TABLE Employees (\n  employee_id INT,\n  name TEXT,\n  salary INT\n);\nINSERT INTO Employees VALUES\n  (2, 'Meir', 3000),\n  (3, 'Michael', 3800),\n  (7, 'Addilyn', 7400),\n  (8, 'Juan', 6100),\n  (9, 'Kannon', 7700);\n\n-- 單號而且名字不是 M 開頭：\n-- 獎金 = 薪水；其他人：0\nSELECT employee_id,\n  CASE\n    WHEN employee_id % 2 = 1\n     AND name NOT LIKE 'M%'\n    THEN salary\n    ELSE 0\n  END AS bonus\nFROM Employees\nORDER BY employee_id;",
+   "out": {
+    "sql": "employee_id | bonus\n2 | 0\n3 | 0\n7 | 7400\n8 | 0\n9 | 7700"
+   }
+  },
+  "more": [
+   [
+    "triangle-judgement",
+    "610. 判斷三角形",
+    "E"
+   ],
+   [
+    "swap-sex-of-employees",
+    "627. 變更性別",
+    "E"
+   ],
+   [
+    "count-salary-categories",
+    "1907. 按分類統計薪水",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "SQLBolt：Queries with expressions",
+    "https://sqlbolt.com/lesson/select_queries_with_expressions",
+    "英文。互動式教學，在 SELECT 裡算出新欄位，練完再試著加上 CASE WHEN"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。面試最常見的 50 題 SQL，學完這關可以挑裡面需要「依條件算出新欄位」或「條件計數」的題目練習"
    ]
   ]
  }

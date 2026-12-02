@@ -356,7 +356,8 @@ const PB=[
 ['第二高的薪水','176. 第二高的薪水','Employee 表存每個人的薪水，找出第二高的薪水（薪水一樣算同一名）；如果沒有第二高，要回傳 NULL。'],
 ['即時食物配送','1173. 即時食物配送 I','Delivery 表存每筆外送訂單的下單日和客戶希望的送達日，兩天一樣就算「即時訂單」；算出即時訂單佔全部訂單的百分比，四捨五入到小數 2 位。'],
 ['超過 5 名學生的課','596. 超過 5 名學生的課','Courses 表每一列是一筆選課紀錄（學生、課名），找出「至少有 5 位學生」的課名。'],
-['查找重複的電子郵箱','182. 查找重複的電子郵箱','Person 表存每個人的 email，找出出現 2 次以上的 email，每個只輸出一次。']];
+['查找重複的電子郵箱','182. 查找重複的電子郵箱','Person 表存每個人的 email，找出出現 2 次以上的 email，每個只輸出一次。'],
+['計算特殊獎金','1873. 計算特殊獎金','Employees 表存每位員工的編號、名字和薪水；編號是單號而且名字不是 M 開頭的人，獎金等於薪水，其他人獎金是 0，依編號排序輸出。']];
 function pbOf(text){for(const [k,t,d] of PB)if(text.includes(k)){const zh=t.replace(/^\d+\. /,''),r=REC.find(x=>x[0]===zh);return {t:'題目背景：LeetCode '+t,d:d||(r?r[2]:'')}}return null}
 const hid=s=>{let h=5381;for(const c of s)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return 'h'+h.toString(36)};
 Q.forEach(q=>q.id=hid(q[0]+'|'+q[2]+'|'+q[3]+(q[6]?'|'+q[6]:'')));

@@ -1,5 +1,10 @@
 # 更新紀錄
 
+## 2026-12-03
+- SQL 第六關「CASE WHEN」開放了！學會用 CASE WHEN 把分數分成 A／B／C、符合條件才給獎金（LeetCode 1873 計算特殊獎金）、用 SUM(CASE WHEN …) 一次數出及格人數，還有 12 題練習
+- 教學特別提醒：CASE 只看「第一個」成立的 WHEN，嚴格的條件要寫前面；分數是 NULL 的人會一路掉到 ELSE，缺考會被當成不及格
+- 聚合函數關卡補上一句：SUM(條件) 只有 MySQL 和 SQLite 能用，換資料庫要改寫成 SUM(CASE WHEN 條件 THEN 1 ELSE 0 END)
+
 ## 2026-12-02
 - Excel 第五關「XLOOKUP 與 VLOOKUP」開放了！學會用商品編號從價目表帶出單價、XLOOKUP 往左查和「找不到時顯示查無」、INDEX＋MATCH，還有分數換等級的近似比對和 13 題練習
 - 教學特別提醒：VLOOKUP 最後一定要寫 FALSE，不寫的話會悄悄查到別人的資料；表格往下拉要加 $，不然會出現 #N/A
