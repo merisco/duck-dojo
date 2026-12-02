@@ -72,6 +72,62 @@ def xlfn(formula):
         parts[i] = _FN.sub(lambda m: ('_xlfn._xlws.' if m.group(1) in NEWFN_WS else '_xlfn.' if m.group(1) in NEWFN else '') + m.group(1), parts[i])
     return '"'.join(parts)
 
+# LibreOffice 24.2 還不認得 XLOOKUP、XMATCH（24.8 才支援），計算前換成等價寫法：
+#   位置 = SUMPRODUCT(MATCH(TRUE(),(查找範圍)=(查找值),0))
+# 用「=」比較而不是 MATCH(值,範圍,0)，才會和 XLOOKUP 預設的完全比對一樣：不分大小寫、* 和 ? 只是普通字元、
+# 文字 "2" 不等於數字 2（LibreOffice 的 MATCH 會把它們當成相等，也會把 * 當萬用字元）。SUMPRODUCT 讓比較逐格計算。
+#   XLOOKUP(值,查找範圍,回傳範圍[,找不到時]) → INDEX(回傳範圍,位置)，有「找不到時」再包 IFNA
+#   XMATCH(值,查找範圍) → 位置
+# 只支援預設的完全比對、由上往下找；其他比對模式、回傳整列多欄會直接報錯，避免算出看似正確的假結果。
+_COMPAT = re.compile(r'(?<![A-Za-z0-9_.])(XLOOKUP|XMATCH)\(')
+_RANGE = re.compile(r'^\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$')
+
+def _args(s, i):
+    """s[i] 是「(」：回傳 (各引數字串, 右括號後的位置)"""
+    depth, q, start, out = 0, False, i + 1, []
+    for j in range(i, len(s)):
+        ch = s[j]
+        if ch == '"': q = not q
+        elif q: continue
+        elif ch == '(': depth += 1
+        elif ch == ')':
+            depth -= 1
+            if depth == 0: out.append(s[start:j]); return out, j + 1
+        elif ch == ',' and depth == 1: out.append(s[start:j]); start = j + 1
+    raise ValueError(f'括號沒有成對：{s}')
+
+def _col(c):
+    n = 0
+    for ch in c: n = n * 26 + ord(ch) - 64
+    return n
+
+def compat(formula):
+    """把公式裡（引號外）的 XLOOKUP／XMATCH 換成 LibreOffice 24.2 算得出來的等價寫法。"""
+    if not isinstance(formula, str) or not formula.startswith('='): return formula
+    out, i, q = [], 0, False
+    while i < len(formula):
+        ch = formula[i]
+        if ch == '"': q = not q
+        m = None if q else _COMPAT.match(formula, i)
+        if m and (i == 0 or not re.match(r'[A-Za-z0-9_.]', formula[i - 1])):
+            name = m.group(1)
+            args, i = _args(formula, m.end() - 1)
+            args = [compat('=' + a.strip())[1:] if a.strip() else '' for a in args]
+            mode = (args[2:4] if name == 'XMATCH' else args[4:6]) + ['', '']
+            if mode[0] not in ('', '0') or mode[1] not in ('', '1'):
+                raise ValueError(f'{name} 只支援預設的完全比對、由上往下找：{formula}')
+            if len(args) < (2 if name == 'XMATCH' else 3): raise ValueError(f'{name} 引數不夠：{formula}')
+            pos = f'SUMPRODUCT(MATCH(TRUE(),({args[1]})=({args[0]}),0))'
+            if name == 'XMATCH': out.append(pos); continue
+            r = _RANGE.match(args[2].replace(' ', ''))
+            if r and _col(r.group(1)) != _col(r.group(3)) and r.group(2) != r.group(4):
+                raise ValueError(f'XLOOKUP 回傳多欄多列（會溢出成一整列）無法驗證：{formula}')
+            res = f'INDEX({args[2]},{pos})'
+            out.append(f'IFNA({res},{args[3]})' if len(args) > 3 and args[3] != '' else res)
+            continue
+        out.append(ch); i += 1
+    return ''.join(out)
+
 def calc_many(sheets):
     """sheets: [ {儲存格: 值或公式} ]，回傳每張表的 {儲存格: 計算後的值（字串）}"""
     if not shutil.which('soffice'): raise RuntimeError('需要 LibreOffice（soffice）才能計算 Excel 公式')
@@ -80,7 +136,7 @@ def calc_many(sheets):
         wb = Workbook(); wb.remove(wb.active)
         for i, cells in enumerate(sheets):
             ws = wb.create_sheet(f's{i}')
-            for k, v in cells.items(): ws[k] = xlfn(v)
+            for k, v in cells.items(): ws[k] = xlfn(compat(v))
         wb.save(d/'in.xlsx')
         r = subprocess.run(['soffice', '--headless', '--calc', '--convert-to', 'xlsx', '--outdir', str(d/'out'), str(d/'in.xlsx')],
                            capture_output=True, text=True, timeout=120, env={'HOME': str(d), 'PATH': '/usr/bin:/bin'})

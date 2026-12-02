@@ -9,7 +9,7 @@
 用法：python3 tools/check_xl.py [--write]"""
 import json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from xlrun import parse, shift, calc_many
+from xlrun import parse, shift, calc_many, compat
 
 CASES = {
  'D2 輸入 =B2*C2 後往下拉到 D3，D3 裡的公式會是？': [('copy', 'D2', 'D3', 'opt0'), ('copyval', 'D2', 'D3', '150')],
@@ -59,6 +59,32 @@ err, jobs = [], []   # jobs: (說明, cells, 回呼)
 def sheet(grid, formulas):
     c = dict(grid); c.update(formulas); return c
 
+# 0) XLOOKUP／XMATCH 換寫法（xlrun.compat）的自我測試：預期值是 Microsoft 365 Excel 的結果
+#    （完全比對、不分大小寫、* 不是萬用字元、文字 "2" ≠ 數字 2、找不到是 #N/A 或第 4 個引數）
+XT = parse('''  | A    | B   | C  | D  | E
+1 | 紅茶 | 30  | 紅茶 | 綠茶 | 茶*
+2 | 綠茶 | 25  | 30   | 25   | 99
+3 | 茶*  | 99  |      |      |
+4 | 2    | 7   |      |      |
+5 | Amy  |     |      |      |''')[0]
+SELF = [
+ ('=XLOOKUP("綠茶",A1:A5,B1:B5)', '25'), ('=XLOOKUP("綠茶",$A$1:$A$5,$B$1:$B$5)*2', '50'),
+ ('=XLOOKUP("amy",A1:A5,A1:A5)', 'Amy'), ('=XLOOKUP("茶*",A1:A5,B1:B5)', '99'),
+ ('=XLOOKUP("*",A1:A5,B1:B5)', '#N/A'), ('=XLOOKUP("紅*",A1:A5,B1:B5,"找不到")', '找不到'),
+ ('=XLOOKUP("2",A1:A5,B1:B5)', '#N/A'), ('=XLOOKUP(2,A1:A5,B1:B5)', '7'),
+ ('=XLOOKUP("Amy",A1:A5,B1:B5)', '0'), ('=XLOOKUP("奶茶",A1:A5,B1:B5,0)+1', '1'),
+ ('=XLOOKUP("綠茶",C1:E1,C2:E2)', '25'), ('=XLOOKUP(XLOOKUP(99,B1:B5,A1:A5),C1:E1,C2:E2)', '99'),
+ ('=XLOOKUP("紅茶",A1:A5,B1:B5,,0,1)&"元"', '30元'), ('=XMATCH("茶*",A1:A5)', '3'), ('=XMATCH("x",A1:A5)', '#N/A'),
+]
+for f, want in SELF:
+    jobs.append((f'XLOOKUP 自我測試 {f}', sheet(XT, {'G1': f}),
+                 lambda r, f=f, want=want: err.append(f'xlrun.compat：{f} 算出 {r["G1"]}，Excel 應該是 {want}') if r['G1'] != want else print(f'✓ compat {f} → {want}')))
+for bad in ('=XLOOKUP(1,A1:A5,B1:B5,,-1)', '=XLOOKUP(1,A1:A5,B1:B5,,0,-1)', '=XLOOKUP("紅茶",A1:A5,A1:B5)'):
+    try: compat(bad); err.append(f'xlrun.compat 應該拒絕不支援的寫法：{bad}')
+    except ValueError: print(f'✓ compat 拒絕 {bad}')
+if shift('=XLOOKUP(E2,$A$2:$A$5,$B$2:$B$5,"無")', 'F2', 'F3') != '=XLOOKUP(E3,$A$2:$A$5,$B$2:$B$5,"無")':
+    err.append('XLOOKUP 往下拉的參照平移不對')
+
 # 1) 教學範例
 for k, e in g.items():
     d = e.get('demo') or {}
@@ -76,7 +102,7 @@ for k, e in g.items():
 
 # 2) 模板裡寫的「往下拉／往右拉」
 DRAG = re.compile(r'(=\S+)\s+往(下|右)拉\s*→\s*(=\S+)')
-MOVE = re.compile(r'([A-Z]+\d+) 拉到 ([A-Z]+\d+) → (=[^，\s]+)')
+MOVE = re.compile(r'([A-Z]+\d+) 拉到 ([A-Z]+\d+) →\s*(=[^，\s]+)')   # → 後面可以換行（手機上一行放不下）
 for k, e in g.items():
     texts = [e.get('xl'), (e.get('tpl2') or {}).get('xl'), (e.get('demo') or {}).get('xl')]
     for t in filter(None, texts):
@@ -123,7 +149,7 @@ for q in qs:
             def cb(r, tag=tag, cell=cell, want=want, vi=vi, opts=opts, q=q, flags=ok_flags, n=len(CASES[text])):
                 got = r[cell]; flags.append(got == want)
                 if vi == 0:
-                    if got != want: err.append(f'{tag}：{cell} 算出 {got}，預期 {want}')
+                    if got != want: err.append(f'{tag}：{cell} 算出 {got}，預期 {want}' + ('（LibreOffice 不認得公式裡的某個函數；FILTER／SORT／UNIQUE 要 24.8 以上，見 ROADMAP）' if got == '#NAME?' else ''))
                     else: print(f'✓ {tag} {cell} = {got}')
                     if q[1] == 'mc' and want == opts[0] and isnum(want):
                         for o in opts[1:]:

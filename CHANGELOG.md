@@ -1,6 +1,7 @@
 # 更新紀錄
 
 ## 2026-12-02
+- SQL 和 Excel 教學裡的程式碼在手機上不用再左右滑了：長註解、CREATE TABLE、「往下拉 →」後面的公式都改成換行顯示，一眼就能看完
 - SQL 第五關「GROUP BY 與 HAVING」開放了！學會用 GROUP BY 算「每個地區」的業績、HAVING 篩出「至少 5 位學生的課」、找出重複的 email，還有 LeetCode 596 的完整範例和 12 題練習
 - 教學特別提醒：WHERE 在分組前一列一列篩，HAVING 在分組後一組一組篩，所以「COUNT(*) >= 5」這種條件要寫在 HAVING，不能寫在 WHERE
 - Excel 第四關「COUNTIFS 與 SUMIFS」開放了！學會用 COUNTIF 數北區有幾筆、SUMIF 算各地區業績、COUNTIFS 一次套兩個條件，還有用 * 找「名字裡有茶」的品項，和 12 題練習

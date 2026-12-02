@@ -1225,11 +1225,11 @@
     "SELECT name, population, area：只輸出這三欄，結果是 Afghanistan 和 Algeria 兩列"
    ]
   },
-  "sql": "-- 要看哪些欄\nSELECT name, population\n-- 從哪張表\nFROM World\n-- 留下哪些列（字串用單引號，多個條件用 AND / OR 接）\nWHERE continent = 'Africa'\n  AND population >= 25000000;",
+  "sql": "-- 要看哪些欄\nSELECT name, population\n-- 從哪張表\nFROM World\n-- 留下哪些列\n-- 字串用單引號，多個條件用 AND / OR 接\nWHERE continent = 'Africa'\n  AND population >= 25000000;",
   "tpl2": {
    "t": "常用的條件寫法",
    "note": "WHERE 後面可以把這些條件組合起來。AND 比 OR 先算，兩個混用時一定要加括號。",
-   "sql": "SELECT name FROM World\n-- 在清單裡\nWHERE continent IN ('Asia', 'Europe')\n-- 範圍：含頭也含尾\n  AND population BETWEEN 1000000 AND 30000000\n-- A 開頭（'%a%' 是包含 a）\n  AND name LIKE 'A%'\n-- 不等於\n  AND name <> 'Andorra'\n-- AND、OR 混用要加括號\n  AND (area > 500000 OR gdp > 10000000000);"
+   "sql": "SELECT name FROM World\n-- 在清單裡\nWHERE continent IN ('Asia', 'Europe')\n-- 範圍：含頭也含尾\n  AND population\n      BETWEEN 1000000 AND 30000000\n-- A 開頭（'%a%' 是包含 a）\n  AND name LIKE 'A%'\n-- 不等於\n  AND name <> 'Andorra'\n-- AND、OR 混用要加括號\n  AND (area > 500000\n       OR gdp > 10000000000);"
   },
   "pit": [
    "比較用一個等號 =，不是 ==；不等於寫 <>（多數資料庫也接受 !=）",
@@ -1244,7 +1244,7 @@
    "d": "E",
    "inp": "World 表：5 個國家的名稱、洲、面積、人口、GDP",
    "talk": "先把題目的「或」翻成 OR：面積 ≥ 300 萬 OR 人口 ≥ 2500 萬，注意「至少」要用 >=，剛好等於也算。SELECT 只選題目要的三欄，不要用 SELECT *。可以補一句：OR 跨兩個不同欄位時，有些資料庫用不到索引，這時可以改寫成兩個 SELECT 再用 UNION 合併。",
-   "sql": "CREATE TABLE World (name TEXT, continent TEXT, area INT, population INT, gdp INT);\nINSERT INTO World VALUES\n  ('Afghanistan', 'Asia',   652230,  25500100, 20343000000),\n  ('Albania',     'Europe', 28748,   2831741,  12960000000),\n  ('Algeria',     'Africa', 2381741, 37100000, 188681000000),\n  ('Andorra',     'Europe', 468,     78115,    3712000000),\n  ('Angola',      'Africa', 1246700, 20609294, 100990000000);\n\n-- 面積至少 300 萬，或人口至少 2500 萬\nSELECT name, population, area\nFROM World\nWHERE area >= 3000000\n   OR population >= 25000000;",
+   "sql": "CREATE TABLE World (\n  name TEXT,\n  continent TEXT,\n  area INT,\n  population INT,\n  gdp INT\n);\nINSERT INTO World VALUES\n  -- name, continent, area,\n  -- population, gdp\n  ('Afghanistan', 'Asia', 652230,\n   25500100, 20343000000),\n  ('Albania', 'Europe', 28748,\n   2831741, 12960000000),\n  ('Algeria', 'Africa', 2381741,\n   37100000, 188681000000),\n  ('Andorra', 'Europe', 468,\n   78115, 3712000000),\n  ('Angola', 'Africa', 1246700,\n   20609294, 100990000000);\n\n-- 面積至少 300 萬，或人口至少 2500 萬\nSELECT name, population, area\nFROM World\nWHERE area >= 3000000\n   OR population >= 25000000;",
    "out": {
     "sql": "name | population | area\nAfghanistan | 25500100 | 652230\nAlgeria | 37100000 | 2381741"
    }
@@ -1330,7 +1330,7 @@
    "d": "E",
    "inp": "Views 表：7 筆瀏覽紀錄（文章、作者、讀者、日期），其中有一筆重複",
    "talk": "「看過自己文章的作者」翻成條件就是 author_id = viewer_id。同一個作者可能看了自己好幾篇、甚至同一篇看兩次，所以要 DISTINCT 去重複；題目要求依 id 由小到大，所以最後 ORDER BY id。這裡 ORDER BY 能用別名 id，是因為 ORDER BY 在 SELECT 之後執行，和 WHERE 不能用別名剛好相反。",
-   "sql": "CREATE TABLE Views (article_id INT, author_id INT, viewer_id INT, view_date DATE);\nINSERT INTO Views VALUES\n  (1, 3, 5, '2019-08-01'),\n  (1, 3, 6, '2019-08-02'),\n  (2, 7, 7, '2019-08-01'),\n  (2, 7, 6, '2019-08-02'),\n  (4, 7, 1, '2019-07-22'),\n  (3, 4, 4, '2019-07-21'),\n  (3, 4, 4, '2019-07-21');\n\n-- 看自己的文章：作者 = 讀者\n-- DISTINCT 去重複，再由小到大排\nSELECT DISTINCT author_id AS id\nFROM Views\nWHERE author_id = viewer_id\nORDER BY id;",
+   "sql": "CREATE TABLE Views (\n  article_id INT,\n  author_id INT,\n  viewer_id INT,\n  view_date DATE\n);\nINSERT INTO Views VALUES\n  (1, 3, 5, '2019-08-01'),\n  (1, 3, 6, '2019-08-02'),\n  (2, 7, 7, '2019-08-01'),\n  (2, 7, 6, '2019-08-02'),\n  (4, 7, 1, '2019-07-22'),\n  (3, 4, 4, '2019-07-21'),\n  (3, 4, 4, '2019-07-21');\n\n-- 看自己的文章：作者 = 讀者\n-- DISTINCT 去重複，再由小到大排\nSELECT DISTINCT author_id AS id\nFROM Views\nWHERE author_id = viewer_id\nORDER BY id;",
    "out": {
     "sql": "id\n4\n7"
    }
@@ -1397,11 +1397,11 @@
     "最後結果：Will、Jane、Bill、Zack 四位"
    ]
   },
-  "sql": "-- 沒有推薦人的客戶：只能用 IS NULL，不能用 = NULL\nSELECT name FROM Customer\nWHERE referee_id IS NULL;\n\n-- 有推薦人的客戶\nSELECT name FROM Customer\nWHERE referee_id IS NOT NULL;\n\n-- 不是 2 號推薦（沒有推薦人的也算）\nSELECT name FROM Customer\nWHERE referee_id <> 2\n   OR referee_id IS NULL;",
+  "sql": "-- 沒有推薦人的客戶\n-- 只能用 IS NULL，不能用 = NULL\nSELECT name FROM Customer\nWHERE referee_id IS NULL;\n\n-- 有推薦人的客戶\nSELECT name FROM Customer\nWHERE referee_id IS NOT NULL;\n\n-- 不是 2 號推薦（沒有推薦人的也算）\nSELECT name FROM Customer\nWHERE referee_id <> 2\n   OR referee_id IS NULL;",
   "tpl2": {
    "t": "把 NULL 換成預設值、查不到時回傳 NULL",
    "note": "COALESCE 從左到右回傳第一個不是 NULL 的值，常用來把空值當 0 算。LeetCode 176 要求「沒有第二高就回傳 NULL」：把查詢包進 SELECT ( … ) 裡，裡面查不到任何列時，外層會得到一列 NULL，而不是什麼都沒有。",
-   "sql": "-- 沒有推薦人就顯示 0\nSELECT name,\n  COALESCE(referee_id, 0) AS ref\nFROM Customer;\n\n-- 第二高的值；沒有第二高時回傳 NULL\nSELECT (\n  SELECT DISTINCT referee_id FROM Customer\n  ORDER BY referee_id DESC\n  LIMIT 1 OFFSET 1\n) AS second_ref;"
+   "sql": "-- 沒有推薦人就顯示 0\nSELECT name,\n  COALESCE(referee_id, 0) AS ref\nFROM Customer;\n\n-- 第二高的值；沒有第二高時回傳 NULL\nSELECT (\n  SELECT DISTINCT referee_id\n  FROM Customer\n  ORDER BY referee_id DESC\n  LIMIT 1 OFFSET 1\n) AS second_ref;"
   },
   "pit": [
    "寫 = NULL 或 <> NULL：結果永遠是 UNKNOWN，一列都撈不到，而且不會報錯，很難發現",
@@ -1416,7 +1416,7 @@
    "d": "E",
    "inp": "Customer 表：6 位客戶，其中 3 位沒有推薦人（referee_id 是 NULL）",
    "talk": "題目要的是「推薦人不是 2 號」，直覺會寫 referee_id <> 2，但沒有推薦人的列是 NULL，NULL 和任何值比較都是 UNKNOWN，WHERE 會把它們丟掉。可是沒有推薦人當然也不是被 2 號推薦，所以要再用 OR referee_id IS NULL 把它們撈回來。判斷空值一定要用 IS NULL，不能用 = NULL。",
-   "sql": "CREATE TABLE Customer (id INT, name VARCHAR(25), referee_id INT);\nINSERT INTO Customer VALUES\n  (1, 'Will', NULL),\n  (2, 'Jane', NULL),\n  (3, 'Alex', 2),\n  (4, 'Bill', NULL),\n  (5, 'Zack', 1),\n  (6, 'Mark', 2);\n\n-- 「不是 2 號推薦」要包含「沒有推薦人」\n-- NULL <> 2 不是 TRUE，所以要另外用 IS NULL 撈回來\nSELECT name\nFROM Customer\nWHERE referee_id <> 2\n   OR referee_id IS NULL;",
+   "sql": "CREATE TABLE Customer (\n  id INT,\n  name VARCHAR(25),\n  referee_id INT\n);\nINSERT INTO Customer VALUES\n  (1, 'Will', NULL),\n  (2, 'Jane', NULL),\n  (3, 'Alex', 2),\n  (4, 'Bill', NULL),\n  (5, 'Zack', 1),\n  (6, 'Mark', 2);\n\n-- 「不是 2 號推薦」要包含「沒有推薦人」\n-- NULL <> 2 不是 TRUE\n-- 所以要另外用 IS NULL 撈回來\nSELECT name\nFROM Customer\nWHERE referee_id <> 2\n   OR referee_id IS NULL;",
    "out": {
     "sql": "name\nWill\nJane\nBill\nZack"
    }
@@ -1478,11 +1478,11 @@
     "如果「沒結帳的也要當 0 算進平均」，就寫 AVG(COALESCE(amount, 0))，結果才是 80"
    ]
   },
-  "sql": "-- 整張表濃縮成一列（沒有 GROUP BY）\n-- 有幾列、幾位不同的客戶、最早、最晚\nSELECT COUNT(*) AS orders,\n       COUNT(DISTINCT customer_id) AS customers,\n       MIN(order_date) AS first_day,\n       MAX(order_date) AS last_day\nFROM Delivery;\n\n-- 先 WHERE 篩選，再聚合\n-- 8 月 10 日以後的訂單數\nSELECT COUNT(*) AS late_orders\nFROM Delivery\nWHERE order_date >= '2019-08-10';\n\n-- SUM(條件)：符合條件的列數\n-- AVG(條件)：符合條件的比例\nSELECT SUM(order_date = customer_pref_delivery_date) AS immediate,\n       AVG(order_date = customer_pref_delivery_date) AS ratio\nFROM Delivery;",
+  "sql": "-- 整張表濃縮成一列（沒有 GROUP BY）\n-- 有幾列、幾位不同的客戶、最早、最晚\nSELECT\n  COUNT(*) AS orders,\n  COUNT(DISTINCT customer_id)\n    AS customers,\n  MIN(order_date) AS first_day,\n  MAX(order_date) AS last_day\nFROM Delivery;\n\n-- 先 WHERE 篩選，再聚合\n-- 8 月 10 日以後的訂單數\nSELECT COUNT(*) AS late_orders\nFROM Delivery\nWHERE order_date >= '2019-08-10';\n\n-- SUM(條件)：符合條件的列數\n-- AVG(條件)：符合條件的比例\nSELECT\n  SUM(order_date\n      = customer_pref_delivery_date)\n    AS immediate,\n  AVG(order_date\n      = customer_pref_delivery_date)\n    AS ratio\nFROM Delivery;",
   "tpl2": {
    "t": "找出「最大值是哪一列」",
    "note": "MAX 只告訴你最大的值是多少，不會告訴你是哪一列。要拿到那一列的其他欄位，把 MAX 放進子查詢，再用 WHERE 比對；並列時會全部列出來。ORDER BY … LIMIT 1 也可以，但並列時只會留一列。",
-   "sql": "-- 最晚下單的是哪幾筆（並列全部列出）\nSELECT delivery_id, order_date\nFROM Delivery\nWHERE order_date = (SELECT MAX(order_date) FROM Delivery);\n\n-- 第二晚的下單日：\n-- 比最大值小的裡面，再取最大\nSELECT MAX(order_date) AS second_day\nFROM Delivery\nWHERE order_date < (SELECT MAX(order_date) FROM Delivery);"
+   "sql": "-- 最晚下單的是哪幾筆（並列全部列出）\nSELECT delivery_id, order_date\nFROM Delivery\nWHERE order_date = (\n  SELECT MAX(order_date) FROM Delivery\n);\n\n-- 第二晚的下單日：\n-- 比最大值小的裡面，再取最大\nSELECT MAX(order_date) AS second_day\nFROM Delivery\nWHERE order_date < (\n  SELECT MAX(order_date) FROM Delivery\n);"
   },
   "pit": [
    "以為 AVG 會把 NULL 當 0：AVG 直接跳過 NULL，分母變小；要當 0 算就寫 AVG(COALESCE(欄, 0))",
@@ -1498,7 +1498,7 @@
    "d": "E",
    "inp": "Delivery 表：6 筆訂單，其中 2 筆的下單日等於客戶希望的送達日（當天送達）",
    "talk": "題目要的是整張表的一個百分比，所以不用 GROUP BY，直接用聚合函數。分子是「當天送達」的訂單數：在 MySQL 裡比較式成立是 1、不成立是 0，所以 SUM(order_date = customer_pref_delivery_date) 就是符合的筆數；分母是 COUNT(*) 全部訂單數。乘上 100.0 再用 ROUND 取到小數第 2 位，6 筆裡 2 筆是 33.33。寫 100.0 而不是 100，是為了避免有些資料庫做整數除法。",
-   "sql": "CREATE TABLE Delivery (\n  delivery_id INT,\n  customer_id INT,\n  order_date DATE,\n  customer_pref_delivery_date DATE\n);\nINSERT INTO Delivery VALUES\n  (1, 1, '2019-08-01', '2019-08-02'),\n  (2, 5, '2019-08-02', '2019-08-02'),\n  (3, 1, '2019-08-11', '2019-08-11'),\n  (4, 3, '2019-08-24', '2019-08-26'),\n  (5, 4, '2019-08-21', '2019-08-22'),\n  (6, 2, '2019-08-11', '2019-08-13');\n\n-- 當天送達：下單日 = 希望送達日\n-- 成立算 1、不成立算 0\n-- SUM 起來就是即時訂單數\n-- 寫 100.0 避免整數除法\nSELECT ROUND(\n  100.0 * SUM(order_date = customer_pref_delivery_date)\n        / COUNT(*), 2) AS immediate_percentage\nFROM Delivery;",
+   "sql": "CREATE TABLE Delivery (\n  delivery_id INT,\n  customer_id INT,\n  order_date DATE,\n  customer_pref_delivery_date DATE\n);\nINSERT INTO Delivery VALUES\n  (1, 1, '2019-08-01', '2019-08-02'),\n  (2, 5, '2019-08-02', '2019-08-02'),\n  (3, 1, '2019-08-11', '2019-08-11'),\n  (4, 3, '2019-08-24', '2019-08-26'),\n  (5, 4, '2019-08-21', '2019-08-22'),\n  (6, 2, '2019-08-11', '2019-08-13');\n\n-- 當天送達：下單日 = 希望送達日\n-- 成立算 1、不成立算 0\n-- SUM 起來就是即時訂單數\n-- 寫 100.0 避免整數除法\nSELECT ROUND(100.0\n  * SUM(order_date\n        = customer_pref_delivery_date)\n  / COUNT(*), 2)\n  AS immediate_percentage\nFROM Delivery;",
    "out": {
     "sql": "immediate_percentage\n33.33"
    }
@@ -1733,11 +1733,11 @@
     "如果規定改成「業績 100 萬以上，或者全勤」其中一個就發，把 AND 換成 OR 就好"
    ]
   },
-  "xl": "IF：=IF(條件, 成立時, 不成立時)\n=IF(B2>=60,\"及格\",\"不及格\")\n=IF(B2>=60,\"及格\",\"不及格\")  往下拉 → =IF(B3>=60,\"及格\",\"不及格\")\n比較：=  <>  >  >=  <  <=（不等於是 <>）\n兩個都要成立：AND\n=IF(AND(B2>=60,C2=\"是\"),\"通過\",\"補考\")\n其中一個成立就好：OR\n=IF(OR(B2>=90,C2=\"是\"),\"有獎\",\"沒有\")\n把結果反過來：NOT\n=IF(NOT(C2=\"是\"),\"缺席\",\"出席\")\n出錯時換成別的值：IFERROR\n=IFERROR(B2/C2,0)",
+  "xl": "IF：=IF(條件, 成立時, 不成立時)\n=IF(B2>=60,\"及格\",\"不及格\")\n=IF(B2>=60,\"及格\",\"不及格\")  往下拉 →\n=IF(B3>=60,\"及格\",\"不及格\")\n比較：=  <>  >  >=  <  <=（不等於是 <>）\n兩個都要成立：AND\n=IF(AND(B2>=60,C2=\"是\"),\"通過\",\"補考\")\n其中一個成立就好：OR\n=IF(OR(B2>=90,C2=\"是\"),\"有獎\",\"沒有\")\n把結果反過來：NOT\n=IF(NOT(C2=\"是\"),\"缺席\",\"出席\")\n出錯時換成別的值：IFERROR\n=IFERROR(B2/C2,0)",
   "tpl2": {
    "t": "分三級：巢狀 IF 與 IFS",
    "note": "從最嚴格的條件開始判斷（90 → 80 → 其他）：第一個成立的條件就決定結果，後面的不會再看。IFS 是 Microsoft 365 的寫法，一組一組「條件, 結果」寫下去，最後用 TRUE 當「其他」。",
-   "xl": "  | A    | B\n1 | 姓名 | 分數\n2 | 小明 | 85\nC2 =IF(B2>=90,\"A\",IF(B2>=80,\"B\",\"C\"))\nB2 是 85：不到 90 → 進到第二個 IF，85>=80 → \"B\"\nC2 拉到 C3 → =IF(B3>=90,\"A\",IF(B3>=80,\"B\",\"C\"))\nMicrosoft 365 也可以寫成：\n=IFS(B2>=90,\"A\",B2>=80,\"B\",TRUE,\"C\")"
+   "xl": "  | A    | B\n1 | 姓名 | 分數\n2 | 小明 | 85\nC2 =IF(B2>=90,\"A\",IF(B2>=80,\"B\",\"C\"))\nB2 是 85：不到 90\n→ 進到第二個 IF，85>=80 → \"B\"\nC2 拉到 C3 →\n=IF(B3>=90,\"A\",IF(B3>=80,\"B\",\"C\"))\nMicrosoft 365 也可以寫成：\n=IFS(B2>=90,\"A\",B2>=80,\"B\",TRUE,\"C\")"
   },
   "pit": [
    "文字沒加雙引號：=IF(B2>=60,及格,不及格) 會出現 #NAME?，Excel 以為「及格」是函數或名稱",
@@ -1749,7 +1749,7 @@
   "demo": {
    "zh": "補考名單：分數及格而且有出席才通過",
    "inp": "B1 是及格分數 60，第 3～5 列是每個人的分數與出席，在 D3 寫公式後往下拉到 D5",
-   "xl": "  | A    | B    | C    | D\n1 | 及格 | 60   |      |\n2 | 姓名 | 分數 | 出席 | 結果\n3 | 小明 | 85   | 是   |\n4 | 小華 | 55   | 是   |\n5 | 小美 | 72   | 否   |\nD3 =IF(AND(B3>=$B$1,C3=\"是\"),\"通過\",\"補考\")  往下拉到 D5",
+   "xl": "  | A    | B    | C    | D\n1 | 及格 | 60   |      |\n2 | 姓名 | 分數 | 出席 | 結果\n3 | 小明 | 85   | 是   |\n4 | 小華 | 55   | 是   |\n5 | 小美 | 72   | 否   |\nD3 =IF(AND(B3>=$B$1,C3=\"是\"),\"通過\",\"補考\")\n寫好後往下拉到 D5",
    "chk": [
     [
      "",
