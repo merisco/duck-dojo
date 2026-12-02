@@ -1533,6 +1533,87 @@
    ]
   ]
  },
+ "sqlgrp": {
+  "an": "GROUP BY 像老師把全校考卷「依班級分成幾疊」，再每疊各自結帳（幾張、平均幾分）；HAVING 是分好疊之後，把不合格的那幾疊整疊拿掉。",
+  "idea": [
+   "GROUP BY 欄：把「這欄的值一樣」的列放進同一組，每一組濃縮成結果裡的一列",
+   "上一關的聚合函數（COUNT、SUM、AVG、MAX、MIN）加上 GROUP BY 後，變成「每一組各算一次」",
+   "有 GROUP BY 時，SELECT 只能放「分組的欄位」和「聚合函數」；其他欄位一組裡有好幾個值，不知道要顯示哪一個",
+   "WHERE 在分組「前」一列一列篩；HAVING 在分組「後」一組一組篩，所以 HAVING 可以用 COUNT(*)、SUM(…)",
+   "執行順序：FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY",
+   "GROUP BY a, b：a 和 b 都一樣才算同一組；NULL 會被歸成同一組"
+  ],
+  "when": [
+   "題目出現「每個／各／每位」：每個地區的業績、每位客戶的訂單數",
+   "「超過 N 個的…」「至少出現 2 次」：GROUP BY 再用 HAVING COUNT(*) 篩",
+   "找重複的值：GROUP BY 那一欄，HAVING COUNT(*) > 1",
+   "每一組的最大、最小、最早：GROUP BY 加 MAX／MIN"
+  ],
+  "ex": {
+   "t": "Sales 表有 6 筆業績，地區 region 依序是 north、south、north、east、south、north，金額依序是 100、80、150、60、200、50。找出「業績總和超過 250」的地區",
+   "s": [
+    "GROUP BY region 先分組：north 有 100、150、50，south 有 80、200，east 只有 60",
+    "每組各算一次 SUM(amount)：north 300、south 280、east 60，結果變成 3 列",
+    "HAVING SUM(amount) > 250 把整組拿掉：east 的 60 不夠，被丟掉",
+    "剩下 north、south；加 ORDER BY region 讓順序固定",
+    "如果寫成 WHERE amount > 250，是在分組前一筆一筆比，沒有任何一筆超過 250，結果會是空的"
+   ]
+  },
+  "sql": "-- 每個班有幾位學生（每班一列）\nSELECT class, COUNT(*) AS cnt\nFROM Courses\nGROUP BY class\nORDER BY cnt DESC, class;\n\n-- HAVING 篩「組」：\n-- 只留學生至少 5 位的班\nSELECT class\nFROM Courses\nGROUP BY class\nHAVING COUNT(*) >= 5;\n\n-- WHERE 篩「列」：先拿掉 A，\n-- 再分組計算\nSELECT class, COUNT(*) AS cnt\nFROM Courses\nWHERE student <> 'A'\nGROUP BY class\nORDER BY class;",
+  "tpl2": {
+   "t": "找出重複出現的值",
+   "note": "想知道「哪些值出現 2 次以上」，就依那一欄分組，再用 HAVING COUNT(*) > 1 留下人數超過 1 的組。LeetCode 182 查找重複的電子郵箱就是這個寫法：GROUP BY email HAVING COUNT(*) > 1。",
+   "sql": "-- 哪些學生選了 2 門以上的課\nSELECT student, COUNT(*) AS n\nFROM Courses\nGROUP BY student\nHAVING COUNT(*) > 1;"
+  },
+  "pit": [
+   "把聚合條件寫在 WHERE：WHERE COUNT(*) >= 5 會報錯，因為 WHERE 執行時還沒分組，要改用 HAVING",
+   "SELECT 放了沒分組的欄位：SELECT student, class, COUNT(*) … GROUP BY class 在 MySQL（預設 ONLY_FULL_GROUP_BY）會報錯；SQLite 不報錯，但會隨便挑一個 student，結果不可靠",
+   "以為 GROUP BY 會自動排序：結果的順序沒有保證，要固定順序就加 ORDER BY",
+   "不用聚合的條件放 HAVING：能跑，但應該放 WHERE，先拿掉不要的列再分組，比較快也比較好讀",
+   "HAVING 用 SELECT 的別名：MySQL、SQLite 可以寫 HAVING cnt >= 5，PostgreSQL、SQL Server 不行；最保險就直接寫 HAVING COUNT(*) >= 5",
+   "0 筆的組不會出現：某個班沒有任何人，它不會以 0 出現在結果裡（要等學到 JOIN 才能補上）"
+  ],
+  "demo": {
+   "lc": "classes-more-than-5-students",
+   "zh": "596. 超過 5 名學生的課",
+   "d": "E",
+   "inp": "Courses 表：10 筆選課紀錄（學生、課名），Math 有 6 位學生，其他課都不到 5 位",
+   "talk": "題目要的是「學生至少 5 位的課」，「每一門課」的人數代表要依 class 分組，所以寫 GROUP BY class，每門課濃縮成一列。人數是聚合的結果，要在分組之後才知道，所以條件寫在 HAVING COUNT(*) >= 5，而不是 WHERE。這份資料只有 Math 有 6 位學生，所以輸出 Math。如果同一個學生可能重複選同一門課，就要改成 COUNT(DISTINCT student)。",
+   "sql": "CREATE TABLE Courses (\n  student TEXT,\n  class TEXT\n);\nINSERT INTO Courses VALUES\n  ('A', 'Math'), ('B', 'English'),\n  ('C', 'Math'), ('D', 'Biology'),\n  ('E', 'Math'), ('F', 'Computer'),\n  ('G', 'Math'), ('H', 'Math'),\n  ('I', 'Math'), ('A', 'English');\n\n-- 依 class 分組，每班一列\n-- HAVING 在分組後篩「組」：\n-- 只留學生至少 5 位的班\nSELECT class\nFROM Courses\nGROUP BY class\nHAVING COUNT(*) >= 5;",
+   "out": {
+    "sql": "class\nMath"
+   }
+  },
+  "more": [
+   [
+    "duplicate-emails",
+    "182. 查找重複的電子郵箱",
+    "E"
+   ],
+   [
+    "find-followers-count",
+    "1729. 求關注者的數量",
+    "E"
+   ],
+   [
+    "user-activity-for-the-past-30-days-i",
+    "1141. 查詢近 30 天活躍用戶數",
+    "E"
+   ]
+  ],
+  "read": [
+   [
+    "SQLBolt：Queries with aggregates (Pt. 2)",
+    "https://sqlbolt.com/lesson/select_queries_with_aggregates_pt_2",
+    "英文。互動式教學，網頁上就能練 GROUP BY 和 HAVING"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。面試最常見的 50 題 SQL，596 超過 5 名學生的課在「Sorting and Grouping」"
+   ]
+  ]
+ },
  "xlref": {
   "an": "相對參照像「往左數兩格那個人」：你換位子，指到的人也跟著換。加了 $ 的絕對參照像寫下完整地址「B1 這一格」：搬到哪裡，指的都是同一格。",
   "idea": [

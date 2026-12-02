@@ -18,11 +18,16 @@ CUSTOMER = ("CREATE TABLE Customer (id INT, name TEXT, referee_id INT);\n"
 DELIVERY = ("CREATE TABLE Delivery (delivery_id INT, customer_id INT, order_date DATE, customer_pref_delivery_date DATE);\n"
             "INSERT INTO Delivery VALUES (1, 1, '2019-08-01', '2019-08-02'), (2, 5, '2019-08-02', '2019-08-02'), (3, 1, '2019-08-11', '2019-08-11'),\n"
             "  (4, 3, '2019-08-24', '2019-08-26'), (5, 4, '2019-08-21', '2019-08-22'), (6, 2, '2019-08-11', '2019-08-13');\n")
+# 分組關卡用的範例資料（LeetCode 596. 超過 5 名學生的課的 Courses 表）
+COURSES = ("CREATE TABLE Courses (student TEXT, class TEXT);\n"
+           "INSERT INTO Courses VALUES ('A', 'Math'), ('B', 'English'), ('C', 'Math'), ('D', 'Biology'), ('E', 'Math'),\n"
+           "  ('F', 'Computer'), ('G', 'Math'), ('H', 'Math'), ('I', 'Math'), ('A', 'English');\n")
 HARNESS = {
  ('sqlsel', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria'),
  ('sqlord', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria\nAfghanistan'),
  ('sqlnull', 'sql'): (CUSTOMER + '{code}\n', 'name\nWill\nJane\nBill\nZack'),
  ('sqlagg', 'sql'): (DELIVERY + '{code}\n', 'orders | customers\n5 | 4'),
+ ('sqlgrp', 'sql'): (COURSES + '{code}\n', 'class\nMath'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),
