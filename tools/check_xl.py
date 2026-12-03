@@ -5,7 +5,8 @@
 2) 模板與第二模板裡「=… 往下拉 → =…」「=… 往右拉 → =…」「B2 拉到 D4 → =…」的寫法，用 openpyxl Translator 驗證。
 3) 題目：程式碼欄有小表格的 xl 題，一定要在下面 CASES 寫檢查；opt0 代表「第一個選項（正解）」。
    填空題會把每個選項填進去計算，只有正解能通過；選項是數值的選擇題，錯誤選項不能剛好等於計算結果。
-   ('val', 格子, 預期)、('copy', 來源格, 目的格, 預期公式)、('copyval', 來源格, 目的格, 預期值)
+   ('val', 格子, 預期)、('copy', 來源格, 目的格, 預期公式)、('copyval', 來源格, 目的格, 預期值)、
+   ('eq', 等價公式, 預期)：題目沒有公式（例如樞紐分析表看結果），用等價公式（SUMIFS、COUNTIFS…）在表格上算出預期值
 用法：python3 tools/check_xl.py [--write]"""
 import json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -69,6 +70,13 @@ CASES = {
  'NETWORKDAYS 算工作天：C1 會顯示什麼？（12/7 是星期一）': [('val', 'C1', 'opt0')],
  '日期打成 2026.12.3（文字）：C2 會顯示什麼？': [('val', 'C2', 'opt0')],
  '活動從 B1 到 C1，頭尾兩天都算，共幾天？空格填什麼？': [('val', 'D1', '3')],
+ # 樞紐分析表（題目只有原始資料與欄位設定，用等價的 SUMIFS／COUNTIFS／AVERAGEIFS 算出樞紐表會顯示的數字）
+ '樞紐分析表加總：北區那一列會顯示多少？': [('eq', '=SUMIFS(C2:C5,A2:A5,"北區")', 'opt0')],
+ '同一張表，值改成「計數 - 金額」：北區會顯示多少？': [('eq', '=COUNTIFS(A2:A5,"北區")', 'opt0')],
+ '交叉表：北區和咖啡交叉的那一格會顯示多少？': [('eq', '=SUMIFS(C2:C5,A2:A5,"北區",B2:B5,"咖啡")', 'opt0')],
+ '用公式驗算樞紐分析表「北區」的加總，空格填什麼？': [('val', 'E1', '270')],
+ '值的顯示方式改成「總計百分比」：北區會顯示多少？': [('eq', '=TEXT(SUMIFS(B2:B5,A2:A5,"北區")/SUM(B2:B5),"0.00%")', 'opt0')],
+ '值改成「平均值 - 金額」：北區會顯示多少？': [('eq', '=AVERAGEIFS(C2:C5,A2:A5,"北區")', 'opt0')],
 }
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -165,6 +173,7 @@ for q in qs:
                         if o == got: err.append(f'{tag}：錯誤選項 {o} 其實也對')
                 continue
             if kind == 'val': cells, cell = sheet(grid, fd), chk[1]
+            elif kind == 'eq': cells, cell = sheet(grid, {**fd, 'Z99': chk[1]}), 'Z99'
             else: cells, cell = sheet(grid, {chk[1]: fd[chk[1]], chk[2]: shift(fd[chk[1]], chk[1], chk[2])}), chk[2]
             def cb(r, tag=tag, cell=cell, want=want, vi=vi, opts=opts, q=q, flags=ok_flags, n=len(CASES[text])):
                 got = r[cell]; flags.append(got == want)

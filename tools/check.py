@@ -312,6 +312,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('crowns') or {}).get('xldate') != 1: errs.append('xldate progress not saved')
+        # Excel 第七關「樞紐分析表」：第 3 單元第一關，上完 xldate 後變成目前關卡，第一次點先看教學（SUMIFS 驗算範例的計算結果、公式版交叉表），再上完一堂課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'xlpvt': errs.append('xl current unit should be xlpvt after xldate')
+        await pg.click('[data-u="xlpvt"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="xlpvt"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('xlpvt guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'Excel 模板' not in gt or 'F3 =SUMIFS($C$2:$C$7,$A$2:$A$7,E3) → 150' not in gt or '公式版交叉表' not in gt or '樞紐分析表欄位名稱無效' not in gt: errs.append('xlpvt guide missing template, cross-table section, pitfalls or demo output')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        await lesson('xlpvt', [])
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('xlpvt') != 1: errs.append('xlpvt progress not saved')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         for lang in ('py', 'cpp'):
