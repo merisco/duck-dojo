@@ -288,6 +288,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('crowns') or {}).get('xllk') != 1: errs.append('xllk progress not saved')
+        # Excel 第六關「日期函數」：上完 xllk 後變成目前關卡，第一次點先看教學（會員到期表範例的計算結果、工作天與年資），再上完一堂課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'xldate': errs.append('xl current unit should be xldate after xllk')
+        await pg.click('[data-u="xldate"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="xldate"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('xldate guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'Excel 模板' not in gt or 'D3 =EDATE(B3,C3) → 2027/3/3' not in gt or '工作天與年資' not in gt or 'E4 =DAYS(EDATE(B4,C4),$B$5) → -20' not in gt: errs.append('xldate guide missing template, workday section or demo output')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        await lesson('xldate', [])
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('xldate') != 1: errs.append('xldate progress not saved')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         for lang in ('py', 'cpp'):

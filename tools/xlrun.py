@@ -7,7 +7,7 @@ check_xl.py 使用。
     1 | 匯率 | 30
     2 | 美元 | 台幣
     B3 =A3*$B$1      （公式行：儲存格、空白、= 開頭的公式；後面空兩格以上可以寫說明，引號裡的空白不算）"""
-import re, subprocess, tempfile, pathlib, shutil
+import re, subprocess, tempfile, pathlib, shutil, datetime
 from openpyxl import Workbook, load_workbook
 from openpyxl.formula.translate import Translator
 
@@ -23,9 +23,13 @@ def _cut(f):
         elif not q and f.startswith('  ', i): return f[:i]
     return f.rstrip()
 
+DATE = re.compile(r'^(\d{4})/(\d{1,2})/(\d{1,2})$')   # 表格裡的 2026/12/3 是日期（Excel 輸入後也會變成日期）
+
 def _val(s):
     s = s.strip()
     if s == '': return None
+    m = DATE.match(s)
+    if m: return datetime.datetime(*map(int, m.groups()))
     try: return int(s)
     except ValueError: pass
     try: return float(s)
@@ -51,6 +55,9 @@ def shift(formula, src, dst):
 
 def fmt(v):
     if isinstance(v, bool): return 'TRUE' if v else 'FALSE'   # 和 Excel 顯示一樣
+    # 日期顯示成台灣 Excel 預設的 2026/12/3；兩個日期相減 LibreOffice 會給「期間」格式，Excel 顯示的是天數
+    if isinstance(v, datetime.datetime) and v.time() == datetime.time(): return f'{v.year}/{v.month}/{v.day}'
+    if isinstance(v, datetime.timedelta) and v.seconds == 0: return str(v.days)
     if isinstance(v, float):
         v = round(v, 9)
         if v == int(v): v = int(v)
@@ -128,6 +135,19 @@ def compat(formula):
         out.append(ch); i += 1
     return ''.join(out)
 
+# EDATE、EOMONTH、WORKDAY 在 Excel 回傳的是日期序號（例如 46387），要自己把格子設成日期格式才會顯示 2026/12/31。
+# 教學與題目都假設已經設好日期格式（教學的常見錯誤有寫），所以「整個公式就是這幾個函數（後面最多 +/- 天數）」的格子
+# 先設成日期格式再計算；=EDATE(…)-B5 這種日期相減是天數，不設格式。
+DATEFN = re.compile(r'^=(EDATE|EOMONTH|WORKDAY)\(')
+
+def is_datefn(v):
+    if not isinstance(v, str): return False
+    m = DATEFN.match(v)
+    if not m: return False
+    try: _, end = _args(v, m.end() - 1)
+    except ValueError: return False
+    return re.fullmatch(r'([+-]\d+)?', v[end:].replace(' ', '')) is not None
+
 def calc_many(sheets):
     """sheets: [ {儲存格: 值或公式} ]，回傳每張表的 {儲存格: 計算後的值（字串）}"""
     if not shutil.which('soffice'): raise RuntimeError('需要 LibreOffice（soffice）才能計算 Excel 公式')
@@ -136,7 +156,9 @@ def calc_many(sheets):
         wb = Workbook(); wb.remove(wb.active)
         for i, cells in enumerate(sheets):
             ws = wb.create_sheet(f's{i}')
-            for k, v in cells.items(): ws[k] = xlfn(compat(v))
+            for k, v in cells.items():
+                ws[k] = xlfn(compat(v))
+                if is_datefn(v): ws[k].number_format = 'yyyy/m/d'
         wb.save(d/'in.xlsx')
         r = subprocess.run(['soffice', '--headless', '--calc', '--convert-to', 'xlsx', '--outdir', str(d/'out'), str(d/'in.xlsx')],
                            capture_output=True, text=True, timeout=120, env={'HOME': str(d), 'PATH': '/usr/bin:/bin'})
