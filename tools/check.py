@@ -34,7 +34,7 @@ async def main():
             for k in range(150):
                 if await pg.evaluate("document.querySelector('#check').textContent") == '完成': return seen_ord
                 q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
-                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍', '第二高的薪水', '超過 5 名學生的課', '查找重複的電子郵箱', '計算特殊獎金', '組合兩個表', '超過經理收入的員工')) and not await pg.query_selector('#lbody .recd'):
+                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍', '第二高的薪水', '超過 5 名學生的課', '查找重複的電子郵箱', '計算特殊獎金', '組合兩個表', '超過經理收入的員工', '從不訂購的客戶')) and not await pg.query_selector('#lbody .recd'):
                     errs.append('提到 LeetCode 題名的題目沒有題目背景: ' + q); return seen_ord
                 if await pg.evaluate("document.querySelector('#lbody .kind').textContent") == '辨識模式' and not await pg.query_selector('#lbody .recd'):
                     errs.append('辨識模式題沒有題目說明: ' + q); return seen_ord
@@ -234,6 +234,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('crowns') or {}).get('sqljoin') != 1: errs.append('sqljoin progress not saved')
+        # SQL 第八關「子查詢與 CTE」：上完 sqljoin 後要變成目前關卡，第一次點先看教學（IN／FROM 子查詢模板、CTE 與 NOT EXISTS 第二模板、183 範例的結果、NOT IN 遇到 NULL 的陷阱），再上完一堂含排程式碼題的課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'sqlsub': errs.append('sql current unit should be sqlsub after sqljoin')
+        await pg.click('[data-u="sqlsub"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="sqlsub"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('sqlsub guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'SQL 模板' not in gt or 'WHERE id IN (' not in gt or ') AS t;' not in gt or 'WITH cnt AS (' not in gt or 'NOT EXISTS' not in gt or '183' not in gt or 'Henry' not in gt or 'id <> NULL' not in gt: errs.append('sqlsub guide missing template, CTE section, NULL pitfall or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        if not await lesson('sqlsub', [1]): errs.append('sqlsub: lesson had no ord question')
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('sqlsub') != 1: errs.append('sqlsub progress not saved')
         # Excel 課程：第一關「儲存格參照與 $」第一次點會先看教學（Excel 模板＋計算結果、沒有 LeetCode 連結），再上完一堂課；路線不能有 LeetCode 那一步
         await pg.click('#langB'); await pg.click('[data-course="xl"]'); await pg.wait_for_timeout(200)
         if (await pg.text_content('#langT')).strip() != 'Excel': errs.append('course label should be Excel')

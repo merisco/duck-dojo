@@ -30,6 +30,11 @@ PERSON = ("CREATE TABLE Person (personId INT, lastName TEXT, firstName TEXT);\n"
           "CREATE TABLE Address (addressId INT, personId INT, city TEXT, state TEXT);\n"
           "INSERT INTO Person VALUES (1, 'Wang', 'Allen'), (2, 'Alice', 'Bob');\n"
           "INSERT INTO Address VALUES (1, 2, 'New York City', 'New York'), (2, 3, 'Leetcode', 'California');\n")
+# 子查詢關卡用的範例資料（LeetCode 183. 從不訂購的客戶的 Customers／Orders 表）
+CUST183 = ("CREATE TABLE Customers (id INT, name TEXT);\n"
+           "CREATE TABLE Orders (id INT, customerId INT);\n"
+           "INSERT INTO Customers VALUES (1, 'Joe'), (2, 'Henry'), (3, 'Sam'), (4, 'Max');\n"
+           "INSERT INTO Orders VALUES (1, 3), (2, 1);\n")
 HARNESS = {
  ('sqlsel', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria'),
  ('sqlord', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria\nAfghanistan'),
@@ -38,6 +43,7 @@ HARNESS = {
  ('sqlgrp', 'sql'): (COURSES + '{code}\n', 'class\nMath'),
  ('sqlcase', 'sql'): (EMPLOYEES + '{code}\n', 'employee_id | bonus\n2 | 0\n3 | 0\n7 | 7400\n8 | 0\n9 | 7700'),
  ('sqljoin', 'sql'): (PERSON + '{code}\n', 'firstName | lastName | city | state\nAllen | Wang | NULL | NULL\nBob | Alice | New York City | New York'),
+ ('sqlsub', 'sql'): (CUST183 + '{code}\n', 'Customers\nHenry\nMax'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),

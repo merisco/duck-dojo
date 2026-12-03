@@ -2545,5 +2545,97 @@
     "新增資料後抓不到時，怎麼變更資料來源範圍"
    ]
   ]
+ },
+ "sqlsub": {
+  "an": "子查詢像「先打電話問櫃台一個答案，再拿答案去做事」：想知道誰的分數高於平均，得先算出平均是多少（問櫃台），再拿這個數字一個一個比。括號裡的 SELECT 會先算好，結果交給外面的查詢用。CTE（WITH）則是把這個小問題先寫在便利貼上、取個名字，後面直接叫名字就好。",
+  "idea": [
+   "子查詢就是寫在括號裡的另一個 SELECT；括號裡的先算好，結果交給外面的查詢用",
+   "回傳「一個值」（一列一欄）：可以直接拿來比較，例如 WHERE score > (SELECT AVG(score) FROM Scores)",
+   "回傳「一欄好幾列」（一份名單）：用 IN／NOT IN，例如 WHERE id IN (SELECT customerId FROM Orders) 是「id 出現在這份名單裡」；名單裡有重複，外層的列也不會變多",
+   "回傳「一張表」：放在 FROM 後面當成暫時的表，MySQL 規定一定要取別名，寫成 ) AS t",
+   "CTE：WITH 名字 AS (子查詢) 先把子查詢取名，緊接著的查詢可以把它當成一張表用；比一層包一層的括號好讀，MySQL 8.0 以上（LeetCode 用的版本）和 SQLite 都支援",
+   "EXISTS (子查詢) 只問「找不找得到至少一列」；NOT EXISTS 常用來找「沒有」的資料，而且不怕 NULL"
+  ],
+  "when": [
+   "和整體的統計值比較：薪水高於平均的員工、最高分的是誰——聚合不能寫在 WHERE，要先用子查詢算出那個數字",
+   "找「有／沒有」出現在另一張表的資料：下過訂單的客戶（IN）、從沒下過訂單的客戶（LeetCode 183，NOT IN 或 NOT EXISTS）",
+   "要分兩步算：先算每個人的訂單數，再從中取最多、或篩出至少 2 筆 → 子查詢放在 FROM，或寫成 CTE",
+   "同一份中間結果要用好幾次、或括號包到兩層以上看不懂 → 改寫成 CTE，一步一步取名字"
+  ],
+  "ex": {
+   "t": "Scores 表有 Amy 90、Ben 60、Cat 75，找出分數高於平均的人",
+   "s": [
+    "直覺寫 WHERE score > AVG(score) 會報錯：WHERE 是一列一列篩，那時候還沒有「平均」可以用（第四關學過聚合不能寫在 WHERE）",
+    "先單獨算平均：SELECT AVG(score) FROM Scores → (90 + 60 + 75) ÷ 3 = 75，回傳一個值",
+    "用括號包起來放進 WHERE：WHERE score > (SELECT AVG(score) FROM Scores)，資料庫會先算出括號裡的 75",
+    "外層等於 WHERE score > 75，一列一列比：Amy 90 留下；Ben 60 不成立；Cat 75 > 75 也不成立 → 結果只有 Amy",
+    "換成一份名單：「有下過訂單的客戶」寫 WHERE id IN (SELECT customerId FROM Orders)，括號裡回傳 id 名單，外層留下 id 在名單裡的人"
+   ]
+  },
+  "sql": "-- 子查詢回傳一份名單：\n-- 有下過訂單的客戶\nSELECT name\nFROM Customers\nWHERE id IN (\n  SELECT customerId\n  FROM Orders\n);\n\n-- 子查詢回傳一個值：\n-- 最後一筆訂單是誰下的\nSELECT name\nFROM Customers\nWHERE id = (\n  SELECT customerId\n  FROM Orders\n  ORDER BY id DESC\n  LIMIT 1\n);\n\n-- 子查詢放在 FROM 當一張表：\n-- 先算每人訂單數，再取最多\n-- （MySQL 一定要寫 AS t）\nSELECT MAX(n) AS most\nFROM (\n  SELECT customerId,\n    COUNT(*) AS n\n  FROM Orders\n  GROUP BY customerId\n) AS t;",
+  "tpl2": {
+   "t": "CTE（WITH）與 NOT EXISTS",
+   "note": "WITH 名字 AS (子查詢) 把中間結果先取名，緊接著的那一個查詢就能把它當一張表來 JOIN 或篩選；要好幾個就用逗號接：WITH a AS (…), b AS (…)。NOT EXISTS 是對外層每一列問「子查詢找得到至少一列嗎？」，找不到才留下；子查詢裡用到外層的 c.id，所以叫「相關子查詢」。它和上一關的 LEFT JOIN … IS NULL 一樣不怕 NULL，找「沒有」的資料時比 NOT IN 安全。",
+   "sql": "-- WITH 先把「每人訂單數」取名 cnt，\n-- 後面當成一張表 JOIN\nWITH cnt AS (\n  SELECT customerId,\n    COUNT(*) AS n\n  FROM Orders\n  GROUP BY customerId\n)\nSELECT c.name, cnt.n\nFROM Customers c\nJOIN cnt\n  ON c.id = cnt.customerId;\n\n-- NOT EXISTS：對每位客戶問\n-- 「Orders 有沒有他的訂單？」\nSELECT c.name\nFROM Customers c\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM Orders o\n  WHERE o.customerId = c.id\n);"
+  },
+  "pit": [
+   "NOT IN 遇到 NULL：子查詢的名單裡只要有一個 NULL，id NOT IN (3, 1, NULL) 等於 id <> 3 AND id <> 1 AND id <> NULL，最後一項永遠是 UNKNOWN，整個查詢一個結果都沒有、也不會報錯；子查詢加 WHERE 欄 IS NOT NULL，或改用 NOT EXISTS／LEFT JOIN … IS NULL",
+   "用 = 或 <> 接回傳好幾列的子查詢：MySQL 會報 Subquery returns more than 1 row；SQLite 不報錯、悄悄只拿第一列來比，更難發現。名單可能有好幾個值就用 IN／NOT IN",
+   "FROM 裡的子查詢沒取別名：MySQL 會報 Every derived table must have its own alias（SQLite 不會報，所以在別的地方測過也可能在 LeetCode 錯）；括號後面一律加 AS t",
+   "IN 的子查詢回傳兩欄：WHERE id IN (SELECT customerId, id FROM Orders) 會報錯，名單只能有一欄",
+   "想寫「高於平均」卻寫成 WHERE score > AVG(score)：聚合不能寫在 WHERE，要寫成 WHERE score > (SELECT AVG(score) FROM Scores)",
+   "WITH 只對緊接著的那一個查詢有效：分號後面就不見了；好幾個 CTE 用逗號接（WITH a AS (…), b AS (…)），不是寫兩次 WITH",
+   "相關子查詢（裡面用到外層欄位，例如 NOT EXISTS 裡的 c.id）對外層每一列都要再查一次，資料很大時可能變慢；通常可以改成 JOIN，或先用 CTE 算好再 JOIN"
+  ],
+  "demo": {
+   "lc": "customers-who-never-order",
+   "zh": "183. 從不訂購的客戶",
+   "d": "E",
+   "inp": "Customers 表：4 位客戶（1 Joe、2 Henry、3 Sam、4 Max）；Orders 表：2 筆訂單，customerId 分別是 3 和 1",
+   "talk": "題目要找「從沒下過訂單」的客戶，可以拆成兩步：先從 Orders 查出下過訂單的人的名單（customerId 3 和 1），再從 Customers 留下 id 不在名單裡的人，也就是 NOT IN 子查詢。Joe（1）和 Sam（3）在名單裡被排除，剩下 Henry 和 Max。我在子查詢加了 WHERE customerId IS NOT NULL，因為名單裡只要有一個 NULL，NOT IN 就一個結果都查不到。也可以寫成 NOT EXISTS，或上一關的 LEFT JOIN … IS NULL，這兩種都不怕 NULL。題目要求輸出欄名叫 Customers，所以寫 name AS Customers。",
+   "sql": "CREATE TABLE Customers (\n  id INT,\n  name TEXT\n);\nCREATE TABLE Orders (\n  id INT,\n  customerId INT\n);\nINSERT INTO Customers VALUES\n  (1, 'Joe'), (2, 'Henry'),\n  (3, 'Sam'), (4, 'Max');\nINSERT INTO Orders VALUES\n  (1, 3), (2, 1);\n\n-- 先查「下過訂單的客戶 id」名單，\n-- 再留下 id 不在名單裡的人\nSELECT name AS Customers\nFROM Customers\nWHERE id NOT IN (\n  SELECT customerId\n  FROM Orders\n  WHERE customerId IS NOT NULL\n)\nORDER BY id;",
+   "out": {
+    "sql": "Customers\nHenry\nMax"
+   }
+  },
+  "more": [
+   [
+    "employees-whose-manager-left-the-company",
+    "1978. 上級經理已離職的公司員工",
+    "E"
+   ],
+   [
+    "second-highest-salary",
+    "176. 第二高的薪水",
+    "M"
+   ],
+   [
+    "department-highest-salary",
+    "184. 部門工資最高的員工",
+    "M"
+   ],
+   [
+    "customers-who-bought-all-products",
+    "1045. 買下所有產品的客戶",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "SQLBolt：SQL Topic: Subqueries",
+    "https://www.sqlbolt.com/topic/subqueries",
+    "英文。用例子介紹子查詢放在 WHERE、FROM，以及 IN 與相關子查詢"
+   ],
+   [
+    "MySQL 8.0 手冊：WITH (Common Table Expressions)",
+    "https://dev.mysql.com/doc/refman/8.0/en/with.html",
+    "英文。CTE 的官方說明，想知道 WITH 還能怎麼用（包含遞迴 CTE）時查這裡"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。面試最常見的 50 題 SQL，「Subqueries」那一區正好是這關的練習"
+   ]
+  ]
  }
 }

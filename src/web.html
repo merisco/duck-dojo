@@ -359,7 +359,8 @@ const PB=[
 ['查找重複的電子郵箱','182. 查找重複的電子郵箱','Person 表存每個人的 email，找出出現 2 次以上的 email，每個只輸出一次。'],
 ['計算特殊獎金','1873. 計算特殊獎金','Employees 表存每位員工的編號、名字和薪水；編號是單號而且名字不是 M 開頭的人，獎金等於薪水，其他人獎金是 0，依編號排序輸出。'],
 ['組合兩個表','175. 組合兩個表','Person 表存每個人的姓名（personId、firstName、lastName），Address 表存地址（personId、city、state）；列出每個人的姓名和城市、州，沒有地址的人 city 和 state 要顯示 NULL。'],
-['超過經理收入的員工','181. 超過經理收入的員工','Employee 表存每位員工的 id、名字、薪水和經理的 id（managerId，經理也是這張表裡的員工）；找出薪水比自己經理還高的員工名字。']];
+['超過經理收入的員工','181. 超過經理收入的員工','Employee 表存每位員工的 id、名字、薪水和經理的 id（managerId，經理也是這張表裡的員工）；找出薪水比自己經理還高的員工名字。'],
+['從不訂購的客戶','183. 從不訂購的客戶','Customers 表存每位客戶的 id 和名字，Orders 表存每筆訂單是哪位客戶（customerId）下的；找出一筆訂單都沒下過的客戶名字，輸出欄名叫 Customers。']];
 function pbOf(text){for(const [k,t,d] of PB)if(text.includes(k)){const zh=t.replace(/^\d+\. /,''),r=REC.find(x=>x[0]===zh);return {t:'題目背景：LeetCode '+t,d:d||(r?r[2]:'')}}return null}
 const hid=s=>{let h=5381;for(const c of s)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return 'h'+h.toString(36)};
 Q.forEach(q=>q.id=hid(q[0]+'|'+q[2]+'|'+q[3]+(q[6]?'|'+q[6]:'')));
