@@ -2343,5 +2343,93 @@
     "所有日期函數的清單，查 WORKDAY、WEEKDAY 的其他用法"
    ]
   ]
+ },
+ "sqljoin": {
+  "an": "JOIN 像拿點名單去對成績單：兩張表各記一部分資料，靠共同的「學號」一列一列配對，把配到的資料接成同一列。INNER JOIN 只留兩邊都找得到的人；LEFT JOIN 點名單上每個人都留下，找不到成績的就在成績欄寫 NULL。",
+  "idea": [
+   "資料常常拆在好幾張表：Person 存姓名、Address 存地址，兩張表都有 personId，JOIN 就是用這個共同欄位把它們接起來",
+   "寫法：FROM 左表 別名 JOIN 右表 別名 ON 配對條件；ON 寫「哪兩個欄位要相等」，例如 ON p.personId = a.personId",
+   "JOIN（也就是 INNER JOIN）：兩邊都配得到的列才會出現在結果；任何一邊找不到對象的列直接消失",
+   "LEFT JOIN：左表（寫在 FROM 後面那張）每一列一定留下；右表配不到的，右表的欄位全部是 NULL",
+   "一對多會讓列變多：左表一個人在右表有 3 筆資料，JOIN 後這個人就變成 3 列",
+   "兩張表有同名欄位時要寫「別名.欄位」（p.personId），不然資料庫不知道你要哪一張的；RIGHT JOIN 就是左右對調的 LEFT JOIN，通常改寫成 LEFT JOIN 比較好讀；MySQL 沒有 FULL OUTER JOIN"
+  ],
+  "when": [
+   "需要的欄位分散在兩張表：員工表＋部門表、訂單表＋客戶表（LeetCode 175 組合兩個表）",
+   "左邊的每一筆都要出現，就算右邊沒有資料：「列出每位學生和他的成績，沒考的也要列」→ LEFT JOIN",
+   "找「沒有」的資料：從沒下過訂單的客戶、沒有地址的人 → LEFT JOIN 後留下右表是 NULL 的列",
+   "每個人有幾筆：LEFT JOIN 再 GROUP BY，用 COUNT(右表欄位) 讓沒資料的人算 0",
+   "同一張表裡的列互相比較：員工和他的經理都在 Employee 表 → 自己 JOIN 自己（self join），取兩個不同的別名"
+  ],
+  "ex": {
+   "t": "Students 表有 Amy（id 1）、Ben（id 2）、Cat（id 3）；Scores 表有 3 筆成績：sid 1 考 90、sid 1 考 70、sid 3 考 80。用 sid = id 配對",
+   "s": [
+    "寫成 FROM Students s JOIN Scores c ON s.id = c.sid：s 和 c 是兩張表的別名，ON 說「學生的 id 要等於成績的 sid」",
+    "Amy（id 1）在 Scores 找到 2 筆 → 變成 2 列：Amy 90、Amy 70（一對多，列會變多）",
+    "Ben（id 2）在 Scores 找不到 → INNER JOIN 直接把他拿掉；Cat（id 3）找到 1 筆 → Cat 80。結果共 3 列",
+    "改成 LEFT JOIN：Ben 也要留下，成績欄是 NULL → 結果共 4 列：Amy 90、Amy 70、Ben NULL、Cat 80",
+    "想找「沒考試的人」：LEFT JOIN 後加 WHERE c.sid IS NULL，只剩 Ben"
+   ]
+  },
+  "sql": "-- INNER JOIN：兩邊都配得到才留下\n-- （只有 Bob 有地址）\nSELECT p.firstName, a.city\nFROM Person p\nJOIN Address a\n  ON p.personId = a.personId;\n\n-- LEFT JOIN：左表每一列都留下，\n-- 配不到的右表欄位是 NULL\nSELECT p.firstName, a.city\nFROM Person p\nLEFT JOIN Address a\n  ON p.personId = a.personId;\n\n-- 每個人有幾筆地址：數右表的欄位，\n-- 配不到的人才會是 0\nSELECT p.firstName,\n  COUNT(a.addressId) AS n\nFROM Person p\nLEFT JOIN Address a\n  ON p.personId = a.personId\nGROUP BY p.personId, p.firstName;",
+  "tpl2": {
+   "t": "找「沒有配對」的資料：LEFT JOIN … IS NULL",
+   "note": "「從不訂購的客戶」（LeetCode 183）、「沒有地址的人」這類題目，是要找右表裡「沒有」的資料。做法是先 LEFT JOIN，配不到的列右表欄位都是 NULL，再用 WHERE 右表.欄 IS NULL 只留下它們。IS NULL 要檢查右表裡本來不會是 NULL 的欄位（通常是 ON 用到的欄位或主鍵）。另一種寫法是 NOT IN 子查詢，下一關會學。",
+   "sql": "-- 沒有地址的人：先 LEFT JOIN，\n-- 再留下右表是 NULL 的列\nSELECT p.firstName\nFROM Person p\nLEFT JOIN Address a\n  ON p.personId = a.personId\nWHERE a.personId IS NULL;\n\n-- 對照：條件寫在 ON 裡，\n-- 左表的人還是全部留下\nSELECT p.firstName, a.city\nFROM Person p\nLEFT JOIN Address a\n  ON p.personId = a.personId\n AND a.state = 'Texas';"
+  },
+  "pit": [
+   "忘了寫 ON 或 ON 寫錯欄位：MySQL 和 SQLite 的 JOIN 不寫 ON 不會報錯，而是把兩張表「每一列配每一列」（3 列 × 4 列 = 12 列）；結果列數暴增時先檢查 ON",
+   "LEFT JOIN 後在 WHERE 篩右表的欄位：WHERE c.score >= 80 會把右表是 NULL 的列也篩掉（NULL >= 80 不成立），LEFT JOIN 等於變回 INNER JOIN；想保留左表全部的人，條件要寫在 ON 裡（ON s.id = c.sid AND c.score >= 80）",
+   "同名欄位沒寫別名：兩張表都有 id，SELECT id 會報 ambiguous column（不知道是哪一張的 id）；養成 JOIN 時每個欄位都寫 別名.欄位 的習慣",
+   "一對多 JOIN 後再 SUM：左表的金額會被重複加好幾次（一位客戶有 3 筆訂單，客戶表的額度就被加 3 次）；先在子查詢把右表 GROUP BY 成一列一筆再 JOIN",
+   "LEFT JOIN 後用 COUNT(*) 數筆數：沒配到的人也有 1 列（右表全是 NULL），COUNT(*) 會數成 1；要寫 COUNT(右表.欄) 才會是 0",
+   "以為 NULL 也會配對：ON a.x = b.x 遇到兩邊都是 NULL 是 UNKNOWN，不算配對成功，這些列在 INNER JOIN 會消失",
+   "LEFT JOIN 的左右放反：LEFT JOIN 保留的是寫在 FROM 後面那張表；「每個人都要出現」就要把 Person 放在 FROM、Address 放在 LEFT JOIN 後面"
+  ],
+  "demo": {
+   "lc": "combine-two-tables",
+   "zh": "175. 組合兩個表",
+   "d": "E",
+   "inp": "Person 表：2 個人（personId 1 Allen Wang、2 Bob Alice）；Address 表：2 筆地址，personId 2 住 New York City，personId 3 的地址在 Person 表找不到對應的人",
+   "talk": "題目要「每個人」都出現，就算沒有地址也要列出、地址欄是 NULL，所以用 LEFT JOIN，而且 Person 要放在左邊（FROM 後面）。配對條件是兩張表共同的 personId：ON p.personId = a.personId。Allen 在 Address 找不到 personId 1，所以 city 和 state 是 NULL；Bob 配到 New York City。Address 裡 personId 3 那筆在左表沒有人，LEFT JOIN 不會保留它。如果寫成 INNER JOIN，Allen 會消失，答案就錯了。",
+   "sql": "CREATE TABLE Person (\n  personId INT,\n  lastName TEXT,\n  firstName TEXT\n);\nCREATE TABLE Address (\n  addressId INT,\n  personId INT,\n  city TEXT,\n  state TEXT\n);\nINSERT INTO Person VALUES\n  (1, 'Wang', 'Allen'),\n  (2, 'Alice', 'Bob');\nINSERT INTO Address VALUES\n  (1, 2, 'New York City',\n   'New York'),\n  (2, 3, 'Leetcode',\n   'California');\n\n-- 每個人都要出現：Person 放左邊，\n-- 用 LEFT JOIN 接上 Address\nSELECT p.firstName, p.lastName,\n  a.city, a.state\nFROM Person p\nLEFT JOIN Address a\n  ON p.personId = a.personId\nORDER BY p.personId;",
+   "out": {
+    "sql": "firstName | lastName | city | state\nAllen | Wang | NULL | NULL\nBob | Alice | New York City | New York"
+   }
+  },
+  "more": [
+   [
+    "replace-employee-id-with-the-unique-identifier",
+    "1378. 使用唯一標識碼替換員工ID",
+    "E"
+   ],
+   [
+    "customers-who-never-order",
+    "183. 從不訂購的客戶",
+    "E"
+   ],
+   [
+    "employees-earning-more-than-their-managers",
+    "181. 超過經理收入的員工",
+    "E"
+   ],
+   [
+    "students-and-examinations",
+    "1280. 學生們參加各科測驗的次數",
+    "E"
+   ]
+  ],
+  "read": [
+   [
+    "SQLBolt：Multi-table queries with JOINs",
+    "https://sqlbolt.com/lesson/select_queries_with_joins",
+    "英文。互動式教學，在瀏覽器裡直接寫 INNER JOIN，下一課是 LEFT JOIN（outer joins）"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。面試最常見的 50 題 SQL，「Basic Joins」那一區正好是這關的練習"
+   ]
+  ]
  }
 }
