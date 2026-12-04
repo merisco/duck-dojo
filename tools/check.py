@@ -336,6 +336,18 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('crowns') or {}).get('xlpvt') != 1: errs.append('xlpvt progress not saved')
+        # Excel 第八關「FILTER、SORT、UNIQUE」：第 3 單元第二關（Excel 最後一關），上完 xlpvt 後變成目前關卡，第一次點先看教學（溢出結果、公式版報表 E2#），再上完一堂課
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'xlarr': errs.append('xl current unit should be xlarr after xlpvt')
+        await pg.click('[data-u="xlarr"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="xlarr"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('xlarr guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'Excel 模板' not in gt or 'E2 =SORT(B2:C7,2,-1) → Dan 150、Amy 120' not in gt or 'E2#' not in gt or '#SPILL!' not in gt: errs.append('xlarr guide missing template, spill-reference section, pitfalls or demo output')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        await lesson('xlarr', [])
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        if (st.get('crowns') or {}).get('xlarr') != 1: errs.append('xlarr progress not saved')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         for lang in ('py', 'cpp'):
