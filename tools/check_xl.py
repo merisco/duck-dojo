@@ -10,7 +10,7 @@
 用法：python3 tools/check_xl.py [--write]"""
 import json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from xlrun import parse, shift, calc_many, compat
+from xlrun import parse, shift, calc_many, compat, _plan
 
 CASES = {
  'D2 輸入 =B2*C2 後往下拉到 D3，D3 裡的公式會是？': [('copy', 'D2', 'D3', 'opt0'), ('copyval', 'D2', 'D3', '150')],
@@ -110,6 +110,49 @@ for f, want in SELF:
 for bad in ('=XLOOKUP(1,A1:A5,B1:B5,,-1)', '=XLOOKUP(1,A1:A5,B1:B5,,0,-1)', '=XLOOKUP("紅茶",A1:A5,A1:B5)'):
     try: compat(bad); err.append(f'xlrun.compat 應該拒絕不支援的寫法：{bad}')
     except ValueError: print(f'✓ compat 拒絕 {bad}')
+# 0b) FILTER／SORT／UNIQUE（xlrun._plan：LibreOffice 24.2 不認得，照 Excel 的規則另外算）的自我測試，預期值是 Excel 的結果：
+#     溢出結果用「、」接起來、多欄用空白；FILTER 空白格變 0、找不到是 #CALC!；UNIQUE 不分大小寫；溢出範圍有東西是 #SPILL!
+ST = parse('''  | A      | B    | C
+1 | 品名   | 地區 | 金額
+2 | tea    | 北區 | 30
+3 | Milk   | 南區 | 50
+4 | TEA    | 北區 | 20
+5 | coffee | 北區 | 80
+6 | milk   | 東區 |''')[0]
+SPILL = [
+ ('=FILTER(A2:A6,B2:B6="北區")', 'tea、TEA、coffee'), ('=FILTER(A2:C6,(B2:B6="北區")*(C2:C6>25))', 'tea 北區 30、coffee 北區 80'),
+ ('=FILTER(A2:A6,B2:B6=$B$3)', 'Milk'), ('=FILTER(C2:C6,B2:B6="東區")', '0'),
+ ('=FILTER(A2:A6,B2:B6="西區")', '#CALC!'), ('=FILTER(A2:A6,B2:B6="西區","沒有")', '沒有'),
+ ('=UNIQUE(A2:A6)', 'tea、Milk、coffee'), ('=UNIQUE(A2:A6,,TRUE)', 'coffee'), ('=UNIQUE(B2:B6)', '北區、南區、東區'),
+ ('=SORT(C2:C5)', '20、30、50、80'), ('=SORT(C2:C5,1,-1)', '80、50、30、20'), ('=SORT(A2:C5,3,-1)', 'coffee 北區 80、Milk 南區 50、tea 北區 30、TEA 北區 20'),
+ ('=SORT(UNIQUE(A2:A6))', 'coffee、Milk、tea'), ('=SORT(FILTER(C2:C6,B2:B6<>"南區"),1,-1)', '80、30、20、0'),
+ ('=COUNTA(UNIQUE(B2:B6))', '3'), ('=ROWS(FILTER(A2:A6,C2:C6>=30))', '3'), ('=SUM(FILTER(C2:C6,B2:B6="北區"))', '130'),
+ ('=TEXTJOIN(", ",TRUE,FILTER(A2:A6,B2:B6="北區"))', 'tea, TEA, coffee'), ('=INDEX(SORT(C2:C5,1,-1),2)', '50'),
+]
+for f, want in SPILL:
+    jobs.append((f'溢出自我測試 {f}', sheet(ST, {'G1': f}),
+                 lambda r, f=f, want=want: err.append(f'xlrun 溢出函數：{f} 算出 {r["G1"]}，Excel 應該是 {want}') if r['G1'] != want else print(f'✓ 溢出 {f} → {want}')))
+jobs.append(('溢出自我測試 #SPILL!', sheet(ST, {'G1': '=UNIQUE(B2:B6)', 'G3': '擋路'}),
+             lambda r: err.append(f'xlrun 溢出函數：下面有東西應該是 #SPILL!，算出 {r["G1"]}') if r['G1'] != '#SPILL!' else print('✓ 溢出 #SPILL!')))
+for bad in ('=FILTER(SORT(C2:C5),C2:C5>1)', '=FILTER(A2:A6,C2:C4>1)', '=UNIQUE(A2:C2,TRUE)', '=SORT(A2:A5,1,2)'):
+    try: _plan(sheet(ST, {'G1': bad})); err.append(f'xlrun 應該拒絕不支援的寫法：{bad}')
+    except ValueError as ex: print(f'✓ 溢出拒絕 {bad}（{ex}）')
+# 中文排序、空白格排序要看到值才知道，算一次確認會被拒絕
+for bad in ('=SORT(B2:B5)', '=SORT(C2:C6)'):
+    try: calc_many([sheet(ST, {'G1': bad})]); err.append(f'xlrun 應該拒絕不支援的寫法：{bad}')
+    except ValueError as ex: print(f'✓ 溢出拒絕 {bad}（{ex}）')
+
+# 0c) 日期和 Excel 不同的兩處（xlrun.compat 的 DATEDIF、xlrun.datelit）：預期值是 Excel 的結果
+DT = parse('''  | A         | B
+1 | 2026/12/5 | 2026/12/1''')[0]
+DATES = [
+ ('=DATEDIF(A1,B1,"d")', '#NUM!'), ('=DATEDIF(B1,A1,"d")', '4'), ('=DATEDIF(DATE(2026,1,31),DATE(2026,2,28),"m")', '0'),
+ ('="2026/12/3"+1', '46360'), ('="2026/12/5"-"2026/12/1"', '4'), ('=DAYS("2026/12/25",B1)', '24'), ('=DATEDIF("2026/1/1",B1,"m")', '11'),
+ ('="2026/12/3"&"到期"', '2026/12/3到期'), ('=LEN("2026/12/3")', '9'), ('=IF("2026/12/1"=B1,"同","不同")', '不同'),
+]
+for f, want in DATES:
+    jobs.append((f'日期自我測試 {f}', sheet(DT, {'G1': f}),
+                 lambda r, f=f, want=want: err.append(f'xlrun 日期：{f} 算出 {r["G1"]}，Excel 應該是 {want}') if r['G1'] != want else print(f'✓ 日期 {f} → {want}')))
 if shift('=XLOOKUP(E2,$A$2:$A$5,$B$2:$B$5,"無")', 'F2', 'F3') != '=XLOOKUP(E3,$A$2:$A$5,$B$2:$B$5,"無")':
     err.append('XLOOKUP 往下拉的參照平移不對')
 
@@ -178,7 +221,7 @@ for q in qs:
             def cb(r, tag=tag, cell=cell, want=want, vi=vi, opts=opts, q=q, flags=ok_flags, n=len(CASES[text])):
                 got = r[cell]; flags.append(got == want)
                 if vi == 0:
-                    if got != want: err.append(f'{tag}：{cell} 算出 {got}，預期 {want}' + ('（LibreOffice 不認得公式裡的某個函數；FILTER／SORT／UNIQUE 要 24.8 以上，見 ROADMAP）' if got == '#NAME?' else ''))
+                    if got != want: err.append(f'{tag}：{cell} 算出 {got}，預期 {want}' + ('（LibreOffice 不認得公式裡的某個函數；新函數要加進 xlrun.py 的 NEWFN，或像 XLOOKUP 一樣換成等價寫法）' if got == '#NAME?' else ''))
                     else: print(f'✓ {tag} {cell} = {got}')
                     if q[1] == 'mc' and want == opts[0] and isnum(want):
                         for o in opts[1:]:
