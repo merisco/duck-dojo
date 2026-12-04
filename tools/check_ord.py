@@ -40,6 +40,9 @@ EMP184 = ("CREATE TABLE Employee (id INT, name TEXT, salary INT, departmentId IN
           "CREATE TABLE Department (id INT, name TEXT);\n"
           "INSERT INTO Employee VALUES (1, 'Joe', 70000, 1), (2, 'Jim', 90000, 1), (3, 'Henry', 80000, 2), (4, 'Sam', 60000, 2), (5, 'Max', 90000, 1);\n"
           "INSERT INTO Department VALUES (1, 'IT'), (2, 'Sales');\n")
+# 日期與字串關卡用的範例資料（LeetCode 197. 上升的溫度的 Weather 表；日期用 MySQL 的寫法，DATEDIFF 由 sqlrun.py 照 MySQL 規則計算）
+WEATHER = ("CREATE TABLE Weather (id INT, recordDate DATE, temperature INT);\n"
+           "INSERT INTO Weather VALUES (1, '2015-01-01', 10), (2, '2015-01-02', 25), (3, '2015-01-03', 20), (4, '2015-01-04', 30);\n")
 HARNESS = {
  ('sqlsel', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria'),
  ('sqlord', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria\nAfghanistan'),
@@ -49,7 +52,8 @@ HARNESS = {
  ('sqlcase', 'sql'): (EMPLOYEES + '{code}\n', 'employee_id | bonus\n2 | 0\n3 | 0\n7 | 7400\n8 | 0\n9 | 7700'),
  ('sqljoin', 'sql'): (PERSON + '{code}\n', 'firstName | lastName | city | state\nAllen | Wang | NULL | NULL\nBob | Alice | New York City | New York'),
  ('sqlsub', 'sql'): (CUST183 + '{code}\n', 'Customers\nHenry\nMax'),
- ('sqlwin', 'sql'): (EMP184 + '{code}\n', 'Department | Employee | Salary\nIT | Jim | 90000\nIT | Max | 90000\nSales | Henry | 80000'),
+ ('sqlwin', 'sql'): (EMP184 + '{code}\n', 'Department | Employee | Salary\nIT | Jim | 90000\nIT | Max | 90000\nSales | Henry | 80000', '不比順序'),
+ ('sqldate', 'sql'): (WEATHER + '{code}\n', 'id\n2\n4', '不比順序'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),

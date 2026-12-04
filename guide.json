@@ -2859,5 +2859,102 @@
     "英文。面試最常見的 50 題 SQL，學完這關可以回頭試 176、178、184、185"
    ]
   ]
+ },
+ "sqldate": {
+  "an": "日期就像日曆上的格子：要找「昨天」，你會在日曆上往前數一格，而不是看日記本的頁碼——日記可能漏寫幾天，頁碼連號不代表日子連續。DATEDIFF 是數兩個格子差幾格，DATE_ADD 是往後數幾格，DATE_FORMAT 是只抄下「哪年哪月」。字串函數則像剪刀和膠水：LEFT、SUBSTRING 剪下一段文字，CONCAT 把幾段黏起來。",
+  "idea": [
+   "日期寫成 'YYYY-MM-DD'（加引號、月和日補零），可以直接用 =、>、BETWEEN 比較：越晚的日期越大",
+   "DATEDIFF(晚, 早)：相差幾天，只看日期不看時間；DATEDIFF('2015-01-02', '2015-01-01') 是 1，參數寫反會變 -1",
+   "DATE_ADD／DATE_SUB(日期, INTERVAL n DAY)：往後／往前 n 天；單位也可以是 WEEK、MONTH、YEAR。加月份遇到月底會調成那個月最後一天（1/31 加 1 個月是 2/28）",
+   "DATE_FORMAT(日期, '%Y-%m')：把日期變成想要的文字，最常用來「依月份分組」；%Y 四位數年、%m 兩位數月、%d 日（%i 是分鐘、%M 是英文月份名，別搞混）",
+   "YEAR()、MONTH()、DAY() 取出年、月、日的數字，例如 WHERE YEAR(order_date) = 2019",
+   "字串函數：CONCAT 接起來、LEFT／RIGHT 取左邊／右邊幾個字、SUBSTRING(文字, 從第幾個字, 取幾個字) 從 1 開始數、UPPER／LOWER 轉大小寫、CHAR_LENGTH 算幾個字",
+   "這關都是 MySQL 寫法（LeetCode 預設）；SQLite、PostgreSQL 的日期函數名字不一樣，換資料庫時要查手冊"
+  ],
+  "when": [
+   "跟「前一天、隔天」比：上升的溫度（LeetCode 197）、連續登入 → 表 JOIN 自己，配對條件 DATEDIFF = 1",
+   "一段期間內：近 30 天的活躍用戶（1141）→ BETWEEN DATE_SUB(那天, INTERVAL 29 DAY) AND 那天",
+   "每月／每年的報表：每月交易（1193）→ GROUP BY DATE_FORMAT(日期, '%Y-%m')",
+   "整理文字資料：名字首字大寫（1667）、限制字數（1683）、組出全名或代碼 → CONCAT、LEFT、SUBSTRING、CHAR_LENGTH"
+  ],
+  "ex": {
+   "t": "Weather 表記錄 1/1 10 度、1/2 25 度、1/3 20 度、1/4 30 度，找出比前一天熱的日子",
+   "s": [
+    "日期在 MySQL 是 DATE 型別，寫成 '2015-01-02'；可以直接比大小，越晚越大",
+    "「前一天」不要用 id - 1：id 連號不代表日期連續（可能漏記一天、也可能不是照日期輸入），要用日期本身算",
+    "把 Weather 接上自己：w1 當「今天」、w2 當「前一天」，配對條件 DATEDIFF(w1.recordDate, w2.recordDate) = 1，意思是 w1 剛好比 w2 晚 1 天",
+    "配到的組合是（1/2, 1/1）、（1/3, 1/2）、（1/4, 1/3）；1/1 找不到前一天，INNER JOIN 直接不出現",
+    "比溫度：25 > 10 ✓、20 > 25 ✗、30 > 20 ✓ → 留下 1/2 和 1/4，也就是 id 2、4",
+    "另一種寫法：ON w1.recordDate = DATE_ADD(w2.recordDate, INTERVAL 1 DAY)，意思一樣"
+   ]
+  },
+  "sql": "-- 某一段日期之內（頭尾都算）\nSELECT id, recordDate\nFROM Weather\nWHERE recordDate\n  BETWEEN '2015-01-02'\n  AND '2015-01-03';\n\n-- 前一天、下個月\nSELECT recordDate,\n  DATE_SUB(recordDate,\n    INTERVAL 1 DAY) AS prev_day,\n  DATE_ADD(recordDate,\n    INTERVAL 1 MONTH) AS next_mon\nFROM Weather;\n\n-- 相差幾天、取年月、取年\nSELECT recordDate,\n  DATEDIFF('2015-01-04',\n    recordDate) AS days_ago,\n  DATE_FORMAT(recordDate,\n    '%Y-%m') AS ym,\n  YEAR(recordDate) AS y\nFROM Weather;\n\n-- 依月份分組\nSELECT DATE_FORMAT(recordDate,\n    '%Y-%m') AS month,\n  AVG(temperature) AS avg_t\nFROM Weather\nGROUP BY month;",
+  "tpl2": {
+   "t": "字串函數：整理名字和文字",
+   "note": "LeetCode 1667 修復表中的名字：第一個字大寫、其他小寫。拆成三步：LEFT(name, 1) 取第一個字、SUBSTRING(name, 2) 取第 2 個字到最後，各自 UPPER／LOWER 之後再用 CONCAT 接回去。CONCAT 只要有一個是 NULL，整個結果就是 NULL；算「幾個字」用 CHAR_LENGTH，LENGTH 算的是位元組（中文一個字算 3）。",
+   "sql": "-- 範例資料\nCREATE TABLE Users (\n  user_id INT,\n  name TEXT\n);\nINSERT INTO Users VALUES\n  (1, 'aLice'), (2, 'bOB');\n\n-- 第一個字大寫、其他小寫\n-- （LeetCode 1667）\nSELECT user_id,\n  CONCAT(\n    UPPER(LEFT(name, 1)),\n    LOWER(SUBSTRING(name, 2))\n  ) AS name\nFROM Users\nORDER BY user_id;\n\n-- 名字幾個字、開頭是 a 的人\nSELECT name,\n  CHAR_LENGTH(name) AS len\nFROM Users\nWHERE name LIKE 'a%';"
+  },
+  "pit": [
+   "日期沒加引號：WHERE recordDate = 2019-07-05 會被當成 2019 減 7 減 5 = 2007，一筆都找不到；要寫 '2019-07-05'",
+   "用 id - 1 找前一天：id 連號不代表日期連續，資料漏記一天或不是照日期輸入就會配錯；要用 DATEDIFF = 1 或 DATE_ADD",
+   "日期直接 +1：MySQL 會把日期變成數字，'2015-01-31' 這天 + 1 得到 20150132，根本不是日期；要用 DATE_ADD(日期, INTERVAL 1 DAY)",
+   "DATEDIFF 參數順序寫反：DATEDIFF(早, 晚) 是負的，= 1 就配不到；記法是「晚的減早的」。MySQL 的 DATEDIFF 只有兩個參數，網路上 DATEDIFF(day, a, b) 是 SQL Server 的寫法",
+   "BETWEEN 遇到有時間的欄位：login_time 是 '2019-07-27 10:30:00' 時，BETWEEN '2019-07-01' AND '2019-07-27' 不包含它，因為 '2019-07-27' 等於當天 00:00:00；改寫 login_time < '2019-07-28'，或比 DATE(login_time)",
+   "「近 30 天」差一天：包含當天的 30 天是 DATE_SUB(那天, INTERVAL 29 DAY) 到那天；寫 30 會多算一天",
+   "DATE_FORMAT 大小寫：%m 是月、%i 是分鐘、%M 是英文月份名（December）；%Y 是 2018、%y 是 18",
+   "CONCAT 遇到 NULL：CONCAT('Ben', ' ', NULL) 整個是 NULL；要跳過 NULL 用 CONCAT_WS(' ', …) 或先 COALESCE",
+   "LENGTH 算的是位元組：LENGTH('小鴨') 是 6（中文一個字 3 個位元組），算字數要用 CHAR_LENGTH，結果是 2",
+   "SUBSTRING 從 1 開始數，不是 0：SUBSTRING('aLice', 2) 是 'Lice'"
+  ],
+  "demo": {
+   "lc": "rising-temperature",
+   "zh": "197. 上升的溫度",
+   "d": "E",
+   "inp": "Weather 表：4 天的溫度（2015-01-01 10 度、01-02 25 度、01-03 20 度、01-04 30 度），id 1～4",
+   "talk": "題目要找出溫度比前一天高的日子。我把 Weather 表 JOIN 自己，w1 當今天、w2 當前一天，配對條件是 DATEDIFF(w1.recordDate, w2.recordDate) = 1，也就是 w1 剛好比 w2 晚一天。不能用 id 相減，因為 id 連號不保證日期連續，資料也可能漏記一天，用日期本身算才可靠。配好之後再用 WHERE w1.temperature > w2.temperature 留下比較熱的那天。範例中 1/2 比 1/1 熱、1/4 比 1/3 熱，所以答案是 id 2 和 4。",
+   "sql": "CREATE TABLE Weather (\n  id INT,\n  recordDate DATE,\n  temperature INT\n);\nINSERT INTO Weather VALUES\n  (1, '2015-01-01', 10),\n  (2, '2015-01-02', 25),\n  (3, '2015-01-03', 20),\n  (4, '2015-01-04', 30);\n\n-- 表接上自己：w1 是今天、\n-- w2 是剛好前一天\nSELECT w1.id\nFROM Weather w1\nJOIN Weather w2\n  ON DATEDIFF(w1.recordDate,\n     w2.recordDate) = 1\nWHERE w1.temperature\n  > w2.temperature\nORDER BY w1.id;",
+   "out": {
+    "sql": "id\n2\n4"
+   }
+  },
+  "more": [
+   [
+    "user-activity-for-the-past-30-days-i",
+    "1141. 查詢近 30 天活躍用戶數",
+    "E"
+   ],
+   [
+    "monthly-transactions-i",
+    "1193. 每月交易 I",
+    "M"
+   ],
+   [
+    "fix-names-in-a-table",
+    "1667. 修復表中的名字",
+    "E"
+   ],
+   [
+    "invalid-tweets",
+    "1683. 無效的推文",
+    "E"
+   ]
+  ],
+  "read": [
+   [
+    "MySQL 8.0 手冊：Date and Time Functions",
+    "https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html",
+    "英文。DATEDIFF、DATE_ADD、DATE_FORMAT 的官方說明，DATE_FORMAT 每個 % 代號都有表格"
+   ],
+   [
+    "MySQL 8.0 手冊：String Functions and Operators",
+    "https://dev.mysql.com/doc/refman/8.0/en/string-functions.html",
+    "英文。CONCAT、SUBSTRING、CHAR_LENGTH 等所有字串函數的列表"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。SQL 課程最後一關，學完可以回頭把 197、1141、1193、1667、1683 都試一次"
+   ]
+  ]
  }
 }

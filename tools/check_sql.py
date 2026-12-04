@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """SQL 關卡的教學檢查：guide.json 裡有 demo.sql 的關卡，
 1) 完整範例用 SQLite 實際執行，結果要和 demo.out.sql 一字不差；
-2) 模板（sql）與第二模板（tpl2.sql）接在範例的建表敘述後面，要能執行不出錯。
+2) 模板（sql）與第二模板（tpl2.sql）接在範例的建表敘述後面，要能執行不出錯；
+0) 先跑 sqlrun.py 的自我測試：補上的 MySQL 日期／字串函數（DATEDIFF、DATE_ADD、DATE_FORMAT、CONCAT…）結果要和 MySQL 一樣。
 用法：python3 tools/check_sql.py"""
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from sqlrun import run_sql
+from sqlrun import run_sql, selftest, SELFTEST
 root = pathlib.Path(__file__).resolve().parent.parent
 g = json.loads((root/'guide.json').read_text())
-err, n = [], 0
+err, n = selftest(), 0
+if not err: print(f'✓ MySQL 日期／字串函數自我測試 {len(SELFTEST)} 個和 MySQL 8.0 結果一致')
 for k, e in g.items():
     d = e.get('demo') or {}
     if 'sql' not in d: continue
