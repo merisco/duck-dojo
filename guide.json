@@ -2770,5 +2770,94 @@
     "什麼是溢出、E2# 溢出範圍參照、#SPILL! 的原因"
    ]
   ]
+ },
+ "sqlwin": {
+  "an": "視窗函數像「發成績單」：老師把全班考卷依分數排好，在每張考卷右上角寫上名次，考卷一張都沒少、也沒有合成一張。GROUP BY 是把同一班的考卷疊起來只交一張總表；視窗函數則是每一列都留著，只是旁邊多寫一個數字（名次、班平均……）。PARTITION BY 就像「各班自己排名」：一班排一班的，二班排二班的。",
+  "idea": [
+   "寫法：函數() OVER (PARTITION BY 分組欄 ORDER BY 排序欄)；OVER 括號裡說「在哪一群裡、照什麼順序」算",
+   "ROW_NUMBER()：1、2、3、4 一路往下編號，同分也會被分成不同號（誰先誰後不一定）",
+   "RANK()：同分同名次，下一名跳號，像比賽：兩個第 1 名，下一個是第 3 名（1、1、3）",
+   "DENSE_RANK()：同分同名次，下一名不跳號（1、1、2）；「第二高的薪水」這種「不同的值排第幾」就用它",
+   "PARTITION BY 部門：每個部門各自從 1 開始排；和 GROUP BY 不同，每一列都還在，不會合成一列",
+   "SUM／AVG／COUNT 也能加 OVER：AVG(salary) OVER (PARTITION BY 部門) 會在每個人旁邊放他部門的平均",
+   "視窗函數在 WHERE、GROUP BY 都做完之後才算，所以不能寫在 WHERE 裡篩；要先在子查詢或 CTE 算好名次，外層再 WHERE 名次 = 1（上一關學的）"
+  ],
+  "when": [
+   "排名次：分數排名（LeetCode 178）、業績排行榜，同分要同名次 → RANK 或 DENSE_RANK",
+   "每組第一名／前幾名：每個部門薪水最高的人（LeetCode 184）、每個部門前三高（185）→ PARTITION BY ＋ CTE 外層篩名次",
+   "第 N 高的值：第二高的薪水（176）→ DENSE_RANK = 2",
+   "每一列旁邊要放「它那一組的統計值」，又不想把列合起來：每個人的薪水和部門平均放在同一列比較"
+  ],
+  "ex": {
+   "t": "Scores 表有 Amy 90、Ben 85、Cat 90、Dan 70，依分數由高到低排名",
+   "s": [
+    "先把四個人照分數由高到低排好：Amy 90、Cat 90、Ben 85、Dan 70（Amy 和 Cat 同分，誰先不一定）",
+    "ROW_NUMBER() OVER (ORDER BY score DESC)：照順序發號碼 1、2、3、4，就算同分也一定不同號",
+    "RANK() OVER (ORDER BY score DESC)：Amy、Cat 同分都是 1；Ben 前面已經有 2 個人，所以是第 3 名；Dan 第 4 名 → 1、1、3、4",
+    "DENSE_RANK() OVER (ORDER BY score DESC)：Amy、Cat 都是 1；Ben 是「第二種分數」所以是 2；Dan 是 3 → 1、1、2、3",
+    "結果還是 4 列，每列多一欄名次；如果想只留第 1 名，要把這個查詢包進 CTE，外層再寫 WHERE rk = 1"
+   ]
+  },
+  "sql": "-- 全公司薪水排名（高到低），\n-- 三種編號放在一起比較\nSELECT name, salary,\n  ROW_NUMBER() OVER (\n    ORDER BY salary DESC\n  ) AS rn,\n  RANK() OVER (\n    ORDER BY salary DESC\n  ) AS rk,\n  DENSE_RANK() OVER (\n    ORDER BY salary DESC\n  ) AS drk\nFROM Employee;\n\n-- 每個部門各自排名：\n-- 加 PARTITION BY\nSELECT name, departmentId,\n  RANK() OVER (\n    PARTITION BY departmentId\n    ORDER BY salary DESC\n  ) AS rk\nFROM Employee;\n\n-- 每個人旁邊放部門平均\n-- （列不會合起來）\nSELECT name, salary,\n  AVG(salary) OVER (\n    PARTITION BY departmentId\n  ) AS dept_avg\nFROM Employee;",
+  "tpl2": {
+   "t": "每組前幾名與第 N 高",
+   "note": "視窗函數不能寫在 WHERE，所以固定兩步：先在 CTE 裡把名次算出來、取個欄名（例如 drk），外層再 WHERE drk <= 3 或 drk = 2。要「同分一起算、名次不跳號」用 DENSE_RANK；要「每組剛好一個人」用 ROW_NUMBER。第二高的薪水外面包 MAX：找得到就是那個值，找不到 MAX 會回傳 NULL，剛好符合 LeetCode 176 的要求。",
+   "sql": "-- 每個部門薪水前三高（LeetCode 185）\nWITH r AS (\n  SELECT name, salary, departmentId,\n    DENSE_RANK() OVER (\n      PARTITION BY departmentId\n      ORDER BY salary DESC\n    ) AS drk\n  FROM Employee\n)\nSELECT name, salary\nFROM r\nWHERE drk <= 3;\n\n-- 第二高的薪水（LeetCode 176）\nWITH r AS (\n  SELECT salary,\n    DENSE_RANK() OVER (\n      ORDER BY salary DESC\n    ) AS drk\n  FROM Employee\n)\nSELECT MAX(salary)\n  AS SecondHighestSalary\nFROM r\nWHERE drk = 2;"
+  },
+  "pit": [
+   "把視窗函數或它的別名寫在 WHERE：WHERE RANK() OVER (…) = 1 或 WHERE rk = 1（rk 是同一層 SELECT 取的名字）都會報錯，因為 WHERE 比視窗函數先執行；先用 CTE 或 FROM 子查詢算好名次，外層再篩",
+   "同分時用錯函數：要找「每個部門薪水最高的人」卻用 ROW_NUMBER，同分的兩個人只會留下一個（而且留哪個不一定）；同分都要留用 RANK／DENSE_RANK",
+   "RANK 和 DENSE_RANK 搞混：薪水 300、300、200，找「第二高的薪水」用 RANK = 2 一列都找不到（200 是第 3 名），要用 DENSE_RANK = 2",
+   "以為 OVER 裡的 ORDER BY 會排好整個結果：它只決定名次怎麼算，輸出的列順序不保證；要排好還是得在最後寫 ORDER BY",
+   "忘了 DESC：ORDER BY salary 是小到大，最低薪的人變第 1 名",
+   "欄名取 rank：RANK 在 MySQL 8.0 是保留字，AS rank 會語法錯誤；LeetCode 178 要求欄名叫 rank 時寫成 AS 'rank'（或用反引號）",
+   "PARTITION BY 寫成 GROUP BY：OVER 括號裡只能寫 PARTITION BY 和 ORDER BY；GROUP BY 會把列合起來，PARTITION BY 不會",
+   "舊版 MySQL 5.7 沒有視窗函數：LeetCode 用 MySQL 8.0 可以用；公司資料庫如果很舊，就只能用上一關的子查詢寫法"
+  ],
+  "demo": {
+   "lc": "department-highest-salary",
+   "zh": "184. 部門工資最高的員工",
+   "d": "M",
+   "inp": "Employee 表：5 位員工（Joe 70000、Jim 90000、Max 90000 在 1 號部門，Henry 80000、Sam 60000 在 2 號部門）；Department 表：1 是 IT、2 是 Sales",
+   "talk": "題目要每個部門薪水最高的人，而且同薪的都要列出來。我先在 CTE 裡用 RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC) 幫每個人算出「在自己部門排第幾」，PARTITION BY 讓每個部門各自從 1 開始排，DESC 讓最高薪是第 1 名。用 RANK 而不是 ROW_NUMBER，是因為 IT 的 Jim 和 Max 都是 90000，RANK 會讓兩個人都是第 1 名。視窗函數不能寫在 WHERE，所以外層再 WHERE rk = 1，最後 JOIN Department 換成部門名稱。結果是 IT 的 Jim、Max 和 Sales 的 Henry。",
+   "sql": "CREATE TABLE Employee (\n  id INT,\n  name TEXT,\n  salary INT,\n  departmentId INT\n);\nCREATE TABLE Department (\n  id INT,\n  name TEXT\n);\nINSERT INTO Employee VALUES\n  (1, 'Joe', 70000, 1),\n  (2, 'Jim', 90000, 1),\n  (3, 'Henry', 80000, 2),\n  (4, 'Sam', 60000, 2),\n  (5, 'Max', 90000, 1);\nINSERT INTO Department VALUES\n  (1, 'IT'), (2, 'Sales');\n\n-- 先在每個部門裡依薪水排名，\n-- 外層再留下第 1 名\nWITH r AS (\n  SELECT departmentId, name, salary,\n    RANK() OVER (\n      PARTITION BY departmentId\n      ORDER BY salary DESC\n    ) AS rk\n  FROM Employee\n)\nSELECT d.name AS Department,\n  r.name AS Employee,\n  r.salary AS Salary\nFROM r\nJOIN Department d\n  ON r.departmentId = d.id\nWHERE r.rk = 1\nORDER BY Department, Employee;",
+   "out": {
+    "sql": "Department | Employee | Salary\nIT | Jim | 90000\nIT | Max | 90000\nSales | Henry | 80000"
+   }
+  },
+  "more": [
+   [
+    "rank-scores",
+    "178. 分數排名",
+    "M"
+   ],
+   [
+    "second-highest-salary",
+    "176. 第二高的薪水",
+    "M"
+   ],
+   [
+    "department-top-three-salaries",
+    "185. 部門工資前三高的所有員工",
+    "H"
+   ]
+  ],
+  "read": [
+   [
+    "MySQL 8.0 手冊：Window Function Concepts and Syntax",
+    "https://dev.mysql.com/doc/refman/8.0/en/window-functions-usage.html",
+    "英文。OVER、PARTITION BY 的官方說明，附「每列旁邊放總和」的例子"
+   ],
+   [
+    "MySQL 8.0 手冊：Window Function Descriptions",
+    "https://dev.mysql.com/doc/refman/8.0/en/window-function-descriptions.html",
+    "英文。ROW_NUMBER、RANK、DENSE_RANK 放在同一張表比較同分時的差別"
+   ],
+   [
+    "LeetCode SQL 50 學習計畫",
+    "https://leetcode.com/studyplan/top-sql-50/",
+    "英文。面試最常見的 50 題 SQL，學完這關可以回頭試 176、178、184、185"
+   ]
+  ]
  }
 }

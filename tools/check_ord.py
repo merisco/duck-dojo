@@ -35,6 +35,11 @@ CUST183 = ("CREATE TABLE Customers (id INT, name TEXT);\n"
            "CREATE TABLE Orders (id INT, customerId INT);\n"
            "INSERT INTO Customers VALUES (1, 'Joe'), (2, 'Henry'), (3, 'Sam'), (4, 'Max');\n"
            "INSERT INTO Orders VALUES (1, 3), (2, 1);\n")
+# 視窗函數關卡用的範例資料（LeetCode 184. 部門工資最高的員工的 Employee／Department 表）
+EMP184 = ("CREATE TABLE Employee (id INT, name TEXT, salary INT, departmentId INT);\n"
+          "CREATE TABLE Department (id INT, name TEXT);\n"
+          "INSERT INTO Employee VALUES (1, 'Joe', 70000, 1), (2, 'Jim', 90000, 1), (3, 'Henry', 80000, 2), (4, 'Sam', 60000, 2), (5, 'Max', 90000, 1);\n"
+          "INSERT INTO Department VALUES (1, 'IT'), (2, 'Sales');\n")
 HARNESS = {
  ('sqlsel', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria'),
  ('sqlord', 'sql'): (WORLD + '{code}\n', 'name\nAlgeria\nAfghanistan'),
@@ -44,6 +49,7 @@ HARNESS = {
  ('sqlcase', 'sql'): (EMPLOYEES + '{code}\n', 'employee_id | bonus\n2 | 0\n3 | 0\n7 | 7400\n8 | 0\n9 | 7700'),
  ('sqljoin', 'sql'): (PERSON + '{code}\n', 'firstName | lastName | city | state\nAllen | Wang | NULL | NULL\nBob | Alice | New York City | New York'),
  ('sqlsub', 'sql'): (CUST183 + '{code}\n', 'Customers\nHenry\nMax'),
+ ('sqlwin', 'sql'): (EMP184 + '{code}\n', 'Department | Employee | Salary\nIT | Jim | 90000\nIT | Max | 90000\nSales | Henry | 80000'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),
@@ -72,13 +78,15 @@ with tempfile.TemporaryDirectory() as d:
     for i, q in enumerate(qs):
         key = (q[0], q[6]); tag = f'{q[0]}/{q[6]} {q[2]}'
         if key not in HARNESS: err.append(f'{tag}: tools/check_ord.py 沒有這個單元＋語言的測試外框'); continue
-        tpl, want = HARNESS[key]
+        tpl, want, *opt = HARNESS[key]
+        # 第三個欄位寫「不比順序」：題目沒有 ORDER BY（LeetCode 也不要求順序），只比欄名和每一列，不比列的先後
+        anyorder = lambda t: t.split('\n')[:1] + sorted(t.split('\n')[1:]) if opt == ['不比順序'] else t
         code = '\n'.join(q[4])
         src = tpl.replace('{code4}', textwrap.indent(code, '    ')).replace('{code}', code)
         if q[6] == 'sql':
             try: got = run_sql(src)
             except Exception as ex: err.append(f'{tag}: SQL 執行失敗 {ex}'); continue
-            if got != want: err.append(f'{tag}: 執行結果 {got!r}，預期 {want!r}')
+            if anyorder(got) != anyorder(want): err.append(f'{tag}: 執行結果 {got!r}，預期 {want!r}')
             else: print(f'✓ {tag} → {got!r}')
             continue
         if q[6] == 'cpp':
