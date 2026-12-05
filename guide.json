@@ -507,7 +507,7 @@
     "depth(1)：1 + max(2, 1) = 3"
    ]
   },
-  "cpp": "int depth(TreeNode* node) {\n    if (!node) return 0;          // 空節點\n    int L = depth(node->left);    // 相信遞迴\n    int R = depth(node->right);\n    return 1 + max(L, R);         // 合併\n}",
+  "cpp": "int depth(TreeNode* node) {\n    // 空節點\n    if (!node) return 0;\n    // 相信遞迴：左右子樹各自算好\n    int L = depth(node->left);\n    int R = depth(node->right);\n    // 合併\n    return 1 + max(L, R);\n}",
   "py": "def depth(node):\n    if not node:\n        return 0              # 空節點\n    L = depth(node.left)      # 相信遞迴\n    R = depth(node.right)\n    return 1 + max(L, R)      # 合併",
   "pit": [
    "忘了寫空節點的終止條件",
@@ -519,8 +519,8 @@
    "d": "E",
    "inp": "[3, 9, 20, null, null, 15, 7]（3 的左子 9、右子 20，20 下面有 15、7）",
    "talk": "用遞迴：一棵樹的深度 = 1 + 左右子樹深度的最大值，空節點是 0。每個節點拜訪一次，O(n) 時間，空間是樹高 O(h)。也可以提 BFS 一層一層數的做法。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct TreeNode {\n    int val; TreeNode *left, *right;\n    TreeNode(int v) : val(v), left(nullptr), right(nullptr) {}\n};\n\nint maxDepth(TreeNode* root) {\n    if (!root) return 0;\n    return 1 + max(maxDepth(root->left), maxDepth(root->right));\n}\n\nint main() {\n    TreeNode* root = new TreeNode(3);\n    root->left = new TreeNode(9);\n    root->right = new TreeNode(20);\n    root->right->left = new TreeNode(15);\n    root->right->right = new TreeNode(7);\n    cout << maxDepth(root) << endl;\n}",
-   "py": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val, self.left, self.right = val, left, right\n\ndef max_depth(root):\n    if not root:\n        return 0\n    return 1 + max(max_depth(root.left), max_depth(root.right))\n\nroot = TreeNode(3, TreeNode(9), TreeNode(20, TreeNode(15), TreeNode(7)))\nprint(max_depth(root))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct TreeNode {\n    int val; TreeNode *left, *right;\n    TreeNode(int v)\n        : val(v), left(nullptr),\n          right(nullptr) {}\n};\n\nint maxDepth(TreeNode* root) {\n    if (!root) return 0;\n    int L = maxDepth(root->left);\n    int R = maxDepth(root->right);\n    return 1 + max(L, R);\n}\n\nint main() {\n    TreeNode* root = new TreeNode(3);\n    root->left = new TreeNode(9);\n    root->right = new TreeNode(20);\n    root->right->left = new TreeNode(15);\n    root->right->right = new TreeNode(7);\n    cout << maxDepth(root) << endl;\n}",
+   "py": "class TreeNode:\n    def __init__(self, val,\n                 left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef max_depth(root):\n    if not root:\n        return 0\n    L = max_depth(root.left)\n    R = max_depth(root.right)\n    return 1 + max(L, R)\n\n# 3 的左子 9、右子 20（20 下面有 15、7）\nsub = TreeNode(20, TreeNode(15),\n               TreeNode(7))\nroot = TreeNode(3, TreeNode(9), sub)\nprint(max_depth(root))",
    "out": {
     "cpp": "3",
     "py": "3"
@@ -588,8 +588,8 @@
    "d": "M",
    "inp": "insert(\"apple\")，再查 search(\"apple\")、search(\"app\")、startsWith(\"app\")",
    "talk": "每個節點存 26 個子節點和一個「單字結尾」標記。insert、search、startsWith 都是沿著字母往下走，時間 O(單字長度)。面試時主動說明 search 和 startsWith 差在有沒有檢查結尾標記。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nclass Trie {\n    struct Node { Node* ch[26] = {}; bool end = false; };\n    Node* root = new Node();\n    Node* walk(const string& w) {\n        Node* p = root;\n        for (char c : w) {\n            if (!p->ch[c - 'a']) return nullptr;\n            p = p->ch[c - 'a'];\n        }\n        return p;\n    }\npublic:\n    void insert(string w) {\n        Node* p = root;\n        for (char c : w) {\n            if (!p->ch[c - 'a']) p->ch[c - 'a'] = new Node();\n            p = p->ch[c - 'a'];\n        }\n        p->end = true;\n    }\n    bool search(string w) { Node* p = walk(w); return p && p->end; }\n    bool startsWith(string w) { return walk(w) != nullptr; }\n};\n\nint main() {\n    Trie t; t.insert(\"apple\");\n    cout << boolalpha << t.search(\"apple\") << \" \"\n         << t.search(\"app\") << \" \" << t.startsWith(\"app\") << endl;\n}",
-   "py": "class Trie:\n    def __init__(self):\n        self.root = {}\n    def insert(self, w):\n        node = self.root\n        for ch in w:\n            node = node.setdefault(ch, {})\n        node['$'] = True\n    def _walk(self, w):\n        node = self.root\n        for ch in w:\n            if ch not in node:\n                return None\n            node = node[ch]\n        return node\n    def search(self, w):\n        node = self._walk(w)\n        return node is not None and '$' in node\n    def starts_with(self, w):\n        return self._walk(w) is not None\n\nt = Trie(); t.insert(\"apple\")\nprint(t.search(\"apple\"), t.search(\"app\"), t.starts_with(\"app\"))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nclass Trie {\n    struct Node {\n        Node* ch[26] = {};\n        bool end = false;\n    };\n    Node* root = new Node();\n    Node* walk(const string& w) {\n        Node* p = root;\n        for (char c : w) {\n            int i = c - 'a';\n            if (!p->ch[i])\n                return nullptr;\n            p = p->ch[i];\n        }\n        return p;\n    }\npublic:\n    void insert(string w) {\n        Node* p = root;\n        for (char c : w) {\n            int i = c - 'a';\n            if (!p->ch[i])\n                p->ch[i] = new Node();\n            p = p->ch[i];\n        }\n        p->end = true;\n    }\n    bool search(string w) {\n        Node* p = walk(w);\n        return p && p->end;\n    }\n    bool startsWith(string w) {\n        return walk(w) != nullptr;\n    }\n};\n\nint main() {\n    Trie t; t.insert(\"apple\");\n    cout << boolalpha;\n    cout << t.search(\"apple\") << \" \";\n    cout << t.search(\"app\") << \" \";\n    cout << t.startsWith(\"app\") << endl;\n}",
+   "py": "class Trie:\n    def __init__(self):\n        self.root = {}\n    def insert(self, w):\n        node = self.root\n        for ch in w:\n            if ch not in node:\n                node[ch] = {}\n            node = node[ch]\n        node['$'] = True\n    def _walk(self, w):\n        node = self.root\n        for ch in w:\n            if ch not in node:\n                return None\n            node = node[ch]\n        return node\n    def search(self, w):\n        node = self._walk(w)\n        if node is None:\n            return False\n        return '$' in node\n    def starts_with(self, w):\n        return self._walk(w) is not None\n\nt = Trie(); t.insert(\"apple\")\nprint(t.search(\"apple\"),\n      t.search(\"app\"),\n      t.starts_with(\"app\"))",
    "out": {
     "cpp": "true false true",
     "py": "True False True"
@@ -648,7 +648,7 @@
     "堆頂 4 就是第 2 大"
    ]
   },
-  "cpp": "priority_queue<int, vector<int>,\n               greater<int>> pq; // 最小堆\nfor (int x : nums) {\n    pq.push(x);\n    if (pq.size() > k) pq.pop(); // 丟最小\n}\nreturn pq.top();                 // 第 k 大",
+  "cpp": "// 最小堆\npriority_queue<int, vector<int>,\n               greater<int>> pq;\nfor (int x : nums) {\n    pq.push(x);\n    // 超過 k 個就丟掉最小的\n    if (pq.size() > k) pq.pop();\n}\n// 留下最大的 k 個，堆頂就是第 k 大\nreturn pq.top();",
   "py": "h = []\nfor x in nums:\n    heapq.heappush(h, x)\n    if len(h) > k:\n        heapq.heappop(h)   # 丟最小\nreturn h[0]                # 第 k 大",
   "pit": [
    "搞混兩種語言的預設（C++ 最大、Python 最小）",
@@ -660,8 +660,8 @@
    "d": "M",
    "inp": "nums = [3, 2, 1, 5, 6, 4], k = 2",
    "talk": "最直接是排序後取第 k 個，O(n log n)。更好的是維護大小為 k 的最小堆，O(n log k)，堆頂就是答案。可以再提 Quickselect 平均 O(n)，但通常寫堆就夠了。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint findKthLargest(vector<int>& nums, int k) {\n    priority_queue<int, vector<int>, greater<int>> pq;  // 最小堆\n    for (int x : nums) {\n        pq.push(x);\n        if (pq.size() > k) pq.pop();\n    }\n    return pq.top();\n}\n\nint main() {\n    vector<int> nums = {3, 2, 1, 5, 6, 4};\n    cout << findKthLargest(nums, 2) << endl;\n}",
-   "py": "import heapq\n\ndef find_kth_largest(nums, k):\n    h = []\n    for x in nums:\n        heapq.heappush(h, x)\n        if len(h) > k:\n            heapq.heappop(h)\n    return h[0]\n\nprint(find_kth_largest([3, 2, 1, 5, 6, 4], 2))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint findKthLargest(vector<int>& nums,\n                   int k) {\n    // 最小堆\n    priority_queue<int, vector<int>,\n                   greater<int>> pq;\n    for (int x : nums) {\n        pq.push(x);\n        if (pq.size() > k) pq.pop();\n    }\n    return pq.top();\n}\n\nint main() {\n    vector<int> nums{3, 2, 1, 5, 6, 4};\n    int ans = findKthLargest(nums, 2);\n    cout << ans << endl;\n}",
+   "py": "import heapq\n\ndef find_kth_largest(nums, k):\n    h = []\n    for x in nums:\n        heapq.heappush(h, x)\n        if len(h) > k:\n            heapq.heappop(h)\n    return h[0]\n\nnums = [3, 2, 1, 5, 6, 4]\nprint(find_kth_largest(nums, 2))",
    "out": {
     "cpp": "5",
     "py": "5"
