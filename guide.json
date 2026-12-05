@@ -275,8 +275,8 @@
     "76 比 71 暖 → 第 3 天等 1 天；也比 75 暖 → 第 2 天等 2 天"
    ]
   },
-  "cpp": "vector<int> ans(n, 0);\nstack<int> st;                 // 存索引\nfor (int i = 0; i < n; i++) {\n    while (!st.empty() && t[st.top()] < t[i]) {\n        int j = st.top(); st.pop();\n        ans[j] = i - j;        // j 等到了\n    }\n    st.push(i);\n}",
-  "py": "ans = [0] * n\nst = []                    # 存索引\nfor i, x in enumerate(t):\n    while st and t[st[-1]] < x:\n        j = st.pop()\n        ans[j] = i - j     # j 等到了\n    st.append(i)",
+  "cpp": "vector<int> ans(n, 0);\n// 存索引\nstack<int> st;\nfor (int i = 0; i < n; i++) {\n    while (!st.empty() &&\n           t[st.top()] < t[i]) {\n        int j = st.top(); st.pop();\n        // j 等到了\n        ans[j] = i - j;\n    }\n    st.push(i);\n}",
+  "py": "ans = [0] * n\nst = []  # 存索引\nfor i, x in enumerate(t):\n    while st and t[st[-1]] < x:\n        j = st.pop()\n        ans[j] = i - j  # j 等到了\n    st.append(i)",
   "pit": [
    "C++ 的 pop() 不會回傳值，要先 top() 再 pop()",
    "拿之前要先檢查堆疊是不是空的"
@@ -287,8 +287,8 @@
    "d": "E",
    "inp": "s = \"({[]})\" 和 s = \"(]\"",
    "talk": "觀察到「最後打開的括號要最先關掉」，就是後進先出，所以用堆疊。左括號放進去，右括號就跟堆頂配對；最後堆疊要是空的。O(n) 時間。邊界：只有右括號 \")\"、只有左括號 \"((\"。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nbool isValid(string s) {\n    unordered_map<char, char> match = {{')', '('}, {']', '['}, {'}', '{'}};\n    stack<char> st;\n    for (char ch : s) {\n        if (!match.count(ch)) st.push(ch);       // 左括號\n        else {\n            if (st.empty() || st.top() != match[ch]) return false;\n            st.pop();\n        }\n    }\n    return st.empty();\n}\n\nint main() {\n    cout << boolalpha << isValid(\"({[]})\") << \" \" << isValid(\"(]\") << endl;\n}",
-   "py": "def is_valid(s):\n    match = {')': '(', ']': '[', '}': '{'}\n    st = []\n    for ch in s:\n        if ch not in match:            # 左括號\n            st.append(ch)\n        elif not st or st.pop() != match[ch]:\n            return False\n    return not st\n\nprint(is_valid(\"({[]})\"), is_valid(\"(]\"))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nbool isValid(string s) {\n    // 右括號 → 對應的左括號\n    unordered_map<char, char> match = {\n        {')', '('}, {']', '['},\n        {'}', '{'}};\n    stack<char> st;\n    for (char ch : s) {\n        // 左括號：先放進堆疊\n        if (!match.count(ch))\n            st.push(ch);\n        else {\n            if (st.empty() ||\n                st.top() != match[ch])\n                return false;\n            st.pop();\n        }\n    }\n    return st.empty();\n}\n\nint main() {\n    cout << boolalpha;\n    cout << isValid(\"({[]})\") << \" \"\n         << isValid(\"(]\") << endl;\n}",
+   "py": "def is_valid(s):\n    # 右括號 -> 對應的左括號\n    match = {')': '(', ']': '[',\n             '}': '{'}\n    st = []\n    for ch in s:\n        # 左括號：先放進堆疊\n        if ch not in match:\n            st.append(ch)\n        elif not st:  # 沒有可配對的\n            return False\n        elif st.pop() != match[ch]:\n            return False\n    return not st\n\nprint(is_valid(\"({[]})\"), is_valid(\"(]\"))",
    "out": {
     "cpp": "true false",
     "py": "True False"
@@ -361,7 +361,7 @@
    "d": "E",
    "inp": "nums = [-1, 0, 3, 5, 9, 12]，找 9 和 2",
    "talk": "陣列已排序，所以每次看中間就能丟掉一半，O(log n)。面試時主動說明迴圈條件用 lo <= hi，以及 mid 寫成 lo + (hi − lo) / 2 避免溢位。邊界：只有一個元素、target 比全部都小或都大。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint search(vector<int>& nums, int target) {\n    int lo = 0, hi = nums.size() - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (nums[mid] == target) return mid;\n        if (nums[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}\n\nint main() {\n    vector<int> nums = {-1, 0, 3, 5, 9, 12};\n    cout << search(nums, 9) << \" \" << search(nums, 2) << endl;\n}",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint search(vector<int>& nums,\n           int target) {\n    int lo = 0, hi = nums.size() - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (nums[mid] == target)\n            return mid;\n        if (nums[mid] < target)\n            lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}\n\nint main() {\n    vector<int> nums =\n        {-1, 0, 3, 5, 9, 12};\n    cout << search(nums, 9) << \" \"\n         << search(nums, 2) << endl;\n}",
    "py": "def search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n\nnums = [-1, 0, 3, 5, 9, 12]\nprint(search(nums, 9), search(nums, 2))",
    "out": {
     "cpp": "4 -1",
@@ -412,8 +412,8 @@
     "lo = 0、hi = 1，mid = 0：1 < 3 → lo = 1",
     "lo == hi == 1，答案是索引 1"
    ],
-   "cpp": "int lo = 0, hi = nums.size();       // [lo, hi)\nwhile (lo < hi) {\n    int mid = lo + (hi - lo) / 2;\n    if (nums[mid] >= target) hi = mid; // mid 可能是答案\n    else lo = mid + 1;\n}\nreturn lo;  // 等同 lower_bound(...) - nums.begin()",
-   "py": "lo, hi = 0, len(nums)          # [lo, hi)\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if nums[mid] >= target:\n        hi = mid               # mid 可能是答案\n    else:\n        lo = mid + 1\nreturn lo     # 等同 bisect.bisect_left(nums, target)"
+   "cpp": "// 搜尋範圍 [lo, hi)\nint lo = 0, hi = nums.size();\nwhile (lo < hi) {\n    int mid = lo + (hi - lo) / 2;\n    // mid 可能是答案，留著\n    if (nums[mid] >= target) hi = mid;\n    else lo = mid + 1;\n}\n// 等同 lower_bound(...) - nums.begin()\nreturn lo;",
+   "py": "lo, hi = 0, len(nums)  # [lo, hi)\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if nums[mid] >= target:\n        # mid 可能是答案，留著\n        hi = mid\n    else:\n        lo = mid + 1\n# 等同 bisect.bisect_left(nums, target)\nreturn lo"
   }
  },
  "ll": {
@@ -437,7 +437,7 @@
     "回傳 prev：3 → 2 → 1"
    ]
   },
-  "cpp": "ListNode* prev = nullptr;\nListNode* cur = head;\nwhile (cur) {\n    ListNode* nxt = cur->next; // 先記住下一個\n    cur->next = prev;          // 改方向\n    prev = cur;                // 一起往前\n    cur = nxt;\n}\nreturn prev;",
+  "cpp": "ListNode* prev = nullptr;\nListNode* cur = head;\nwhile (cur) {\n    // 先記住下一個\n    ListNode* nxt = cur->next;\n    // 改方向\n    cur->next = prev;\n    // 一起往前\n    prev = cur;\n    cur = nxt;\n}\nreturn prev;",
   "py": "prev, cur = None, head\nwhile cur:\n    nxt = cur.next      # 先記住下一個\n    cur.next = prev     # 改方向\n    prev, cur = cur, nxt\nreturn prev",
   "pit": [
    "還沒記住 next 就改指向，後面整串就找不回來了",
@@ -449,8 +449,8 @@
    "d": "E",
    "inp": "1 → 2 → 3 → 4 → 5",
    "talk": "用三個指標 prev、cur、nxt 一路往前，每一步把 cur 的箭頭改指向 prev。O(n) 時間、O(1) 空間。面試官常追問遞迴寫法，以及空串列、只有一個節點的情況。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct ListNode {\n    int val; ListNode* next;\n    ListNode(int v) : val(v), next(nullptr) {}\n};\n\nListNode* reverseList(ListNode* head) {\n    ListNode* prev = nullptr;\n    while (head) {\n        ListNode* nxt = head->next;\n        head->next = prev;\n        prev = head;\n        head = nxt;\n    }\n    return prev;\n}\n\nint main() {\n    ListNode* head = nullptr;\n    for (int v = 5; v >= 1; v--) {         // 建出 1→2→3→4→5\n        ListNode* n = new ListNode(v); n->next = head; head = n;\n    }\n    for (ListNode* p = reverseList(head); p; p = p->next)\n        cout << p->val << (p->next ? \" → \" : \"\\n\");\n}",
-   "py": "class ListNode:\n    def __init__(self, val, next=None):\n        self.val, self.next = val, next\n\ndef reverse_list(head):\n    prev = None\n    while head:\n        head.next, prev, head = prev, head, head.next\n    return prev\n\nhead = None\nfor v in range(5, 0, -1):          # 建出 1→2→3→4→5\n    head = ListNode(v, head)\nout, p = [], reverse_list(head)\nwhile p:\n    out.append(str(p.val)); p = p.next\nprint(\" → \".join(out))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct ListNode {\n    int val; ListNode* next;\n    ListNode(int v)\n        : val(v), next(nullptr) {}\n};\n\nListNode* reverseList(ListNode* head) {\n    ListNode* prev = nullptr;\n    while (head) {\n        ListNode* nxt = head->next;\n        head->next = prev;\n        prev = head;\n        head = nxt;\n    }\n    return prev;\n}\n\nint main() {\n    // 建出 1→2→3→4→5\n    ListNode* head = nullptr;\n    for (int v = 5; v >= 1; v--) {\n        ListNode* n = new ListNode(v);\n        n->next = head;\n        head = n;\n    }\n    ListNode* p = reverseList(head);\n    for (; p; p = p->next)\n        cout << p->val\n             << (p->next ? \" → \" : \"\\n\");\n}",
+   "py": "class ListNode:\n    def __init__(self, val, next=None):\n        self.val, self.next = val, next\n\ndef reverse_list(head):\n    prev = None\n    while head:\n        head.next, prev, head = \\\n            prev, head, head.next\n    return prev\n\n# 建出 1→2→3→4→5\nhead = None\nfor v in range(5, 0, -1):\n    head = ListNode(v, head)\nout, p = [], reverse_list(head)\nwhile p:\n    out.append(str(p.val)); p = p.next\nprint(\" → \".join(out))",
    "out": {
     "cpp": "5 → 4 → 3 → 2 → 1",
     "py": "5 → 4 → 3 → 2 → 1"

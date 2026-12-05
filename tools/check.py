@@ -381,7 +381,7 @@ async def main():
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
         # 其他演算法關卡與題目先只列出數量（逐關整理中，見 ROADMAP）。
-        ALGO_FIT = {'cx', 'hash', 'two', 'win'}
+        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'stack', 'bs', 'll'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())
