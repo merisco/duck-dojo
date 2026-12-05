@@ -379,7 +379,9 @@ async def main():
         if (await pg.text_content('#langT')).strip() != 'C++': errs.append('switch back to algo failed')
         # 375 寬手機上程式碼框要不要左右捲動：逐行量測（等寬字型＋中文字），超出框寬的列出來。
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
-        # 演算法教學與題目先只列出數量（程式碼本身較長，見 ROADMAP）。
+        # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
+        # 其他演算法關卡與題目先只列出數量（逐關整理中，見 ROADMAP）。
+        ALGO_FIT = {'cx', 'hash', 'two', 'win'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())
@@ -408,10 +410,10 @@ async def main():
             units = [u for u in G if (u[:3] == 'sql' if course == 'sql' else u[:2] == 'xl' if course == 'xl' else u[:3] != 'sql' and u[:2] != 'xl')]
             codes = [q[3] for q in QS if q[3] and q[6] == L]
             for u, box, lines in await pg2.evaluate(MEASURE, [units, codes]):
-                (hard if course != 'algo' and u != '題目' else soft).append(f'{L} {u}「{box}」：' + ' ／ '.join(lines[:2]))
+                (hard if u != '題目' and (course != 'algo' or u in ALGO_FIT) else soft).append(f'{L} {u}「{box}」：' + ' ／ '.join(lines[:2]))
         await pg2.close()
-        if hard: errs.append('SQL／Excel 教學的程式碼框在 375 寬要左右捲動（請拆行）:\n  ' + '\n  '.join(hard))
-        else: print(f'375 寬程式碼框：SQL／Excel 教學全部放得下；演算法教學與題目有 {len(soft)} 個框需要左右捲動（只列出不擋）')
+        if hard: errs.append('SQL／Excel 教學與已整理的演算法關卡，程式碼框在 375 寬要左右捲動（請拆行）:\n  ' + '\n  '.join(hard))
+        else: print(f'375 寬程式碼框：SQL／Excel 教學與演算法 {"、".join(sorted(ALGO_FIT))} 全部放得下；其他演算法教學與題目有 {len(soft)} 個框需要左右捲動（只列出不擋）')
         for s in soft[:5]: print('  ·', s)
         await b.close()
         if errs: print('JS errors:', errs); sys.exit(1)

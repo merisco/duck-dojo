@@ -21,8 +21,8 @@
     "所以看到 n ≤ 10⁵，就知道要找 O(n log n) 以內的解法"
    ]
   },
-  "cpp": "int first = nums[0];          // O(1)：跟 n 無關\n\nfor (int x : nums) sum += x;  // O(n)：一層迴圈\n\nfor (int i = 0; i < n; i++)   // O(n²)：兩層巢狀\n    for (int j = i + 1; j < n; j++)\n        check(nums[i], nums[j]);\n\nwhile (n > 1) n /= 2;         // O(log n)：每次砍一半",
-  "py": "first = nums[0]            # O(1)：跟 n 無關\n\nfor x in nums:             # O(n)：一層迴圈\n    total += x\n\nfor i in range(n):         # O(n²)：兩層巢狀\n    for j in range(i + 1, n):\n        check(nums[i], nums[j])\n\nwhile n > 1:               # O(log n)：每次砍一半\n    n //= 2",
+  "cpp": "// O(1)：跟 n 無關\nint first = nums[0];\n\n// O(n)：一層迴圈\nfor (int x : nums) sum += x;\n\n// O(n²)：兩層巢狀\nfor (int i = 0; i < n; i++)\n    for (int j = i + 1; j < n; j++)\n        check(nums[i], nums[j]);\n\n// O(log n)：每次砍一半\nwhile (n > 1) n /= 2;",
+  "py": "# O(1)：跟 n 無關\nfirst = nums[0]\n\n# O(n)：一層迴圈\nfor x in nums:\n    total += x\n\n# O(n²)：兩層巢狀\nfor i in range(n):\n    for j in range(i + 1, n):\n        check(nums[i], nums[j])\n\n# O(log n)：每次砍一半\nwhile n > 1:\n    n //= 2",
   "pit": [
    "兩個「並排」的迴圈是 O(n) + O(n) = O(n)，不是 O(n²)",
    "排序本身就要 O(n log n)，別把整個解法算成 O(n)",
@@ -62,7 +62,7 @@
     "回傳 [0, 1]。只掃了一遍陣列"
    ]
   },
-  "cpp": "unordered_map<int, int> seen; // 值 → 索引\nfor (int i = 0; i < n; i++) {\n    int need = target - nums[i];\n    if (seen.count(need))      // 查表 O(1)\n        return {seen[need], i};\n    seen[nums[i]] = i;         // 登記自己\n}",
+  "cpp": "unordered_map<int, int> seen; // 值 → 索引\nfor (int i = 0; i < n; i++) {\n    int need = target - nums[i];\n    // 查表 O(1)\n    if (seen.count(need))\n        return {seen[need], i};\n    // 登記自己\n    seen[nums[i]] = i;\n}",
   "py": "seen = {}                 # 值 -> 索引\nfor i, x in enumerate(nums):\n    need = target - x\n    if need in seen:      # 查表 O(1)\n        return [seen[need], i]\n    seen[x] = i           # 登記自己",
   "pit": [
    "要先查再登記，不然會跟自己配對",
@@ -74,8 +74,8 @@
    "d": "E",
    "inp": "nums = [2, 7, 11, 15], target = 9",
    "talk": "先講暴力解：兩層迴圈試每一對，O(n²)。再優化：邊走邊把看過的數存進雜湊表，每個數只要查一次「搭檔在不在」，O(n) 時間、O(n) 空間。最後拿 [3, 3]、target 6 測重複值。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& nums, int target) {\n    unordered_map<int, int> seen;  // 值 → 索引\n    for (int i = 0; i < nums.size(); i++) {\n        int need = target - nums[i];\n        if (seen.count(need)) return {seen[need], i};\n        seen[nums[i]] = i;\n    }\n    return {};\n}\n\nint main() {\n    vector<int> nums = {2, 7, 11, 15};\n    auto r = twoSum(nums, 9);\n    cout << \"[\" << r[0] << \", \" << r[1] << \"]\" << endl;\n}",
-   "py": "def two_sum(nums, target):\n    seen = {}                      # 值 -> 索引\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n\nprint(two_sum([2, 7, 11, 15], 9))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& nums,\n                   int target) {\n    // 值 → 索引\n    unordered_map<int, int> seen;\n    int n = nums.size();\n    for (int i = 0; i < n; i++) {\n        int need = target - nums[i];\n        if (seen.count(need))\n            return {seen[need], i};\n        seen[nums[i]] = i;\n    }\n    return {};\n}\n\nint main() {\n    vector<int> nums = {2, 7, 11, 15};\n    auto r = twoSum(nums, 9);\n    cout << \"[\" << r[0] << \", \" << r[1]\n         << \"]\" << endl;\n}",
+   "py": "def two_sum(nums, target):\n    seen = {}  # 值 -> 索引\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n\nprint(two_sum([2, 7, 11, 15], 9))",
    "out": {
     "cpp": "[0, 1]",
     "py": "[0, 1]"
@@ -145,7 +145,7 @@
    "d": "M",
    "inp": "numbers = [2, 7, 11, 15], target = 9（答案用 1 開始的編號）",
    "talk": "先說陣列已排序，所以可以用左右指針：和太小就移左邊、太大就移右邊。每一步都排除一個不可能的數，O(n) 時間、O(1) 空間，比雜湊表省空間。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& a, int target) {\n    int l = 0, r = a.size() - 1;\n    while (l < r) {\n        int s = a[l] + a[r];\n        if (s == target) return {l + 1, r + 1};\n        if (s < target) l++;\n        else r--;\n    }\n    return {};\n}\n\nint main() {\n    vector<int> a = {2, 7, 11, 15};\n    auto r = twoSum(a, 9);\n    cout << \"[\" << r[0] << \", \" << r[1] << \"]\" << endl;\n}",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& a,\n                   int target) {\n    int l = 0, r = a.size() - 1;\n    while (l < r) {\n        int s = a[l] + a[r];\n        if (s == target)\n            return {l + 1, r + 1};\n        if (s < target) l++;\n        else r--;\n    }\n    return {};\n}\n\nint main() {\n    vector<int> a = {2, 7, 11, 15};\n    auto r = twoSum(a, 9);\n    cout << \"[\" << r[0] << \", \" << r[1]\n         << \"]\" << endl;\n}",
    "py": "def two_sum(a, target):\n    l, r = 0, len(a) - 1\n    while l < r:\n        s = a[l] + a[r]\n        if s == target:\n            return [l + 1, r + 1]\n        if s < target:\n            l += 1\n        else:\n            r -= 1\n    return []\n\nprint(two_sum([2, 7, 11, 15], 9))",
    "out": {
     "cpp": "[1, 2]",
@@ -216,8 +216,8 @@
    "d": "M",
    "inp": "s = \"abcabcbb\"",
    "talk": "暴力解是枚舉所有子字串再檢查重複，O(n³)。滑動窗口：右邊一直加字元，出現重複就從左邊縮到不重複為止，每個字元最多進出一次，O(n)。邊界測試：空字串、全部相同 \"bbbb\"。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint lengthOfLongestSubstring(string s) {\n    unordered_map<char, int> cnt;\n    int l = 0, best = 0;\n    for (int r = 0; r < s.size(); r++) {\n        cnt[s[r]]++;\n        while (cnt[s[r]] > 1) { cnt[s[l]]--; l++; }\n        best = max(best, r - l + 1);\n    }\n    return best;\n}\n\nint main() {\n    cout << lengthOfLongestSubstring(\"abcabcbb\") << endl;\n}",
-   "py": "from collections import defaultdict\n\ndef length_of_longest_substring(s):\n    cnt = defaultdict(int)\n    l = best = 0\n    for r, ch in enumerate(s):\n        cnt[ch] += 1\n        while cnt[ch] > 1:\n            cnt[s[l]] -= 1\n            l += 1\n        best = max(best, r - l + 1)\n    return best\n\nprint(length_of_longest_substring(\"abcabcbb\"))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint lengthOfLongestSubstring(string s) {\n    unordered_map<char, int> cnt;\n    int l = 0, best = 0;\n    for (int r = 0; r < s.size(); r++) {\n        cnt[s[r]]++;\n        while (cnt[s[r]] > 1) {\n            cnt[s[l]]--;\n            l++;\n        }\n        best = max(best, r - l + 1);\n    }\n    return best;\n}\n\nint main() {\n    string s = \"abcabcbb\";\n    cout << lengthOfLongestSubstring(s)\n         << endl;\n}",
+   "py": "from collections import defaultdict\n\ndef length_of_longest_substring(s):\n    cnt = defaultdict(int)\n    l = best = 0\n    for r, ch in enumerate(s):\n        cnt[ch] += 1\n        while cnt[ch] > 1:\n            cnt[s[l]] -= 1\n            l += 1\n        best = max(best, r - l + 1)\n    return best\n\ns = \"abcabcbb\"\nprint(length_of_longest_substring(s))",
    "out": {
     "cpp": "3",
     "py": "3"
