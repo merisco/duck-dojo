@@ -1022,8 +1022,8 @@
     "-1、2、1：依序變成 3、5、6 → 最大是 6"
    ]
   },
-  "cpp": "int cur = nums[0], best = nums[0];\nfor (int i = 1; i < nums.size(); i++) {\n    cur = max(nums[i], cur + nums[i]); // 接上或重來\n    best = max(best, cur);\n}",
-  "py": "cur = best = nums[0]\nfor x in nums[1:]:\n    cur = max(x, cur + x)  # 接上或重來\n    best = max(best, cur)",
+  "cpp": "int cur = nums[0], best = nums[0];\nfor (int i = 1; i < nums.size(); i++) {\n    // 接在前面後面，或從自己重來\n    cur = max(nums[i], cur + nums[i]);\n    best = max(best, cur);\n}",
+  "py": "cur = best = nums[0]\nfor x in nums[1:]:\n    # 接在前面後面，或從自己重來\n    cur = max(x, cur + x)\n    best = max(best, cur)",
   "pit": [
    "不是每題都能貪心，例如零錢兌換要用 DP",
    "全部都是負數時，答案是最大的那個負數，不是 0"
@@ -1034,8 +1034,8 @@
    "d": "M",
    "inp": "nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]",
    "talk": "暴力解是枚舉所有子陣列 O(n²)。Kadane：走到每個數時決定「接在前面後面」還是「從自己重新開始」，前面總和是負的就丟掉。O(n) 時間、O(1) 空間。邊界：全部都是負數。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint maxSubArray(vector<int>& nums) {\n    int cur = nums[0], best = nums[0];\n    for (int i = 1; i < nums.size(); i++) {\n        cur = max(nums[i], cur + nums[i]);\n        best = max(best, cur);\n    }\n    return best;\n}\n\nint main() {\n    vector<int> nums = {-2, 1, -3, 4, -1, 2, 1, -5, 4};\n    cout << maxSubArray(nums) << endl;\n}",
-   "py": "def max_sub_array(nums):\n    cur = best = nums[0]\n    for x in nums[1:]:\n        cur = max(x, cur + x)\n        best = max(best, cur)\n    return best\n\nprint(max_sub_array([-2, 1, -3, 4, -1, 2, 1, -5, 4]))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint maxSubArray(vector<int>& nums) {\n    int cur = nums[0], best = nums[0];\n    int n = nums.size();\n    for (int i = 1; i < n; i++) {\n        int x = nums[i];\n        cur = max(x, cur + x);\n        best = max(best, cur);\n    }\n    return best;\n}\n\nint main() {\n    vector<int> nums = {-2, 1, -3, 4,\n                        -1, 2, 1, -5, 4};\n    cout << maxSubArray(nums) << endl;\n}",
+   "py": "def max_sub_array(nums):\n    cur = best = nums[0]\n    for x in nums[1:]:\n        cur = max(x, cur + x)\n        best = max(best, cur)\n    return best\n\nnums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]\nprint(max_sub_array(nums))",
    "out": {
     "cpp": "6",
     "py": "6"
@@ -1086,8 +1086,8 @@
     "dp[5] = 5 + 3 = 8"
    ]
   },
-  "cpp": "vector<int> dp(n + 1, 0);\ndp[0] = 1;\ndp[1] = 1;\nfor (int i = 2; i <= n; i++)\n    dp[i] = dp[i - 1] + dp[i - 2]; // 從前兩階來\nreturn dp[n];",
-  "py": "dp = [0] * (n + 1)\ndp[0] = dp[1] = 1\nfor i in range(2, n + 1):\n    dp[i] = dp[i - 1] + dp[i - 2]  # 從前兩階來\nreturn dp[n]",
+  "cpp": "vector<int> dp(n + 1, 0);\ndp[0] = 1;\ndp[1] = 1;\nfor (int i = 2; i <= n; i++) {\n    // 從前一階或前兩階走上來\n    dp[i] = dp[i - 1] + dp[i - 2];\n}\nreturn dp[n];",
+  "py": "dp = [0] * (n + 1)\ndp[0] = dp[1] = 1\nfor i in range(2, n + 1):\n    # 從前一階或前兩階走上來\n    dp[i] = dp[i - 1] + dp[i - 2]\nreturn dp[n]",
   "pit": [
    "dp 陣列大小要開 n + 1",
    "初始值錯了，後面整排都會錯"
@@ -1098,8 +1098,8 @@
    "d": "M",
    "inp": "nums = [2, 7, 9, 3, 1]",
    "talk": "定義 dp[i] = 前 i 間房最多能搶多少。第 i 間只有兩種選擇：不搶（dp[i−1]）或搶（dp[i−2] + 這間）。O(n) 時間，再說明可以只用兩個變數，空間降到 O(1)。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint rob(vector<int>& nums) {\n    int prev2 = 0, prev1 = 0;          // dp[i-2], dp[i-1]\n    for (int x : nums) {\n        int cur = max(prev1, prev2 + x);\n        prev2 = prev1;\n        prev1 = cur;\n    }\n    return prev1;\n}\n\nint main() {\n    vector<int> nums = {2, 7, 9, 3, 1};\n    cout << rob(nums) << endl;\n}",
-   "py": "def rob(nums):\n    prev2 = prev1 = 0              # dp[i-2], dp[i-1]\n    for x in nums:\n        prev2, prev1 = prev1, max(prev1, prev2 + x)\n    return prev1\n\nprint(rob([2, 7, 9, 3, 1]))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint rob(vector<int>& nums) {\n    // prev2 = dp[i-2]，prev1 = dp[i-1]\n    int prev2 = 0, prev1 = 0;\n    for (int x : nums) {\n        int cur = max(prev1, prev2 + x);\n        prev2 = prev1;\n        prev1 = cur;\n    }\n    return prev1;\n}\n\nint main() {\n    vector<int> nums = {2, 7, 9, 3, 1};\n    cout << rob(nums) << endl;\n}",
+   "py": "def rob(nums):\n    # prev2 = dp[i-2]，prev1 = dp[i-1]\n    prev2 = prev1 = 0\n    for x in nums:\n        cur = max(prev1, prev2 + x)\n        prev2, prev1 = prev1, cur\n    return prev1\n\nprint(rob([2, 7, 9, 3, 1]))",
    "out": {
     "cpp": "12",
     "py": "12"
@@ -1160,8 +1160,8 @@
     "答案是 1（共同的 \"a\"）"
    ]
   },
-  "cpp": "vector<vector<int>> dp(m + 1,\n                       vector<int>(n + 1, 0));\nfor (int i = 1; i <= m; i++)\n    for (int j = 1; j <= n; j++)\n        if (a[i - 1] == b[j - 1])\n            dp[i][j] = dp[i - 1][j - 1] + 1;\n        else\n            dp[i][j] = max(dp[i - 1][j], dp[i][j - 1]);",
-  "py": "dp = [[0] * (n + 1) for _ in range(m + 1)]\nfor i in range(1, m + 1):\n    for j in range(1, n + 1):\n        if a[i - 1] == b[j - 1]:\n            dp[i][j] = dp[i - 1][j - 1] + 1\n        else:\n            dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])",
+  "cpp": "vector<vector<int>> dp(\n    m + 1, vector<int>(n + 1, 0));\nfor (int i = 1; i <= m; i++)\n    for (int j = 1; j <= n; j++)\n        if (a[i-1] == b[j-1])\n            dp[i][j] = dp[i-1][j-1] + 1;\n        else\n            dp[i][j] = max(dp[i-1][j],\n                           dp[i][j-1]);",
+  "py": "dp = [[0] * (n + 1)\n      for _ in range(m + 1)]\nfor i in range(1, m + 1):\n    for j in range(1, n + 1):\n        if a[i-1] == b[j-1]:\n            dp[i][j] = dp[i-1][j-1] + 1\n        else:\n            dp[i][j] = max(dp[i-1][j],\n                           dp[i][j-1])",
   "pit": [
    "字串要用 i − 1，因為 dp 多開了一列",
    "Python 用 [[0] * n] * m 建表，每一列會是同一個 list"
@@ -1172,8 +1172,8 @@
    "d": "M",
    "inp": "text1 = \"abcde\", text2 = \"ace\"",
    "talk": "定義 dp[i][j] = text1 前 i 個字和 text2 前 j 個字的答案。字元相同就從左上 +1，不同就取上面或左邊較大的。O(m × n) 時間；面試官常追問能不能壓成一列，空間 O(n)。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint lcs(string a, string b) {\n    int m = a.size(), n = b.size();\n    vector<vector<int>> dp(m + 1, vector<int>(n + 1, 0));\n    for (int i = 1; i <= m; i++)\n        for (int j = 1; j <= n; j++)\n            dp[i][j] = a[i-1] == b[j-1] ? dp[i-1][j-1] + 1\n                                        : max(dp[i-1][j], dp[i][j-1]);\n    return dp[m][n];\n}\n\nint main() {\n    cout << lcs(\"abcde\", \"ace\") << endl;\n}",
-   "py": "def lcs(a, b):\n    m, n = len(a), len(b)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if a[i - 1] == b[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1] + 1\n            else:\n                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])\n    return dp[m][n]\n\nprint(lcs(\"abcde\", \"ace\"))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint lcs(string a, string b) {\n    int m = a.size(), n = b.size();\n    vector<vector<int>> dp(\n        m + 1, vector<int>(n + 1, 0));\n    for (int i = 1; i <= m; i++)\n        for (int j = 1; j <= n; j++) {\n            // 左上、上面、左邊\n            int diag = dp[i - 1][j - 1];\n            int up = dp[i - 1][j];\n            int left = dp[i][j - 1];\n            if (a[i - 1] == b[j - 1])\n                dp[i][j] = diag + 1;\n            else\n                dp[i][j] = max(up, left);\n        }\n    return dp[m][n];\n}\n\nint main() {\n    cout << lcs(\"abcde\", \"ace\") << endl;\n}",
+   "py": "def lcs(a, b):\n    m, n = len(a), len(b)\n    dp = [[0] * (n + 1)\n          for _ in range(m + 1)]\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            # 左上、上面、左邊\n            diag = dp[i - 1][j - 1]\n            up = dp[i - 1][j]\n            left = dp[i][j - 1]\n            if a[i - 1] == b[j - 1]:\n                dp[i][j] = diag + 1\n            else:\n                dp[i][j] = max(up, left)\n    return dp[m][n]\n\nprint(lcs(\"abcde\", \"ace\"))",
    "out": {
     "cpp": "3",
     "py": "3"
@@ -1234,8 +1234,8 @@
     "= 4 ^ 0 ^ 0 = 4"
    ]
   },
-  "cpp": "int ans = 0;\nfor (int x : nums) ans ^= x;  // 成對抵消\n\nint cnt = 0;                  // 數 1 的個數\nwhile (n) {\n    n &= n - 1;               // 去掉最低位的 1\n    cnt++;\n}",
-  "py": "ans = 0\nfor x in nums:\n    ans ^= x          # 成對抵消\n\ncnt = 0               # 數 1 的個數\nwhile n:\n    n &= n - 1        # 去掉最低位的 1\n    cnt += 1",
+  "cpp": "int ans = 0;\n// 相同的數 XOR 會成對抵消\nfor (int x : nums) ans ^= x;\n\n// 數 n 的二進位有幾個 1\nint cnt = 0;\nwhile (n) {\n    // 去掉最低位的 1\n    n &= n - 1;\n    cnt++;\n}",
+  "py": "ans = 0\nfor x in nums:\n    # 相同的數 XOR 會成對抵消\n    ans ^= x\n\n# 數 n 的二進位有幾個 1\ncnt = 0\nwhile n:\n    # 去掉最低位的 1\n    n &= n - 1\n    cnt += 1",
   "pit": [
    "位元運算的優先順序比 == 低，(n & 1) == 0 要加括號",
    "Python 的負數位元運算和 C++ 不同，負數題要小心"

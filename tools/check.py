@@ -401,8 +401,8 @@ async def main():
         # 375 寬手機上程式碼框要不要左右捲動：逐行量測（等寬字型＋中文字），超出框寬的列出來。
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
-        # 其他演算法關卡與題目先只列出數量（逐關整理中，見 ROADMAP）。
-        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'bs', 'll', 'tree', 'trie', 'heap', 'bt', 'graph', 'iv'}
+        # 演算法教學全部關卡都已整理好；題目程式碼框（pre.qc）會用 fitPre 自動縮小字體（最小 10.5px），縮到底還太寬的只列出不擋（改題目程式碼會改到題目 ID、讓複習進度失效）。
+        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'bs', 'll', 'tree', 'trie', 'heap', 'bt', 'graph', 'iv', 'greedy', 'dp1', 'dp2', 'bit'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())
@@ -419,10 +419,13 @@ async def main():
               out.push([u, h ? h.textContent.replace(/^\\d+/, '') : '?', wide(p)]); });
             closeGuide(); }
           openGuide(units[0], 'view'); const B = document.getElementById('gB');
-          for (const c of codes) { const p = document.createElement('pre'); p.textContent = c; B.appendChild(p);
+          let shrunk = 0;
+          for (const c of codes) { const p = document.createElement('pre'); p.className = 'qc'; p.textContent = c; B.appendChild(p);
+            fitPre(B); if (p.style.fontSize) shrunk++;
             if (p.scrollWidth > p.clientWidth + 1) out.push(['題目', '', wide(p)]); p.remove(); }
+          out.push(['__shrunk__', '', shrunk]);
           closeGuide(); return out; }"""
-        hard, soft = [], []
+        hard, soft, shrunk_total = [], [], 0
         for course, lang in (('algo', 'cpp'), ('algo', 'py'), ('sql', 'cpp'), ('xl', 'cpp')):
             await pg2.click('#langB'); await pg2.click(f'[data-course={course}]' + (f'[data-lang={lang}]' if course == 'algo' else '')); await pg2.wait_for_timeout(150)
             want = {'cpp': 'C++', 'py': 'Python'}[lang] if course == 'algo' else {'sql': 'SQL', 'xl': 'Excel'}[course]
@@ -431,10 +434,11 @@ async def main():
             units = [u for u in G if (u[:3] == 'sql' if course == 'sql' else u[:2] == 'xl' if course == 'xl' else u[:3] != 'sql' and u[:2] != 'xl')]
             codes = [q[3] for q in QS if q[3] and q[6] == L]
             for u, box, lines in await pg2.evaluate(MEASURE, [units, codes]):
+                if u == '__shrunk__': shrunk_total += lines; continue
                 (hard if u != '題目' and (course != 'algo' or u in ALGO_FIT) else soft).append(f'{L} {u}「{box}」：' + ' ／ '.join(lines[:2]))
         await pg2.close()
         if hard: errs.append('SQL／Excel 教學與已整理的演算法關卡，程式碼框在 375 寬要左右捲動（請拆行）:\n  ' + '\n  '.join(hard))
-        else: print(f'375 寬程式碼框：SQL／Excel 教學與演算法 {"、".join(sorted(ALGO_FIT))} 全部放得下；其他演算法教學與題目有 {len(soft)} 個框需要左右捲動（只列出不擋）')
+        else: print(f'375 寬程式碼框：SQL／Excel 教學與演算法 {"、".join(sorted(ALGO_FIT))} 全部放得下；題目程式碼框有 {shrunk_total} 個自動縮小字體，仍有 {len(soft)} 個需要左右捲動（只列出不擋）')
         for s in soft[:5]: print('  ·', s)
         await b.close()
         if errs: print('JS errors:', errs); sys.exit(1)

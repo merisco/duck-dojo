@@ -2,7 +2,8 @@
 using namespace std;
 
 int rob(vector<int>& nums) {
-    int prev2 = 0, prev1 = 0;          // dp[i-2], dp[i-1]
+    // prev2 = dp[i-2]，prev1 = dp[i-1]
+    int prev2 = 0, prev1 = 0;
     for (int x : nums) {
         int cur = max(prev1, prev2 + x);
         prev2 = prev1;

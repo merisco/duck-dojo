@@ -375,6 +375,8 @@ const IVS=[1,3,7,21,60];
 
 /* ---------- 狀態 ---------- */
 const $=id=>document.getElementById(id);
+// 題目的程式碼框（class qc）在手機上太寬時，把字縮小到放得下（最小 10.5px），不用左右滑；教學的模板已經拆好行，不縮
+function fitPre(root){if(!root)return;root.querySelectorAll('pre.qc').forEach(p=>{p.style.fontSize='';let f=parseFloat(getComputedStyle(p).fontSize);for(let t=0;t<8&&p.clientWidth&&p.scrollWidth>p.clientWidth+1&&f>10.5;t++){f=Math.max(10.5,f-0.5);p.style.fontSize=f+'px'}})}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ds=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const shift=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return ds(t)};
@@ -539,12 +541,12 @@ function next(){
     <div class="ordA" id="ordA" aria-label="你排的順序"></div><div class="ordB" id="ordB" aria-label="可以用的程式碼"></div>`;
     renderOrd();$('lbody').scrollTop=0;return;
   }
-  const codeHtml=n.code?'<pre>'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>')+'</pre>':'';
+  const codeHtml=n.code?'<pre class="qc">'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>')+'</pre>':'';
   const chips=n.type==='fill'||n.type==='tf';
   const descHtml=n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'';
   $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${descHtml}${codeHtml}
   <div class="opts ${chips?'chips':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>`;
-  $('lbody').scrollTop=0;
+  fitPre($('lbody'));$('lbody').scrollTop=0;
 }
 function ordOk(){const n=L.cur;return L.sel.length===n.opts.length&&L.sel.every((v,k)=>n.opts[v]===n.opts[k])}
 function renderOrd(){
@@ -562,13 +564,13 @@ function pick(i){
   if(L.state!=='pick')return;
   L.sel=i;
   document.querySelectorAll('#lbody .opt').forEach(b=>b.classList.toggle('sel',+b.dataset.o===i));
-  const bl=$('blank');if(bl){bl.textContent=L.cur.opts[i];bl.classList.add('fill')}
+  const bl=$('blank');if(bl){bl.textContent=L.cur.opts[i];bl.classList.add('fill');fitPre($('lbody'))}
   $('check').disabled=false;
 }
 function check(){
   const n=L.cur,isOrd=n.type==='ord',ok=isOrd?ordOk():L.sel===n.ans,raw=L.curRaw,id=raw.id;
   L.state='fb';
-  if(isOrd){renderOrd();if(!ok){$('ordB').innerHTML=`<div class="kind" style="margin-top:4px">正確順序</div><pre>${codeHtml(n.opts.join('\n'),raw[6])}</pre>`;setTimeout(()=>{try{$('ordB').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},350)}}
+  if(isOrd){renderOrd();if(!ok){$('ordB').innerHTML=`<div class="kind" style="margin-top:4px">正確順序</div><pre class="qc">${codeHtml(n.opts.join('\n'),raw[6])}</pre>`;fitPre($('ordB'));setTimeout(()=>{try{$('ordB').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},350)}}
   else document.querySelectorAll('#lbody .opt').forEach(b=>{const o=+b.dataset.o;if(o===n.ans)b.classList.add('right');else if(o===L.sel)b.classList.add('wrong')});
   S.seen[id]=(S.seen[id]||0)+1;
   if(!raw.rec&&!L.miss.has(id)){const r=S.srs[id]||{stage:0};if(ok){r.stage=Math.min((r.stage||0)+1,IVS.length-1);r.due=shift(ds(),IVS[r.stage])}else{r.stage=0;r.due=shift(ds(),IVS[0])}S.srs[id]=r}
@@ -660,18 +662,18 @@ function openGuide(u,mode,head){
   const body=()=>(head||'')+(head?'<h3 style="margin-top:26px">這個觀念的完整教學</h3>':'')+guideHtml(u);
   $('gB').innerHTML=body();$('gB').scrollTop=0;$('gB')._render=body;
   $('gF').innerHTML=mode==='learn'?'<button class="big" id="gStart">看完了，開始上課</button>':mode==='explain'?'<button class="big" id="gBack">回到題目</button>':'<button class="big ghost" id="gBack">關閉</button>';
-  $('gS').classList.add('on');$('gB').scrollTop=0;
+  $('gS').classList.add('on');fitPre($('gB'));$('gB').scrollTop=0;
 }
 function closeGuide(){$('gS').classList.remove('on')}
 function explainHead(){
   const n=L.cur,raw=L.curRaw,lang=raw.rec?GL():(raw[6]||GL());
   const isOrd=n.type==='ord',right=isOrd?n.opts.join('\n'):n.opts[n.ans],mine=isOrd?L.sel.map(v=>n.opts[v]).join('\n'):L.sel!=null?n.opts[L.sel]:null,ok=isOrd?ordOk():L.sel===n.ans;
   let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`+(n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'');
-  if(isOrd)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你排的順序</small><pre>${codeHtml(mine,lang)}</pre></div>`}<div class="ri"><small>正確順序</small><pre>${codeHtml(right,lang)}</pre></div></div>`;
+  if(isOrd)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你排的順序</small><pre class="qc">${codeHtml(mine,lang)}</pre></div>`}<div class="ri"><small>正確順序</small><pre class="qc">${codeHtml(right,lang)}</pre></div></div>`;
   else{
-  if(n.type==='fill'&&n.code)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你填「${esc(mine)}」的話</small><pre>${codeHtml(n.code,lang,mine,1)}</pre></div>`}<div class="ri"><small>正確答案「${esc(right)}」</small><pre>${codeHtml(n.code,lang,right)}</pre></div></div>`;
+  if(n.type==='fill'&&n.code)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你填「${esc(mine)}」的話</small><pre class="qc">${codeHtml(n.code,lang,mine,1)}</pre></div>`}<div class="ri"><small>正確答案「${esc(right)}」</small><pre class="qc">${codeHtml(n.code,lang,right)}</pre></div></div>`;
   else{
-  if(n.code) h+=`<pre>${codeHtml(n.code,lang)}</pre>`;
+  if(n.code) h+=`<pre class="qc">${codeHtml(n.code,lang)}</pre>`;
   h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你的答案</small>${esc(mine)}</div>`}<div class="ri"><small>正確答案</small>${esc(right)}</div></div>`;}}
   h+=`<p style="font-weight:700">${esc(n.e)}</p>`;
   const det=!raw.rec&&raw[9];if(det)h+=`<div class="talk"><b>為什麼？</b>${esc(det)}</div>`;
@@ -739,7 +741,7 @@ document.addEventListener('click',e=>{
   if(b=g('[data-start]')){$('uS').classList.remove('on');return startLesson(b.dataset.start)}
   if(b=g('[data-guide]')){$('uS').classList.remove('on');S.guide=S.guide||{};S.guide[b.dataset.guide]=1;save();return openGuide(b.dataset.guide,'view')}
   if(e.target.id==='uS'){$('uS').classList.remove('on');return}
-  if(b=g('#gNext')){gStep++;const y=$('gB').scrollTop;$('gB').innerHTML=$('gB')._render();$('gB').scrollTop=y;const s=$('gSteps');s&&s.lastElementChild&&s.lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+  if(b=g('#gNext')){gStep++;const y=$('gB').scrollTop;$('gB').innerHTML=$('gB')._render();fitPre($('gB'));$('gB').scrollTop=y;const s=$('gSteps');s&&s.lastElementChild&&s.lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'});return}
   if(b=g('#gStart')){closeGuide();return startLesson(gUnit,true)}
   if(b=g('#gBack')||g('#gX')){closeGuide();return}
   if(b=g('#rep'))return reportSheet();
