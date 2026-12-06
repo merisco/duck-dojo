@@ -54,6 +54,9 @@ HARNESS = {
  ('sqlsub', 'sql'): (CUST183 + '{code}\n', 'Customers\nHenry\nMax'),
  ('sqlwin', 'sql'): (EMP184 + '{code}\n', 'Department | Employee | Salary\nIT | Jim | 90000\nIT | Max | 90000\nSales | Henry | 80000', '不比順序'),
  ('sqldate', 'sql'): (WEATHER + '{code}\n', 'id\n2\n4', '不比順序'),
+ ('prefix', 'cpp'): (CPP_HEAD + 'long long f(vector<int>& nums, int l, int r) {\n{code}\n}\n'
+                     'int main() { vector<int> a = {3, 1, 4, 1, 5}; cout << f(a, 1, 3) << " " << f(a, 0, 4) << " " << f(a, 2, 2) << endl; }\n', '6 14 4'),
+ ('prefix', 'py'): ('def f(nums, l, r):\n{code4}\na = [3, 1, 4, 1, 5]\nprint(f(a, 1, 3), f(a, 0, 4), f(a, 2, 2))\n', '6 14 4'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),

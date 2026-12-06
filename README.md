@@ -10,7 +10,7 @@
 
 ## 題庫
 `questions.json`，每題一列：`[單元, 類型, 題目, 程式碼, 選項, 解說, 語言, 難度?, 新增日期?, 詳解?]`
-- 單元：cx（時間複雜度） hash two win stack bs ll tree trie heap bt graph iv greedy dp1 dp2 bit
+- 單元：cx（時間複雜度） hash two win prefix（前綴和） stack bs ll tree trie heap bt graph iv greedy dp1 dp2 bit
 - 類型：`mc` 選擇、`fill` 填空（程式碼裡剛好一個 `___`）、`tf` 是非（選項欄放 true/false）、`ord` 排程式碼（Parsons：程式碼欄留空，選項欄依**正確順序**列出 4～7 段程式碼，一段可以用 `\n` 包含多行，總共不超過 10 行；一定要標語言；會順序互換也對的行要合成同一段）
 - `ord` 題要在 `tools/check_ord.py` 有該單元＋語言的測試外框，推送前會把正確順序接起來實際編譯／執行
 - 選項的**第一個是正解**，畫面上會自動打亂

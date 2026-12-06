@@ -253,6 +253,95 @@
    ]
   ]
  },
+ "prefix": {
+  "an": "像記帳本最右邊的「累計花費」欄：想知道 3 號到 7 號一共花了多少，不用一筆一筆重新加，拿 7 號的累計減掉 2 號的累計就好。前綴和就是先把「累計到這裡的總和」算好存起來。",
+  "idea": [
+   "pre[i] = 前 i 個數的總和，pre[0] = 0（什麼都還沒加）",
+   "區間 [l, r]（含兩端）的和 = pre[r + 1] − pre[l]：前 r + 1 個的和，扣掉前 l 個的和",
+   "建表掃一次 O(n)，之後每次查詢只要一個減法 O(1)",
+   "進階：搭配雜湊表記「每個前綴和出現過幾次」，就能數出「和剛好是 k 的連續子陣列」有幾個"
+  ],
+  "when": [
+   "要問很多次「某一段的和」",
+   "連續子陣列的和等於 k、是 k 的倍數",
+   "陣列有負數，滑動窗口不能用",
+   "左邊的和 vs 右邊的和（中心索引）"
+  ],
+  "ex": {
+   "t": "nums = [3, 1, 4, 1, 5]，求索引 1 到 3 的和",
+   "s": [
+    "先建 pre：[0, 3, 4, 8, 9, 14]，pre[i] 是前 i 個數的和",
+    "索引 1～3 是 1、4、1",
+    "pre[4] = 3 + 1 + 4 + 1 = 9，pre[1] = 3（只有第一個數）",
+    "9 − 3 = 6，和直接加 1 + 4 + 1 = 6 一樣",
+    "不管問幾次，每次都只要一個減法"
+   ]
+  },
+  "cpp": "// pre[i] = 前 i 個數的和，pre[0] = 0\nvector<long long> pre(n + 1, 0);\nfor (int i = 0; i < n; i++)\n    pre[i + 1] = pre[i] + nums[i];\n// 區間 [l, r] 的和（含 l 和 r）\nlong long sum = pre[r + 1] - pre[l];",
+  "py": "# pre[i] = 前 i 個數的和，pre[0] = 0\npre = [0] * (len(nums) + 1)\nfor i, x in enumerate(nums):\n    pre[i + 1] = pre[i] + x\n# 區間 [l, r] 的和（含 l 和 r）\ntotal = pre[r + 1] - pre[l]",
+  "tpl2": {
+   "t": "進階：前綴和＋雜湊表（和為 K 的子陣列）",
+   "note": "一段子陣列的和 = 現在的前綴和 − 前面某個前綴和。想要這段和剛好是 k，就是問「前面有幾個前綴和剛好等於 sum − k」。所以一邊往右走、一邊用雜湊表記每個前綴和出現過幾次，每走一步查一次表。一開始要先放 cnt[0] = 1，代表「從頭開始的那一段」也算。陣列有負數時滑動窗口會失效，這招照樣能用。",
+   "ex": [
+    "nums = [1, 2, 3]，k = 3",
+    "開始：cnt = {0: 1}",
+    "x = 1：sum = 1，找 1 − 3 = −2，沒有；記下 1",
+    "x = 2：sum = 3，找 3 − 3 = 0，有 1 個 → 子陣列 [1, 2]；記下 3",
+    "x = 3：sum = 6，找 6 − 3 = 3，有 1 個 → 子陣列 [3]",
+    "答案 2"
+   ],
+   "cpp": "unordered_map<int, int> cnt;\n// 和為 0 出現過 1 次（什麼都不拿）\ncnt[0] = 1;\nint sum = 0, ans = 0;\nfor (int x : nums) {\n    sum += x;\n    // 前面有幾個前綴和剛好是 sum - k\n    if (cnt.count(sum - k))\n        ans += cnt[sum - k];\n    cnt[sum]++;\n}",
+   "py": "cnt = defaultdict(int)\n# 和為 0 出現過 1 次（什麼都不拿）\ncnt[0] = 1\ntotal = ans = 0\nfor x in nums:\n    total += x\n    # 前面有幾個前綴和剛好是 total - k\n    ans += cnt[total - k]\n    cnt[total] += 1"
+  },
+  "pit": [
+   "pre 的長度是 n + 1，pre[0] = 0；少了這格，從索引 0 開始的區間就算不出來",
+   "區間 [l, r] 的和是 pre[r + 1] − pre[l]，不是 pre[r] − pre[l]（那樣會少算 nums[r]）",
+   "數「和為 k 的子陣列」時，忘了先放 cnt[0] = 1，會漏掉從頭開始的子陣列",
+   "C++ 總和可能超過 int（約 21 億），前綴和陣列用 long long"
+  ],
+  "demo": {
+   "lc": "subarray-sum-equals-k",
+   "zh": "560. 和為 K 的子陣列",
+   "d": "M",
+   "inp": "nums = [1, 1, 1], k = 2",
+   "talk": "暴力解是枚舉每一段子陣列再加總，O(n²)。陣列可能有負數，所以不能用滑動窗口。改用前綴和：一段的和 = 現在的前綴和 − 前面某個前綴和，用雜湊表記每個前綴和出現幾次，掃一次 O(n)。邊界測試：k = 0、含負數的 [1, -1, 0]。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint subarraySum(vector<int>& nums,\n                int k) {\n    // 前綴和 → 出現過幾次\n    unordered_map<int, int> cnt;\n    cnt[0] = 1;\n    int sum = 0, ans = 0;\n    for (int x : nums) {\n        sum += x;\n        if (cnt.count(sum - k))\n            ans += cnt[sum - k];\n        cnt[sum]++;\n    }\n    return ans;\n}\n\nint main() {\n    vector<int> nums = {1, 1, 1};\n    cout << subarraySum(nums, 2) << endl;\n}",
+   "py": "from collections import defaultdict\n\ndef subarray_sum(nums, k):\n    # 前綴和 -> 出現次數\n    cnt = defaultdict(int)\n    cnt[0] = 1\n    total = ans = 0\n    for x in nums:\n        total += x\n        ans += cnt[total - k]\n        cnt[total] += 1\n    return ans\n\nprint(subarray_sum([1, 1, 1], 2))",
+   "out": {
+    "cpp": "2",
+    "py": "2"
+   }
+  },
+  "more": [
+   [
+    "range-sum-query-immutable",
+    "303. 區域和檢索 - 陣列不可變",
+    "E"
+   ],
+   [
+    "continuous-subarray-sum",
+    "523. 連續的子陣列和",
+    "M"
+   ],
+   [
+    "number-of-submatrices-that-sum-to-target",
+    "1074. 元素和為目標值的子矩陣數量",
+    "H"
+   ]
+  ],
+  "read": [
+   [
+    "Tech Interview Handbook：Array",
+    "https://www.techinterviewhandbook.org/algorithms/array/",
+    "英文。陣列題的重點整理，包含前綴和（prefix sum）的技巧與推薦題"
+   ],
+   [
+    "USACO Guide：Introduction to Prefix Sums",
+    "https://usaco.guide/silver/prefix-sums",
+    "英文。從一維到二維前綴和，有圖解和練習題"
+   ]
+  ]
+ },
  "stack": {
   "an": "像一疊盤子：只能從最上面放、從最上面拿。單調堆疊則像排隊時，比你矮的人都被你擋住、可以離開了。",
   "idea": [

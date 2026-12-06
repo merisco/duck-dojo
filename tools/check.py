@@ -99,9 +99,30 @@ async def main():
         await pg.click('#uS', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(100)
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        # 前綴和關卡（原本是「準備中」）：上完滑動窗口的使用者，目前關卡要變成前綴和；第一次點先看教學（模板、進階的前綴和＋雜湊表、LeetCode 560 範例），再走完一堂含排程式碼題的課
+        await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.crowns = s.crowns || {};
+            for (const k of ['cx','hash','two','win']) s.crowns[k] = Math.max(1, s.crowns[k] || 0); s.lang = 'cpp';
+            localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
+        await pg.reload(); await pg.wait_for_timeout(500)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+        if await pg.query_selector('[data-soon="prefix"]'): errs.append('prefix should no longer be 準備中')
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'prefix': errs.append('current unit after win should be prefix')
+        if not await pg.query_selector('[data-u="stack"].lock'): errs.append('stack should wait for prefix (no crowns yet)')
+        await pg.click('[data-u="prefix"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="prefix"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('prefix guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'pre[r + 1] - pre[l]' not in gt or '前綴和＋雜湊表' not in gt or 'cnt[0] = 1' not in gt or '560' not in gt: errs.append('prefix guide missing template, tpl2 or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        n = await lesson('prefix', [1])
+        if not n: errs.append('prefix: lesson had no ord question')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        if await pg.query_selector('[data-u="stack"].lock'): errs.append('stack should unlock after a prefix lesson')
         # 已解鎖到後面關卡的使用者：二分搜尋（C++）與圖論（Python）的課要各出現一題排程式碼題並走完
         for unit, lang in (('bs', 'cpp'), ('graph', 'py')):
-            await pg.evaluate("""([u, lang]) => { const ks = ['cx','hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph'];
+            await pg.evaluate("""([u, lang]) => { const ks = ['cx','hash','two','win','prefix','stack','bs','ll','tree','trie','heap','bt','graph'];
                 const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.crowns = s.crowns || {}; s.guide = s.guide || {};
                 for (const k of ks.slice(0, ks.indexOf(u))) s.crowns[k] = Math.max(1, s.crowns[k] || 0);
                 s.guide[u] = 1; s.lang = lang; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""", [unit, lang])
@@ -381,7 +402,7 @@ async def main():
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
         # 其他演算法關卡與題目先只列出數量（逐關整理中，見 ROADMAP）。
-        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'stack', 'bs', 'll', 'tree', 'trie', 'heap', 'bt', 'graph', 'iv'}
+        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'bs', 'll', 'tree', 'trie', 'heap', 'bt', 'graph', 'iv'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())
