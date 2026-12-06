@@ -718,7 +718,7 @@
     "結果：[]、[1]、[1, 2]、[2]"
    ]
   },
-  "cpp": "vector<vector<int>> res;\nvector<int> path;\nvoid bt(vector<int>& nums, int start) {\n    res.push_back(path);         // 記錄\n    for (int i = start; i < nums.size(); i++) {\n        path.push_back(nums[i]); // 做選擇\n        bt(nums, i + 1);         // 往下\n        path.pop_back();         // 撤銷\n    }\n}",
+  "cpp": "vector<vector<int>> res;\nvector<int> path;\nvoid bt(vector<int>& nums, int start) {\n    res.push_back(path);         // 記錄\n    int n = nums.size();\n    for (int i = start; i < n; i++) {\n        path.push_back(nums[i]); // 做選擇\n        bt(nums, i + 1);         // 往下\n        path.pop_back();         // 撤銷\n    }\n}",
   "py": "res, path = [], []\ndef bt(start):\n    res.append(path[:])       # 存複本\n    for i in range(start, len(nums)):\n        path.append(nums[i])  # 做選擇\n        bt(i + 1)             # 往下\n        path.pop()            # 撤銷",
   "pit": [
    "忘了撤銷，選擇會一直累積",
@@ -730,7 +730,7 @@
    "d": "M",
    "inp": "nums = [1, 2, 3]",
    "talk": "每個元素都有「選或不選」兩種，總共 2ⁿ 個子集。用回溯：做選擇、往下遞迴、撤銷選擇。時間 O(n·2ⁿ)，因為每個子集都要複製一份。面試時可以畫出遞迴樹來說明。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> res;\nvector<int> path;\n\nvoid bt(vector<int>& nums, int start) {\n    res.push_back(path);\n    for (int i = start; i < nums.size(); i++) {\n        path.push_back(nums[i]);\n        bt(nums, i + 1);\n        path.pop_back();\n    }\n}\n\nint main() {\n    vector<int> nums = {1, 2, 3};\n    bt(nums, 0);\n    for (auto& s : res) {\n        cout << \"[\";\n        for (int i = 0; i < s.size(); i++) cout << (i ? \",\" : \"\") << s[i];\n        cout << \"] \";\n    }\n    cout << endl;\n}",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> res;\nvector<int> path;\n\nvoid bt(vector<int>& nums, int start) {\n    res.push_back(path);\n    int n = nums.size();\n    for (int i = start; i < n; i++) {\n        path.push_back(nums[i]);\n        bt(nums, i + 1);\n        path.pop_back();\n    }\n}\n\nint main() {\n    vector<int> nums = {1, 2, 3};\n    bt(nums, 0);\n    for (auto& s : res) {\n        cout << \"[\";\n        string sep = \"\";\n        for (int x : s) {\n            cout << sep << x;\n            sep = \",\";\n        }\n        cout << \"] \";\n    }\n    cout << endl;\n}",
    "py": "def subsets(nums):\n    res, path = [], []\n    def bt(start):\n        res.append(path[:])\n        for i in range(start, len(nums)):\n            path.append(nums[i])\n            bt(i + 1)\n            path.pop()\n    bt(0)\n    return res\n\nprint(subsets([1, 2, 3]))",
    "out": {
     "cpp": "[] [1] [1,2] [1,2,3] [1,3] [2] [2,3] [3]",
@@ -792,8 +792,8 @@
     "其他都是水或已標記，答案是 2"
    ]
   },
-  "cpp": "void dfs(vector<vector<char>>& g, int r, int c) {\n    if (r < 0 || c < 0 || r >= g.size()\n        || c >= g[0].size()) return;\n    if (g[r][c] != '1') return;\n    g[r][c] = '0';              // 標記拜訪過\n    dfs(g, r + 1, c); dfs(g, r - 1, c);\n    dfs(g, r, c + 1); dfs(g, r, c - 1);\n}",
-  "py": "def dfs(r, c):\n    if not (0 <= r < R and 0 <= c < C):\n        return\n    if g[r][c] != '1':\n        return\n    g[r][c] = '0'          # 標記拜訪過\n    for dr, dc in ((1,0), (-1,0), (0,1), (0,-1)):\n        dfs(r + dr, c + dc)",
+  "cpp": "void dfs(vector<vector<char>>& g,\n         int r, int c) {\n    if (r < 0 || c < 0 || r >= g.size()\n        || c >= g[0].size()) return;\n    if (g[r][c] != '1') return;\n    // 標記拜訪過\n    g[r][c] = '0';\n    dfs(g, r + 1, c); dfs(g, r - 1, c);\n    dfs(g, r, c + 1); dfs(g, r, c - 1);\n}",
+  "py": "def dfs(r, c):\n    if not (0 <= r < R and 0 <= c < C):\n        return\n    if g[r][c] != '1':\n        return\n    g[r][c] = '0'          # 標記拜訪過\n    dirs = ((1, 0), (-1, 0),\n            (0, 1), (0, -1))\n    for dr, dc in dirs:\n        dfs(r + dr, c + dc)",
   "pit": [
    "忘了標記拜訪過，會無限遞迴",
    "邊界檢查要放在讀 g[r][c] 之前"
@@ -804,8 +804,8 @@
    "d": "M",
    "inp": "4×5 的網格（1 是陸地、0 是水），見程式碼",
    "talk": "把網格看成圖，上下左右相連。掃過每一格，遇到陸地就答案 +1，再用 DFS 把整座島標成水，避免重複計算。每格最多拜訪一次，O(行 × 列)。可以提 BFS 或併查集也能做。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid dfs(vector<vector<char>>& g, int r, int c) {\n    if (r < 0 || c < 0 || r >= g.size() || c >= g[0].size()) return;\n    if (g[r][c] != '1') return;\n    g[r][c] = '0';\n    dfs(g, r + 1, c); dfs(g, r - 1, c); dfs(g, r, c + 1); dfs(g, r, c - 1);\n}\n\nint numIslands(vector<vector<char>>& g) {\n    int cnt = 0;\n    for (int r = 0; r < g.size(); r++)\n        for (int c = 0; c < g[0].size(); c++)\n            if (g[r][c] == '1') { cnt++; dfs(g, r, c); }\n    return cnt;\n}\n\nint main() {\n    vector<vector<char>> g = {\n        {'1','1','0','0','0'},\n        {'1','1','0','0','0'},\n        {'0','0','1','0','0'},\n        {'0','0','0','1','1'}};\n    cout << numIslands(g) << endl;\n}",
-   "py": "def num_islands(g):\n    R, C = len(g), len(g[0])\n    def dfs(r, c):\n        if not (0 <= r < R and 0 <= c < C) or g[r][c] != '1':\n            return\n        g[r][c] = '0'\n        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            dfs(r + dr, c + dc)\n    cnt = 0\n    for r in range(R):\n        for c in range(C):\n            if g[r][c] == '1':\n                cnt += 1\n                dfs(r, c)\n    return cnt\n\ng = [list(\"11000\"), list(\"11000\"), list(\"00100\"), list(\"00011\")]\nprint(num_islands(g))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid dfs(vector<vector<char>>& g,\n         int r, int c) {\n    if (r < 0 || c < 0 || r >= g.size()\n        || c >= g[0].size()) return;\n    if (g[r][c] != '1') return;\n    // 標記拜訪過，之後不會再算一次\n    g[r][c] = '0';\n    // 往上下左右擴散\n    dfs(g, r + 1, c); dfs(g, r - 1, c);\n    dfs(g, r, c + 1); dfs(g, r, c - 1);\n}\n\nint numIslands(vector<vector<char>>& g) {\n    int R = g.size(), C = g[0].size();\n    int cnt = 0;\n    for (int r = 0; r < R; r++)\n        for (int c = 0; c < C; c++)\n            if (g[r][c] == '1') {\n                cnt++;\n                dfs(g, r, c);\n            }\n    return cnt;\n}\n\nint main() {\n    vector<vector<char>> g = {\n        {'1','1','0','0','0'},\n        {'1','1','0','0','0'},\n        {'0','0','1','0','0'},\n        {'0','0','0','1','1'}};\n    cout << numIslands(g) << endl;\n}",
+   "py": "def num_islands(g):\n    R, C = len(g), len(g[0])\n    def dfs(r, c):\n        if not (0 <= r < R and\n                0 <= c < C):\n            return\n        if g[r][c] != '1':\n            return\n        # 標記拜訪過，之後不會再算一次\n        g[r][c] = '0'\n        # 往上下左右擴散\n        dirs = ((1, 0), (-1, 0),\n                (0, 1), (0, -1))\n        for dr, dc in dirs:\n            dfs(r + dr, c + dc)\n    cnt = 0\n    for r in range(R):\n        for c in range(C):\n            if g[r][c] == '1':\n                cnt += 1\n                dfs(r, c)\n    return cnt\n\ng = [list(\"11000\"),\n     list(\"11000\"),\n     list(\"00100\"),\n     list(\"00011\")]\nprint(num_islands(g))",
    "out": {
     "cpp": "3",
     "py": "3"
@@ -867,7 +867,7 @@
     "結果 [[1, 6], [8, 10]]"
    ]
   },
-  "cpp": "sort(iv.begin(), iv.end());\nvector<vector<int>> res;\nfor (auto& x : iv) {\n    if (!res.empty() && x[0] <= res.back()[1])\n        res.back()[1] = max(res.back()[1], x[1]);\n    else\n        res.push_back(x);\n}",
+  "cpp": "sort(iv.begin(), iv.end());\nvector<vector<int>> res;\nfor (auto& x : iv) {\n    if (!res.empty() &&\n        x[0] <= res.back()[1]) {\n        // 重疊：延長最後一段的終點\n        res.back()[1] =\n            max(res.back()[1], x[1]);\n    } else {\n        // 沒重疊：新增一段\n        res.push_back(x);\n    }\n}",
   "py": "iv.sort()\nres = []\nfor s, e in iv:\n    if res and s <= res[-1][1]:\n        res[-1][1] = max(res[-1][1], e)\n    else:\n        res.append([s, e])",
   "pit": [
    "忘了先排序",
@@ -879,8 +879,8 @@
    "d": "M",
    "inp": "[[1,3], [2,6], [8,10], [15,18]]",
    "talk": "先依起點排序，這樣會重疊的區間一定相鄰。接著只要跟結果的最後一段比：重疊就延長終點，不重疊就新增。排序 O(n log n) 是主要成本。邊界：[1,4] 和 [4,5] 算重疊。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> merge(vector<vector<int>>& iv) {\n    sort(iv.begin(), iv.end());\n    vector<vector<int>> res;\n    for (auto& x : iv) {\n        if (!res.empty() && x[0] <= res.back()[1])\n            res.back()[1] = max(res.back()[1], x[1]);\n        else res.push_back(x);\n    }\n    return res;\n}\n\nint main() {\n    vector<vector<int>> iv = {{1,3}, {2,6}, {8,10}, {15,18}};\n    for (auto& x : merge(iv)) cout << \"[\" << x[0] << \",\" << x[1] << \"] \";\n    cout << endl;\n}",
-   "py": "def merge(iv):\n    iv.sort()\n    res = []\n    for s, e in iv:\n        if res and s <= res[-1][1]:\n            res[-1][1] = max(res[-1][1], e)\n        else:\n            res.append([s, e])\n    return res\n\nprint(merge([[1, 3], [2, 6], [8, 10], [15, 18]]))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> merge(\n    vector<vector<int>>& iv) {\n    sort(iv.begin(), iv.end());\n    vector<vector<int>> res;\n    for (auto& x : iv) {\n        if (!res.empty() &&\n            x[0] <= res.back()[1]) {\n            // 重疊：延長終點\n            int& end = res.back()[1];\n            end = max(end, x[1]);\n        } else {\n            res.push_back(x);\n        }\n    }\n    return res;\n}\n\nint main() {\n    vector<vector<int>> iv = {\n        {1, 3}, {2, 6},\n        {8, 10}, {15, 18}};\n    for (auto& x : merge(iv))\n        cout << \"[\" << x[0] << \",\"\n             << x[1] << \"] \";\n    cout << endl;\n}",
+   "py": "def merge(iv):\n    iv.sort()\n    res = []\n    for s, e in iv:\n        if res and s <= res[-1][1]:\n            # 重疊：延長終點\n            last = res[-1]\n            last[1] = max(last[1], e)\n        else:\n            res.append([s, e])\n    return res\n\niv = [[1, 3], [2, 6],\n      [8, 10], [15, 18]]\nprint(merge(iv))",
    "out": {
     "cpp": "[1,6] [8,10] [15,18]",
     "py": "[[1, 6], [8, 10], [15, 18]]"
