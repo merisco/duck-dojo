@@ -34,7 +34,7 @@ async def main():
             for k in range(150):
                 if await pg.evaluate("document.querySelector('#check').textContent") == '完成': return seen_ord
                 q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
-                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍', '第二高的薪水', '超過 5 名學生的課', '查找重複的電子郵箱', '計算特殊獎金', '組合兩個表', '超過經理收入的員工', '從不訂購的客戶', '分數排名', '部門工資最高的員工', '上升的溫度', '修復表中的名字')) and not await pg.query_selector('#lbody .recd'):
+                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍', '第二高的薪水', '超過 5 名學生的課', '查找重複的電子郵箱', '計算特殊獎金', '組合兩個表', '超過經理收入的員工', '從不訂購的客戶', '分數排名', '部門工資最高的員工', '上升的溫度', '修復表中的名字', '滑動窗口最大值')) and not await pg.query_selector('#lbody .recd'):
                     errs.append('提到 LeetCode 題名的題目沒有題目背景: ' + q); return seen_ord
                 if await pg.evaluate("document.querySelector('#lbody .kind').textContent") == '辨識模式' and not await pg.query_selector('#lbody .recd'):
                     errs.append('辨識模式題沒有題目說明: ' + q); return seen_ord
@@ -120,9 +120,36 @@ async def main():
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         await pg.click('#check'); await pg.wait_for_timeout(200)
         if await pg.query_selector('[data-u="stack"].lock'): errs.append('stack should unlock after a prefix lesson')
+        # 單調佇列關卡（原本是「準備中」）：上完堆疊的使用者（Python），目前關卡要變成單調佇列、二分搜尋要等它；第一次點先看教學（模板、239 範例），再走完一堂含排程式碼題的課，上完後二分搜尋解鎖
+        await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.crowns = s.crowns || {};
+            for (const k of ['cx','hash','two','win','prefix','stack']) s.crowns[k] = Math.max(1, s.crowns[k] || 0); s.lang = 'py';
+            localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
+        await pg.reload(); await pg.wait_for_timeout(500)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+        if await pg.query_selector('[data-soon="mq"]'): errs.append('mq should no longer be 準備中')
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'mq': errs.append('current unit after stack should be mq')
+        if not await pg.query_selector('[data-u="bs"].lock'): errs.append('bs should wait for mq (no crowns yet)')
+        await pg.click('[data-u="mq"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="mq"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('mq guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'nums[dq[-1]] <= x' not in gt or 'dq.popleft()' not in gt or '239' not in gt or '[3, 3, 5, 5, 6, 7]' not in gt: errs.append('mq guide missing template or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        n = await lesson('mq', [1])
+        if not n: errs.append('mq: lesson had no ord question')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        if await pg.query_selector('[data-u="bs"].lock'): errs.append('bs should unlock after an mq lesson')
+        # 辨識模式「滑動窗口最大值」：滑動窗口、堆積其實也解得出來，不能當錯誤選項
+        import re as _re, json as _js, pathlib as _pl
+        _row = _js.loads(_re.search(r'^\["滑動窗口最大值",.*\],?$', _pl.Path(sys.argv[2]).read_text(), _re.M).group(0).rstrip(','))
+        bad = await pg.evaluate("""(r) => { let b = 0;
+            for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o.slice(1).some(o => o === '滑動窗口' || o === '堆積')) b++; } return b; }""", _row)
+        if bad: errs.append('辨識模式「滑動窗口最大值」出現了也算對的錯誤選項（滑動窗口／堆積）')
         # 已解鎖到後面關卡的使用者：二分搜尋（C++）與圖論（Python）的課要各出現一題排程式碼題並走完
         for unit, lang in (('bs', 'cpp'), ('graph', 'py')):
-            await pg.evaluate("""([u, lang]) => { const ks = ['cx','hash','two','win','prefix','stack','bs','ll','tree','trie','heap','bt','graph'];
+            await pg.evaluate("""([u, lang]) => { const ks = ['cx','hash','two','win','prefix','stack','mq','bs','ll','tree','trie','heap','bt','graph'];
                 const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.crowns = s.crowns || {}; s.guide = s.guide || {};
                 for (const k of ks.slice(0, ks.indexOf(u))) s.crowns[k] = Math.max(1, s.crowns[k] || 0);
                 s.guide[u] = 1; s.lang = lang; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""", [unit, lang])
@@ -160,12 +187,12 @@ async def main():
         if not await pg.query_selector('[data-sec-go="5"].lock'): errs.append('last section review should be locked')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
-        # 準備中的關卡：要顯示、點了只跳提示，不能擋住後面已開放的關卡（二分搜尋前面的單調佇列還沒做）
-        if not await pg.query_selector('[data-soon="mq"]'): errs.append('soon node mq missing')
-        await pg.click('[data-soon="mq"]'); await pg.wait_for_timeout(200)
+        # 準備中的關卡：要顯示、點了只跳提示，不能擋住後面已開放的關卡（字典樹前面的二元搜尋樹還沒做）
+        if not await pg.query_selector('[data-soon="bst"]'): errs.append('soon node bst missing')
+        await pg.click('[data-soon="bst"]'); await pg.wait_for_timeout(200)
         if await pg.query_selector('#lesson.on') or await pg.query_selector('#uS.on'): errs.append('soon node opened something')
         if not await pg.query_selector('#toast.on'): errs.append('toast not shown for soon node')
-        if await pg.query_selector('[data-u="bs"].lock'): errs.append('bs locked by soon unit')
+        if await pg.query_selector('[data-u="trie"].lock'): errs.append('trie locked by soon unit')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         # SQL 課程：從課程選單切到 SQL，第一關「SELECT 與 WHERE」第一次點會先看教學（SQL 模板＋執行結果），再上完一堂含排程式碼題的課
@@ -402,7 +429,7 @@ async def main():
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
         # 演算法教學全部關卡都已整理好；題目程式碼框（pre.qc）會用 fitPre 自動縮小字體（最小 10.5px），縮到底還太寬的只列出不擋（改題目程式碼會改到題目 ID、讓複習進度失效）。
-        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'bs', 'll', 'tree', 'trie', 'heap', 'bt', 'graph', 'iv', 'greedy', 'dp1', 'dp2', 'bit'}
+        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'trie', 'heap', 'bt', 'graph', 'iv', 'greedy', 'dp1', 'dp2', 'bit'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())

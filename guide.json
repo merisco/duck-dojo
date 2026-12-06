@@ -418,6 +418,83 @@
    ]
   ]
  },
+ "mq": {
+  "an": "像排隊等著被叫號，但只看「目前隊伍裡最高的人」：如果後面來了一個比你高的人，他比你晚離開、又比你高，你這輩子都不可能再是最高的那個，可以直接請你離開。留下來的人自然就是由高到矮排好的，排在最前面的就是答案。",
+  "idea": [
+   "用雙端佇列（deque，前後都能進出）存「索引」，佇列裡對應的值由大到小，隊頭就是目前窗口的最大值",
+   "新數進來前，先從尾端把「小於等於它」的都彈掉：它們比新數小、又比新數早離開窗口，再也當不了最大值",
+   "隊頭的索引如果已經滑出窗口（≤ i − k），從前面彈掉",
+   "每個索引最多進佇列一次、出佇列一次，整體 O(n)；用堆積要 O(n log n)"
+  ],
+  "when": [
+   "固定長度的滑動窗口，要每個窗口的最大值／最小值",
+   "「窗口內最大 − 最小 ≤ limit」的最長子陣列（一個佇列記最大、一個記最小）",
+   "DP 轉移要取「前 k 格裡的最大值」（例如每次最多跳 k 格）",
+   "看到「窗口 + 最大值」，又要求比 O(n log n) 更快"
+  ],
+  "ex": {
+   "t": "nums = [1, 3, -1, -3, 5, 3, 6, 7]，k = 3，求每個窗口的最大值（佇列裡寫的是值，實際存的是索引）",
+   "s": [
+    "1 進來：佇列 [1]；3 進來，1 比 3 小、彈掉：[3]",
+    "-1 進來：[3, -1]，窗口滿 3 個，最大是隊頭 3",
+    "-3 進來：[3, -1, -3]，3 還在窗口裡，最大 3",
+    "5 進來：-3、-1、3 都比 5 小，全部彈掉：[5]，最大 5",
+    "3 進來：[5, 3]，最大 5；6 進來彈掉 3、5：[6]，最大 6",
+    "7 進來彈掉 6：[7]，最大 7。答案 [3, 3, 5, 5, 6, 7]"
+   ]
+  },
+  "cpp": "// 存索引，對應的值由大到小\ndeque<int> dq;\nvector<int> ans;\nfor (int i = 0; i < n; i++) {\n    // 比新數小的，再也當不了最大值\n    while (!dq.empty() &&\n           nums[dq.back()] <= nums[i])\n        dq.pop_back();\n    dq.push_back(i);\n    // 隊頭已經滑出窗口\n    if (dq.front() <= i - k)\n        dq.pop_front();\n    // 窗口滿 k 個才記答案\n    if (i >= k - 1)\n        ans.push_back(nums[dq.front()]);\n}",
+  "py": "# 存索引，對應的值由大到小\ndq = deque()\nans = []\nfor i, x in enumerate(nums):\n    # 比 x 小的，再也當不了最大值\n    while dq and nums[dq[-1]] <= x:\n        dq.pop()\n    dq.append(i)\n    # 隊頭已經滑出窗口\n    if dq[0] <= i - k:\n        dq.popleft()\n    # 窗口滿 k 個才記答案\n    if i >= k - 1:\n        ans.append(nums[dq[0]])",
+  "pit": [
+   "佇列要存索引，不是存值：只存值就沒辦法知道隊頭是不是已經滑出窗口了",
+   "過期的判斷是 dq.front() <= i − k：目前窗口是索引 i − k + 1 到 i，寫成 < 會多留一格",
+   "i >= k − 1 窗口才滿，太早記答案會多出前幾個不完整的窗口",
+   "要求最小值時方向反過來：彈掉尾端「大於等於」新數的，佇列變成由小到大",
+   "Python 不要用 list 當佇列：list.pop(0) 每次要把後面全部往前搬，O(n)；用 collections.deque 的 popleft()，O(1)"
+  ],
+  "demo": {
+   "lc": "sliding-window-maximum",
+   "zh": "239. 滑動窗口最大值",
+   "d": "H",
+   "inp": "nums = [1, 3, -1, -3, 5, 3, 6, 7], k = 3",
+   "talk": "暴力解是每個窗口都掃 k 個找最大，O(nk)。用最大堆可以做到 O(n log n)，但過期的數要延遲刪除。用單調佇列：存索引、值由大到小，新數進來先彈掉尾端比它小的，隊頭過期就彈掉，隊頭就是答案；每個索引最多進出一次，O(n) 時間、O(k) 空間。邊界測試：k = 1（答案就是原陣列）、k = n（只有一個答案）、遞減的陣列（佇列會一直變長）。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> maxSlidingWindow(\n        vector<int>& nums, int k) {\n    // 存索引，對應的值由大到小\n    deque<int> dq;\n    vector<int> ans;\n    int n = nums.size();\n    for (int i = 0; i < n; i++) {\n        int x = nums[i];\n        // 比 x 小的，再也當不了最大值\n        while (!dq.empty() &&\n               nums[dq.back()] <= x)\n            dq.pop_back();\n        dq.push_back(i);\n        // 隊頭已經滑出窗口\n        if (dq.front() <= i - k)\n            dq.pop_front();\n        // 窗口還沒滿 k 個，先不記\n        if (i < k - 1) continue;\n        ans.push_back(nums[dq.front()]);\n    }\n    return ans;\n}\n\nint main() {\n    vector<int> nums = {1, 3, -1, -3,\n                        5, 3, 6, 7};\n    vector<int> ans =\n        maxSlidingWindow(nums, 3);\n    string sep = \"\";\n    for (int x : ans) {\n        cout << sep << x;\n        sep = \" \";\n    }\n    cout << endl;\n}",
+   "py": "from collections import deque\n\ndef max_sliding_window(nums, k):\n    # 存索引，對應的值由大到小\n    dq = deque()\n    ans = []\n    for i, x in enumerate(nums):\n        # 比 x 小的，再也當不了最大值\n        while dq and nums[dq[-1]] <= x:\n            dq.pop()\n        dq.append(i)\n        # 隊頭已經滑出窗口\n        if dq[0] <= i - k:\n            dq.popleft()\n        if i >= k - 1:\n            ans.append(nums[dq[0]])\n    return ans\n\nnums = [1, 3, -1, -3, 5, 3, 6, 7]\nprint(max_sliding_window(nums, 3))",
+   "out": {
+    "cpp": "3 3 5 5 6 7",
+    "py": "[3, 3, 5, 5, 6, 7]"
+   }
+  },
+  "more": [
+   [
+    "jump-game-vi",
+    "1696. 跳躍遊戲 VI",
+    "M"
+   ],
+   [
+    "longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit",
+    "1438. 絕對差不超過限制的最長連續子陣列",
+    "M"
+   ],
+   [
+    "shortest-subarray-with-sum-at-least-k",
+    "862. 和至少為 K 的最短子陣列",
+    "H"
+   ]
+  ],
+  "read": [
+   [
+    "OI Wiki：單調隊列",
+    "https://oi-wiki.org/ds/monotonous-queue/",
+    "簡體中文、偏競賽程式，用滑動窗口的例子一步一步講單調佇列"
+   ],
+   [
+    "cp-algorithms：Minimum stack / Minimum queue",
+    "https://cp-algorithms.com/data_structures/stack_queue_modification.html",
+    "英文。用佇列維護最小值的幾種做法，最後一節就是滑動窗口最小值"
+   ]
+  ]
+ },
  "bs": {
   "an": "像猜數字遊戲：每次猜中間，對方說太大或太小，你就能一次丟掉一半。",
   "idea": [

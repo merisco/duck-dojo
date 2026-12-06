@@ -57,6 +57,10 @@ HARNESS = {
  ('prefix', 'cpp'): (CPP_HEAD + 'long long f(vector<int>& nums, int l, int r) {\n{code}\n}\n'
                      'int main() { vector<int> a = {3, 1, 4, 1, 5}; cout << f(a, 1, 3) << " " << f(a, 0, 4) << " " << f(a, 2, 2) << endl; }\n', '6 14 4'),
  ('prefix', 'py'): ('def f(nums, l, r):\n{code4}\na = [3, 1, 4, 1, 5]\nprint(f(a, 1, 3), f(a, 0, 4), f(a, 2, 2))\n', '6 14 4'),
+ ('mq', 'cpp'): (CPP_HEAD + 'vector<int> f(vector<int> nums, int k) {\nint n = nums.size();\ndeque<int> dq;\nvector<int> ans;\n{code}\nreturn ans;\n}\n'
+                 'void p(vector<int> v) { for (int x : v) cout << x << " "; cout << "| "; }\n'
+                 'int main() { p(f({1, 3, -1, -3, 5, 3, 6, 7}, 3)); p(f({9, 8, 7, 1, 2}, 2)); p(f({4, 2}, 1)); cout << endl; }\n', '3 3 5 5 6 7 | 9 8 7 2 | 4 2 |'),
+ ('mq', 'py'): ('from collections import deque\ndef f(nums, k):\n{code4}\nprint(f([1, 3, -1, -3, 5, 3, 6, 7], 3), f([9, 8, 7, 1, 2], 2), f([4, 2], 1))\n', '[3, 3, 5, 5, 6, 7] [9, 8, 7, 2] [4, 2]'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),
