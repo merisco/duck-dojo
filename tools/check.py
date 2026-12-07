@@ -189,6 +189,36 @@ async def main():
             if errs:
                 await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
             await pg.click('#check'); await pg.wait_for_timeout(200)
+        # 併查集關卡（原本是「準備中」）：上完圖論的使用者（Python），目前關卡要變成併查集、區間要等它（最短路徑還是準備中，不擋）；
+        # 第一次點先看教學（find／union 模板、按大小合併、547 範例），再走完一堂含排程式碼題的課，上完後區間解鎖
+        await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.crowns = s.crowns || {};
+            for (const k of ['cx','hash','two','win','prefix','stack','mq','bs','ll','tree','bst','trie','heap','bt','graph']) s.crowns[k] = Math.max(1, s.crowns[k] || 0);
+            delete s.crowns.uf; if (s.guide) delete s.guide.uf; s.lang = 'py'; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
+        await pg.reload(); await pg.wait_for_timeout(500)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+        if await pg.query_selector('[data-soon="uf"]'): errs.append('uf should no longer be 準備中')
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'uf': errs.append('current unit after graph should be uf')
+        if not await pg.query_selector('[data-u="iv"].lock'): errs.append('iv should wait for uf (no crowns yet)')
+        await pg.click('[data-u="uf"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="uf"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('uf guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'parent[x] = find(parent[x])' not in gt or 'parent[rb] = ra' not in gt or '按大小合併' not in gt or 'size[ra] += size[rb]' not in gt or '547' not in gt or '2 3' not in gt: errs.append('uf guide missing template, tpl2 or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        n = await lesson('uf', [1])
+        if not n: errs.append('uf: lesson had no ord question')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        if await pg.query_selector('[data-u="iv"].lock'): errs.append('iv should unlock after a uf lesson')
+        # 辨識模式：省份數量／冗餘連接的答案是併查集，圖論（DFS）也解得出來不能當錯誤選項；島嶼數量、最長連續序列也能用併查集，併查集不能當它們的錯誤選項
+        for _nm, _ans, _no in (('省份數量', '併查集', ['圖論']), ('冗餘連接', '併查集', ['圖論']), ('島嶼數量', '圖論', ['併查集']), ('最長連續序列', '雜湊表', ['併查集'])):
+            _row = _js.loads(_re.search(r'^\["%s",.*\],?$' % _nm, _pl.Path(sys.argv[2]).read_text(), _re.M).group(0).rstrip(','))
+            bad = await pg.evaluate("""([r, ans, no]) => { let b = 0;
+                for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o[0] !== ans || q.o.slice(1).some(o => no.includes(o))) b++; } return b; }""", [_row, _ans, _no])
+            if bad: errs.append('辨識模式「%s」答案不是%s，或出現了也算對的錯誤選項' % (_nm, _ans))
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         # 關卡頁的逐步放手路線：二分搜尋要有 4 步，看過教學那步要打勾、剛好一步是「目前」；LeetCode 打勾會存進 S.lc 並加 5 XP，再按一次取消
         await pg.click('[data-u="bs"]'); await pg.wait_for_timeout(200)
         road = await pg.evaluate("[...document.querySelectorAll('#uP .road li')].map(l=>l.className.trim())")
@@ -214,12 +244,12 @@ async def main():
         if not await pg.query_selector('[data-sec-go="5"].lock'): errs.append('last section review should be locked')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
-        # 準備中的關卡：要顯示、點了只跳提示，不能擋住後面已開放的關卡（區間前面的併查集、最短路徑還沒做）
-        if not await pg.query_selector('[data-soon="uf"]'): errs.append('soon node uf missing')
-        await pg.click('[data-soon="uf"]'); await pg.wait_for_timeout(200)
+        # 準備中的關卡：要顯示、點了只跳提示，不能擋住後面已開放的關卡（區間前面的最短路徑還沒做）
+        if not await pg.query_selector('[data-soon="dijk"]'): errs.append('soon node dijk missing')
+        await pg.click('[data-soon="dijk"]'); await pg.wait_for_timeout(200)
         if await pg.query_selector('#lesson.on') or await pg.query_selector('#uS.on'): errs.append('soon node opened something')
         if not await pg.query_selector('#toast.on'): errs.append('toast not shown for soon node')
-        if await pg.query_selector('[data-u="iv"].lock'): errs.append('iv locked by soon units (uf, dijk)')
+        if await pg.query_selector('[data-u="iv"].lock'): errs.append('iv locked by soon unit dijk')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         # SQL 課程：從課程選單切到 SQL，第一關「SELECT 與 WHERE」第一次點會先看教學（SQL 模板＋執行結果），再上完一堂含排程式碼題的課
@@ -456,7 +486,7 @@ async def main():
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
         # 演算法教學全部關卡都已整理好；題目程式碼框（pre.qc）會用 fitPre 自動縮小字體（最小 10.5px），縮到底還太寬的只列出不擋（改題目程式碼會改到題目 ID、讓複習進度失效）。
-        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'iv', 'greedy', 'dp1', 'dp2', 'bit'}
+        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'iv', 'greedy', 'dp1', 'dp2', 'bit'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())

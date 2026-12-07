@@ -1100,6 +1100,95 @@
    ]
   ]
  },
+ "uf": {
+  "an": "像公司裡每個人只記得自己的直屬主管。想知道兩個人是不是同一家公司，就各自一路往上問到「最大的老闆」，老闆是同一個人就是同一家。兩家公司合併時，只要讓其中一個老闆去當另一個老闆的下屬，底下的人全部自動跟過去。",
+  "idea": [
+   "parent[x] 記錄 x 的上一層；parent[x] == x 的人是這一組的代表，叫做「根」",
+   "find(x)：一路往上走到根。兩個人 find 到同一個根，就是同一組",
+   "union(a, b)：先 find 兩邊的根，不同就把一個根掛到另一個根下面；根相同代表本來就同一組（在圖上，再連一條就形成環）",
+   "路徑壓縮：find 時順便讓路上的人直接指向根，下次一步就到；再加上「小的那組掛到大的下面」，每次操作幾乎都是 O(1)"
+  ],
+  "when": [
+   "一直「把兩個東西連起來」，又要問「這兩個是不是連在一起」或「現在有幾組」",
+   "無向圖有幾個連通塊（省份數量）、加一條邊會不會形成環（冗餘連接）",
+   "最小生成樹 Kruskal：邊依權重由小到大，用併查集判斷這條邊會不會成環",
+   "只能合併、不能拆開：題目要刪邊時，併查集通常要倒過來做（把刪邊變成加邊）"
+  ],
+  "ex": {
+   "t": "0～4 五個人，依序連 (0, 1)、(1, 2)、(3, 4)，再問 0 和 2、0 和 3 是不是同一組，最後再連 (2, 0)",
+   "s": [
+    "一開始 parent = [0, 1, 2, 3, 4]，每個人自己是根，共 5 組",
+    "union(0, 1)：根 0、根 1 不同 → parent[1] = 0，剩 4 組",
+    "union(1, 2)：find(1) = 0、find(2) = 2 → parent[2] = 0，剩 3 組",
+    "union(3, 4)：parent[4] = 3，剩 2 組：{0, 1, 2}、{3, 4}，parent = [0, 0, 0, 3, 3]",
+    "find(0) = find(2) = 0 → 同一組；find(3) = 3 ≠ 0 → 不同組",
+    "union(2, 0)：兩邊的根都是 0，本來就連在一起 → 回傳 false，這條邊會形成環"
+   ]
+  },
+  "cpp": "vector<int> parent;\n\n// 找根：路上的人直接改指向根\nint find(int x) {\n    if (parent[x] != x)\n        parent[x] = find(parent[x]);\n    return parent[x];\n}\n\n// 合併：已經同一組就回傳 false\n// （union 是 C++ 關鍵字，所以叫 unite）\nbool unite(int a, int b) {\n    int ra = find(a), rb = find(b);\n    if (ra == rb) return false;\n    parent[rb] = ra;\n    return true;\n}\n\n// 一開始每個人自己一組：\n// parent.resize(n);\n// iota(parent.begin(),\n//      parent.end(), 0);",
+  "py": "# 一開始每個人自己一組\nparent = list(range(n))\n\n# 找根：路上的人直接改指向根\ndef find(x):\n    if parent[x] != x:\n        parent[x] = find(parent[x])\n    return parent[x]\n\n# 合併：已經同一組就回傳 False\ndef union(a, b):\n    ra, rb = find(a), find(b)\n    if ra == rb:\n        return False\n    parent[rb] = ra\n    return True",
+  "tpl2": {
+   "t": "進階：按大小合併＋數有幾組",
+   "note": "只做路徑壓縮時，合併的順序不好，第一次 find 仍可能走過一條很長的鏈（Python 遞迴還可能超過上限）。按大小合併：多記一個 sz（每組人數，只有根那一格是準的），合併時把人少的那組掛到人多的那組下面，樹高最多 log n。要數有幾組，就從 n 開始，union 每成功一次減 1。Python 版另外把 find 改成 while 迴圈，不怕遞迴太深。",
+   "ex": [
+    "0～4 五個人，sz = [1, 1, 1, 1, 1]，groups = 5",
+    "union(0, 1)：sz[0] = 1 不比 sz[1] 小，1 掛到 0 下面，sz[0] = 2，groups = 4",
+    "union(1, 2)：find(1) = 0（2 人）、find(2) = 2（1 人），2 掛到 0 下面，sz[0] = 3，groups = 3",
+    "union(3, 4)：groups = 2；union(2, 0)：根相同，回傳 false，groups 不變，答案 2 組"
+   ],
+   "cpp": "vector<int> parent, sz;\n\n// 小的那組掛到大的那組下面\nbool unite(int a, int b) {\n    int ra = find(a), rb = find(b);\n    if (ra == rb) return false;\n    if (sz[ra] < sz[rb])\n        swap(ra, rb);\n    parent[rb] = ra;\n    sz[ra] += sz[rb];\n    return true;\n}\n\n// 一開始 n 組，合併成功就少一組\n// sz.assign(n, 1);\nint groups = n;\nfor (auto& e : edges)\n    if (unite(e[0], e[1]))\n        groups--;",
+   "py": "size = [1] * n\n\n# 不用遞迴的 find：先找到根，\n# 再把路上每個人改指向根\ndef find(x):\n    root = x\n    while parent[root] != root:\n        root = parent[root]\n    while parent[x] != root:\n        nxt = parent[x]\n        parent[x] = root\n        x = nxt\n    return root\n\n# 小的那組掛到大的那組下面\ndef union(a, b):\n    ra, rb = find(a), find(b)\n    if ra == rb:\n        return False\n    if size[ra] < size[rb]:\n        ra, rb = rb, ra\n    parent[rb] = ra\n    size[ra] += size[rb]\n    return True\n\n# 一開始 n 組，合併成功就少一組\ngroups = n\nfor a, b in edges:\n    if union(a, b):\n        groups -= 1"
+  },
+  "pit": [
+   "判斷同一組要比 find(a) == find(b)，不能比 parent[a] == parent[b]：parent 只是上一層，不一定是根",
+   "合併要接「根」：parent[rb] = ra；寫成 parent[b] = a 只搬了 b 自己，b 原本的根沒跟過來，兩組其實沒合併",
+   "一開始要 parent[i] = i（自己是自己的根）；全部填 0 會讓大家一開始就同一組",
+   "C++ 不能把函數取名 union（關鍵字，編譯錯誤），常用 unite 或 merge",
+   "Python 遞迴版 find 遇到很長的鏈（例如依序 union(i, i − 1)）會超過遞迴上限 1000，RecursionError；改用 while 版或按大小合併"
+  ],
+  "demo": {
+   "lc": "number-of-provinces",
+   "zh": "547. 省份數量",
+   "d": "M",
+   "inp": "isConnected = [[1,1,0],[1,1,0],[0,0,1]] 與 [[1,0,0],[0,1,0],[0,0,1]]",
+   "talk": "n 座城市一開始各自一組，矩陣裡 isConnected[i][j] = 1 就合併 i、j；合併成功（原本不同組）組數就減 1，最後剩下的組數就是省份數。加上路徑壓縮後每次 find 幾乎 O(1)，要看過整個矩陣，所以是 O(n²)。也可以提另一種做法：從每個還沒走過的城市出發做 DFS，把整個省走完，省份數加一。邊界：n = 1 答案 1、全部不相連答案 n；矩陣對稱，只看 j > i 那一半就夠。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> parent;\n\n// 找根：路上的人直接改指向根\nint find(int x) {\n    if (parent[x] != x)\n        parent[x] = find(parent[x]);\n    return parent[x];\n}\n\n// 合併：已經同一組就回傳 false\nbool unite(int a, int b) {\n    int ra = find(a), rb = find(b);\n    if (ra == rb) return false;\n    parent[rb] = ra;\n    return true;\n}\n\nint findCircleNum(\n        vector<vector<int>>& g) {\n    int n = g.size();\n    parent.resize(n);\n    iota(parent.begin(),\n         parent.end(), 0);\n    // 一開始 n 組，合併成功就少一組\n    int groups = n;\n    for (int i = 0; i < n; i++)\n        for (int j = i + 1; j < n; j++)\n            if (g[i][j] && unite(i, j))\n                groups--;\n    return groups;\n}\n\nint main() {\n    vector<vector<int>> a = {\n        {1, 1, 0},\n        {1, 1, 0},\n        {0, 0, 1}};\n    vector<vector<int>> b = {\n        {1, 0, 0},\n        {0, 1, 0},\n        {0, 0, 1}};\n    cout << findCircleNum(a) << \" \"\n         << findCircleNum(b) << endl;\n}",
+   "py": "def find_circle_num(g):\n    n = len(g)\n    parent = list(range(n))\n\n    # 找根：路上的人直接改指向根\n    def find(x):\n        if parent[x] != x:\n            parent[x] = find(parent[x])\n        return parent[x]\n\n    # 一開始 n 組，合併成功就少一組\n    groups = n\n    for i in range(n):\n        for j in range(i + 1, n):\n            if not g[i][j]:\n                continue\n            ri, rj = find(i), find(j)\n            if ri != rj:\n                parent[rj] = ri\n                groups -= 1\n    return groups\n\na = [[1, 1, 0],\n     [1, 1, 0],\n     [0, 0, 1]]\nb = [[1, 0, 0],\n     [0, 1, 0],\n     [0, 0, 1]]\nprint(find_circle_num(a),\n      find_circle_num(b))",
+   "out": {
+    "cpp": "2 3",
+    "py": "2 3"
+   }
+  },
+  "more": [
+   [
+    "redundant-connection",
+    "684. 冗餘連接",
+    "M"
+   ],
+   [
+    "accounts-merge",
+    "721. 帳戶合併",
+    "M"
+   ],
+   [
+    "min-cost-to-connect-all-points",
+    "1584. 連接所有點的最小費用",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "OI Wiki：並查集",
+    "https://oi-wiki.org/ds/dsu/",
+    "簡體中文。find、union、路徑壓縮與按秩合併，附複雜度說明和例題"
+   ],
+   [
+    "維基百科：並查集",
+    "https://zh.wikipedia.org/wiki/并查集",
+    "繁／簡中文。概念、兩種優化，以及為什麼幾乎是 O(1)（反阿克曼函數）"
+   ]
+  ]
+ },
  "iv": {
   "an": "像排會議室：先把會議照開始時間排好，再一場一場看有沒有跟上一場撞到。",
   "idea": [

@@ -88,6 +88,14 @@ HARNESS = {
                  '8: [] [1] [12] [123] [13] [2] [23] [3]'),
  ('bt', 'py'): ('nums = [1, 2, 3]\nres, path = [], []\n{code}\nbt(0)\nprint(len(res), res)\n',
                 '8 [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]'),
+ # 併查集：合併 (0,1) (1,2) (3,4) (2,0)，最後一條形成環要回傳 false；C++ 是按大小合併，另外驗證 0 那組的人數
+ ('uf', 'cpp'): (CPP_HEAD + 'vector<int> parent, sz;\nint find(int x) { if (parent[x] != x) parent[x] = find(parent[x]); return parent[x]; }\n{code}\n'
+                 'int main() { int n = 5; parent.resize(n); iota(parent.begin(), parent.end(), 0); sz.assign(n, 1); int g = n;\n'
+                 '  for (auto [a, b] : vector<pair<int, int>>{{0, 1}, {1, 2}, {3, 4}, {2, 0}}) { bool r = unite(a, b); cout << r; g -= r; }\n'
+                 '  cout << " " << g << " " << sz[find(2)] << " " << (find(0) == find(2)) << (find(0) == find(3)) << endl; }\n', '1110 2 3 10'),
+ ('uf', 'py'): ('parent = list(range(5))\ndef find(x):\n    if parent[x] != x:\n        parent[x] = find(parent[x])\n    return parent[x]\n{code}\n'
+                'print([union(a, b) for a, b in [(0, 1), (1, 2), (3, 4), (2, 0)]], find(0) == find(2), find(0) == find(3))\n',
+                '[True, True, True, False] True False'),
 }
 qs = [q for q in json.loads((root/'questions.json').read_text()) if q[1] == 'ord']
 err = []
