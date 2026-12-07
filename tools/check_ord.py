@@ -102,6 +102,10 @@ HARNESS = {
                    '  dist[0] = 0; pq.push({0, 0});\n{code}\n  for (int x : dist) cout << x << " "; cout << endl; }\n', '0 3 1 4'),
  ('dijk', 'py'): ('import heapq, math\nadj = [[] for _ in range(4)]\nfor u, v, w in [(0, 1, 4), (0, 2, 1), (2, 1, 2), (1, 3, 1), (2, 3, 5)]:\n    adj[u].append((v, w))\n'
                   'dist = [math.inf] * 4\ndist[0] = 0\npq = [(0, 0)]\n{code}\nprint(dist)\n', '[0, 3, 1, 4]'),
+ # 背包 DP：0/1 背包，重量 1 3 4、價值 15 20 30、容量 4 → 35（容量正著跑會錯成 60）；兩樣 (3,5) 容量 4 → 5（下界寫錯會讀到負索引得 15）
+ ('knap', 'cpp'): (CPP_HEAD + 'int knap(vector<int> w, vector<int> v, int W) {\n    int n = w.size();\n{code4}\n}\n'
+                   'int main() { cout << knap({1, 3, 4}, {15, 20, 30}, 4) << " " << knap({3, 3}, {5, 5}, 4) << " " << knap({4}, {9}, 4) << endl; }\n', '35 5 9'),
+ ('knap', 'py'): ('{code}\nprint(knapsack([1, 3, 4], [15, 20, 30], 4), knapsack([3, 3], [5, 5], 4), knapsack([4], [9], 4))\n', '35 5 9'),
 }
 qs = [q for q in json.loads((root/'questions.json').read_text()) if q[1] == 'ord']
 err = []

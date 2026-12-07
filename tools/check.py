@@ -34,7 +34,7 @@ async def main():
             for k in range(150):
                 if await pg.evaluate("document.querySelector('#check').textContent") == '完成': return seen_ord
                 q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
-                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍', '第二高的薪水', '超過 5 名學生的課', '查找重複的電子郵箱', '計算特殊獎金', '組合兩個表', '超過經理收入的員工', '從不訂購的客戶', '分數排名', '部門工資最高的員工', '上升的溫度', '修復表中的名字', '滑動窗口最大值')) and not await pg.query_selector('#lbody .recd'):
+                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍', '第二高的薪水', '超過 5 名學生的課', '查找重複的電子郵箱', '計算特殊獎金', '組合兩個表', '超過經理收入的員工', '從不訂購的客戶', '分數排名', '部門工資最高的員工', '上升的溫度', '修復表中的名字', '滑動窗口最大值', '分割等和子集', '零錢兌換 II')) and not await pg.query_selector('#lbody .recd'):
                     errs.append('提到 LeetCode 題名的題目沒有題目背景: ' + q); return seen_ord
                 if await pg.evaluate("document.querySelector('#lbody .kind').textContent") == '辨識模式' and not await pg.query_selector('#lbody .recd'):
                     errs.append('辨識模式題沒有題目說明: ' + q); return seen_ord
@@ -269,17 +269,39 @@ async def main():
         if not await pg.query_selector('[data-sec-go="5"].lock'): errs.append('last section review should be locked')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
-        # 準備中的關卡：要顯示、點了只跳提示，不能擋住後面已開放的關卡（位元運算前面的背包 DP 還沒做；先讓二維 DP 以前都有皇冠）
+        # 背包 DP 關卡（原本是「準備中」）：二維 DP 以前都有皇冠的使用者（Python），目前關卡要變成背包 DP、位元運算要等它；
+        # 第一次點先看教學（0/1 背包模板、完全背包進階、416 範例），再走完一堂含排程式碼題的課，上完後位元運算解鎖
         await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.crowns = s.crowns || {};
             for (const k of ['cx','hash','two','win','prefix','stack','mq','bs','ll','tree','bst','trie','heap','bt','graph','uf','dijk','iv','greedy','dp1','dp2']) s.crowns[k] = Math.max(1, s.crowns[k] || 0);
-            localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
+            s.lang = 'py'; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
         await pg.reload(); await pg.wait_for_timeout(500)
         if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
-        if not await pg.query_selector('[data-soon="knap"]'): errs.append('soon node knap missing')
-        await pg.click('[data-soon="knap"]'); await pg.wait_for_timeout(200)
+        if await pg.query_selector('[data-soon="knap"]'): errs.append('knap should no longer be 準備中')
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'knap': errs.append('current unit after dp2 should be knap')
+        if not await pg.query_selector('[data-u="bit"].lock'): errs.append('bit should wait for knap (no crowns yet)')
+        await pg.click('[data-u="knap"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="knap"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('knap guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'for c in range(W, w[i] - 1, -1):' not in gt or '完全背包' not in gt or 'dp[x] += dp[x - c]' not in gt or '416' not in gt or 'True False' not in gt: errs.append('knap guide missing template, tpl2 or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        n = await lesson('knap', [1])
+        if not n: errs.append('knap: lesson had no ord question')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        if await pg.query_selector('[data-u="bit"].lock'): errs.append('bit should unlock after a knap lesson')
+        # 辨識模式：分割等和子集／目標和的答案是背包 DP，一維／二維 DP、回溯也解得出來不能當錯誤選項；零錢兌換（完全背包）不能出現背包 DP 當錯誤選項
+        for _nm, _ans, _no in (('分割等和子集', '背包 DP', ['一維 DP', '二維 DP', '回溯']), ('目標和', '背包 DP', ['一維 DP', '二維 DP', '回溯']), ('零錢兌換', '一維 DP', ['背包 DP'])):
+            _row = _js.loads(_re.search(r'^\["%s",.*\],?$' % _nm, _pl.Path(sys.argv[2]).read_text(), _re.M).group(0).rstrip(','))
+            bad = await pg.evaluate("""([r, ans, no]) => { let b = 0;
+                for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o[0] !== ans || q.o.slice(1).some(o => no.includes(o))) b++; } return b; }""", [_row, _ans, _no])
+            if bad: errs.append('辨識模式「%s」答案不是%s，或出現了也算對的錯誤選項' % (_nm, _ans))
+        # 準備中的關卡：要顯示、點了只跳提示，不能打開任何東西（線段樹在 Hard 衝刺單元，後面的關卡也都還在準備中）
+        if not await pg.query_selector('[data-soon="seg"]'): errs.append('soon node seg missing')
+        await pg.click('[data-soon="seg"]'); await pg.wait_for_timeout(200)
         if await pg.query_selector('#lesson.on') or await pg.query_selector('#uS.on'): errs.append('soon node opened something')
         if not await pg.query_selector('#toast.on'): errs.append('toast not shown for soon node')
-        if await pg.query_selector('[data-u="bit"].lock'): errs.append('bit locked by soon unit knap')
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         # SQL 課程：從課程選單切到 SQL，第一關「SELECT 與 WHERE」第一次點會先看教學（SQL 模板＋執行結果），再上完一堂含排程式碼題的課
@@ -516,7 +538,7 @@ async def main():
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
         # 演算法教學全部關卡都已整理好；題目程式碼框（pre.qc）會用 fitPre 自動縮小字體（最小 10.5px），縮到底還太寬的只列出不擋（改題目程式碼會改到題目 ID、讓複習進度失效）。
-        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'dijk', 'iv', 'greedy', 'dp1', 'dp2', 'bit'}
+        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'dijk', 'iv', 'greedy', 'dp1', 'dp2', 'knap', 'bit'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())

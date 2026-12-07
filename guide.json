@@ -1556,6 +1556,96 @@
    ]
   ]
  },
+ "knap": {
+  "an": "像出國前整理行李箱：箱子限重 20 公斤，每樣東西有重量、也有「想帶的程度」，每樣只有一個，帶或不帶。背包 DP 從小箱子開始想：「如果箱子只能裝 1 公斤、2 公斤……最多能裝多少價值？」把每種容量的最佳答案記下來，大箱子的答案就從小箱子的答案推出來。",
+  "idea": [
+   "0/1 背包：n 樣東西各有重量 w 和價值 v，每樣最多拿一次，總重量不能超過容量 W，求最大價值",
+   "dp[c] 記「容量 c 時能拿到的最大價值」；每樣東西只有兩種選擇：不拿（dp[c] 不變）或拿（dp[c − w] + v），取比較大的",
+   "一維寫法容量要倒著跑（從 W 到 w）：這樣 dp[c − w] 還是「還沒考慮這樣東西」的舊值，每樣東西只會被拿一次",
+   "完全背包（每樣可以拿無限次）剛好相反，容量正著跑；時間都是 O(n × W)，空間 O(W)"
+  ],
+  "when": [
+   "每個東西「選或不選」，而且有一個上限或目標：容量、預算、總和剛好等於多少",
+   "問「能不能湊出」（dp 存 true／false）、「最多多少」（max）、「有幾種湊法」（加起來）",
+   "陣列分成兩組、讓兩組的和相等或差最小：挑出一組湊「總和的一半」，就是背包",
+   "東西可以重複拿（硬幣、完全平方數）是完全背包，容量正著跑；上一關的零錢兌換就是這一種"
+  ],
+  "ex": {
+   "t": "容量 4，三樣東西（重量, 價值）：(1, 15)、(3, 20)、(4, 30)，每樣最多拿一次",
+   "s": [
+    "dp = [0, 0, 0, 0, 0]，dp[c] 是容量 c 的最大價值，一開始什麼都沒拿",
+    "考慮 (1, 15)，c 從 4 倒著到 1：每格都是 dp[c − 1] + 15 = 15，dp = [0, 15, 15, 15, 15]",
+    "考慮 (3, 20)，c = 4：拿它是 dp[1] + 20 = 35 > 15，更新；c = 3：dp[0] + 20 = 20 > 15，更新；dp = [0, 15, 15, 20, 35]",
+    "考慮 (4, 30)，c = 4：拿它是 dp[0] + 30 = 30 < 35，不拿；dp 不變",
+    "答案 dp[4] = 35：拿重量 1 和 3 那兩樣，比只拿最貴的 30 還多",
+    "如果第一樣東西時 c 正著跑：dp[2] 會用到剛算好的 dp[1]，變成同一樣東西拿兩次，最後 dp = [0, 15, 30, 45, 60]，答案錯成 60"
+   ]
+  },
+  "cpp": "// w[i]、v[i]：第 i 樣東西的重量、價值\n// W：背包容量，每樣東西最多拿一次\nint knapsack(vector<int>& w,\n             vector<int>& v, int W) {\n    int n = w.size();\n    // dp[c]：容量 c 時能拿到的最大價值\n    vector<int> dp(W + 1, 0);\n    for (int i = 0; i < n; i++)\n        // 倒著跑：每樣東西只能拿一次\n        for (int c = W; c >= w[i]; c--) {\n            // 拿它：留出 w[i]，再加上 v[i]\n            int take =\n                dp[c - w[i]] + v[i];\n            dp[c] = max(dp[c], take);\n        }\n    return dp[W];\n}",
+  "py": "def knapsack(w, v, W):\n    # dp[c]：容量 c 時能拿到的最大價值\n    dp = [0] * (W + 1)\n    for i in range(len(w)):\n        # 倒著跑：每樣東西只能拿一次\n        for c in range(W, w[i] - 1, -1):\n            # 拿它：留出 w[i]，再加上 v[i]\n            take = dp[c - w[i]] + v[i]\n            dp[c] = max(dp[c], take)\n    return dp[W]",
+  "tpl2": {
+   "t": "進階：完全背包（每樣可以拿無限次）",
+   "note": "零錢兌換 II（518）：每種硬幣可以用無限次，湊出 amount 有幾種「組合」（1+2 和 2+1 算同一種）。和 0/1 背包只差兩個地方：容量正著跑，同一種硬幣才能重複用；求「幾種」所以是加起來，dp[0] = 1（什麼都不拿也是一種）。外層一定要跑硬幣：一種硬幣用完再換下一種，每個組合只會照「硬幣的順序」被數到一次。",
+   "ex": [
+    "coins = [1, 2, 5]，amount = 5，一開始 dp = [1, 0, 0, 0, 0, 0]",
+    "只用 1：dp = [1, 1, 1, 1, 1, 1]（每個金額都只有「全部用 1」一種）",
+    "再加入 2：dp[x] += dp[x − 2]，dp = [1, 1, 2, 2, 3, 3]",
+    "再加入 5：dp[5] += dp[0]，dp = [1, 1, 2, 2, 3, 4]，答案 4（5、2+2+1、2+1+1+1、1+1+1+1+1）",
+    "外層和內層對調（外層跑金額）會算成「排列」：1+2 和 2+1 各算一次，同一個例子會得到 9"
+   ],
+   "cpp": "// 每種硬幣可以用無限次，湊出 amount 有幾種組合\nint change(int amount,\n           vector<int>& coins) {\n    // dp[x]：湊出 x 的組合數\n    vector<long long> dp(amount + 1, 0);\n    // 湊出 0：什麼都不拿，1 種\n    dp[0] = 1;\n    // 外層跑硬幣：1+2 和 2+1 只算一次\n    for (int c : coins)\n        // 正著跑：同一種硬幣可以重複用\n        for (int x = c; x <= amount; x++)\n            dp[x] += dp[x - c];\n    return dp[amount];\n}",
+   "py": "# 每種硬幣可以用無限次，湊出 amount 有幾種組合\ndef change(amount, coins):\n    # dp[x]：湊出 x 的組合數\n    dp = [0] * (amount + 1)\n    # 湊出 0：什麼都不拿，1 種\n    dp[0] = 1\n    # 外層跑硬幣：1+2 和 2+1 只算一次\n    for c in coins:\n        # 正著跑：同一種硬幣可以重複用\n        for x in range(c, amount + 1):\n            dp[x] += dp[x - c]\n    return dp[amount]"
+  },
+  "pit": [
+   "0/1 背包一維寫法的容量正著跑：同一樣東西會被拿很多次（容量 4、只有一樣 (1, 15)，會算出 60）",
+   "倒著跑的下界要是 w[i]（Python 寫 range(W, w[i] - 1, -1)）：跑到比 w[i] 小，c − w[i] 變負數，C++ 越界，Python 會悄悄讀到串列最後面，答案錯了也不報錯",
+   "dp 要開 W + 1 格（dp[0] 到 dp[W]），而且初始值要想清楚：求最大價值是 0、問能不能湊出是 dp[0] = true、數幾種是 dp[0] = 1",
+   "分割等和子集要先檢查總和是不是奇數；奇數直接回傳 false，不然 sum / 2 會被無條件捨去，答案可能錯",
+   "數組合時外層跑硬幣、內層跑金額；寫反會把 1+2 和 2+1 算成兩種。組合數可能很大，C++ 用 long long 比較保險"
+  ],
+  "demo": {
+   "lc": "partition-equal-subset-sum",
+   "zh": "416. 分割等和子集",
+   "d": "M",
+   "inp": "nums = [1,5,11,5]（可以分成 [1,5,5] 和 [11]），以及 nums = [1,2,3,5]（分不出來）",
+   "talk": "兩組的和要一樣，代表每組都是總和的一半，所以問題變成：能不能從陣列挑一些數，和剛好是 half。每個數選或不選、只能用一次，就是 0/1 背包。dp[c] 存「能不能湊出 c」，dp[0] = true；每個數 x 讓容量從 half 倒著跑到 x，dp[c] = dp[c] || dp[c − x]。總和是奇數直接回傳 false。時間 O(n × half)、空間 O(half)。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nbool canPartition(vector<int>& nums) {\n    int sum = 0;\n    for (int x : nums) sum += x;\n    // 總和是奇數，不可能分成一樣的兩半\n    if (sum % 2 == 1) return false;\n    int half = sum / 2;\n    // dp[c]：能不能挑一些數，和剛好是 c\n    vector<bool> dp(half + 1, false);\n    // 什麼都不挑，和是 0\n    dp[0] = true;\n    for (int x : nums)\n        // 倒著跑：每個數只能用一次\n        for (int c = half; c >= x; c--)\n            dp[c] = dp[c] || dp[c - x];\n    return dp[half];\n}\n\nint main() {\n    vector<int> a = {1, 5, 11, 5};\n    vector<int> b = {1, 2, 3, 5};\n    cout << boolalpha\n         << canPartition(a) << \" \"\n         << canPartition(b) << endl;\n}",
+   "py": "def can_partition(nums):\n    total = sum(nums)\n    # 總和是奇數，不可能分成一樣的兩半\n    if total % 2 == 1:\n        return False\n    half = total // 2\n    # dp[c]：能不能挑一些數，和剛好是 c\n    dp = [False] * (half + 1)\n    # 什麼都不挑，和是 0\n    dp[0] = True\n    for x in nums:\n        # 倒著跑：每個數只能用一次\n        for c in range(half, x - 1, -1):\n            dp[c] = dp[c] or dp[c - x]\n    return dp[half]\n\nprint(can_partition([1, 5, 11, 5]),\n      can_partition([1, 2, 3, 5]))",
+   "out": {
+    "cpp": "true false",
+    "py": "True False"
+   }
+  },
+  "more": [
+   [
+    "target-sum",
+    "494. 目標和",
+    "M"
+   ],
+   [
+    "last-stone-weight-ii",
+    "1049. 最後一塊石頭的重量 II",
+    "M"
+   ],
+   [
+    "coin-change-ii",
+    "518. 零錢兌換 II",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "OI Wiki：背包 DP",
+    "https://oi-wiki.org/dp/knapsack/",
+    "簡體中文。0-1 背包、完全背包、多重背包，附「為什麼要倒著跑」的說明"
+   ],
+   [
+    "維基百科：背包問題",
+    "https://zh.wikipedia.org/wiki/背包问题",
+    "繁／簡中文。問題的定義、各種變形與歷史"
+   ]
+  ]
+ },
  "bit": {
   "an": "像一排電燈開關：每個 bit 是一盞燈。XOR 就是「按一下切換」，同一個開關按兩下等於沒按。",
   "idea": [
