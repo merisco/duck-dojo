@@ -61,6 +61,13 @@ HARNESS = {
                  'void p(vector<int> v) { for (int x : v) cout << x << " "; cout << "| "; }\n'
                  'int main() { p(f({1, 3, -1, -3, 5, 3, 6, 7}, 3)); p(f({9, 8, 7, 1, 2}, 2)); p(f({4, 2}, 1)); cout << endl; }\n', '3 3 5 5 6 7 | 9 8 7 2 | 4 2 |'),
  ('mq', 'py'): ('from collections import deque\ndef f(nums, k):\n{code4}\nprint(f([1, 3, -1, -3, 5, 3, 6, 7], 3), f([9, 8, 7, 1, 2], 2), f([4, 2], 1))\n', '[3, 3, 5, 5, 6, 7] [9, 8, 7, 2] [4, 2]'),
+ ('bst', 'cpp'): (CPP_HEAD + 'struct TreeNode { int val; TreeNode *left, *right; TreeNode(int v) : val(v), left(nullptr), right(nullptr) {} };\n{code}\n'
+                  'TreeNode* N(int v, TreeNode* l = nullptr, TreeNode* r = nullptr) { TreeNode* t = new TreeNode(v); t->left = l; t->right = r; return t; }\n'
+                  'bool ok(TreeNode* t) { return valid(t, LONG_MIN, LONG_MAX); }\n'
+                  'int main() { cout << ok(N(2, N(1), N(3))) << ok(N(5, N(4), N(6, N(3), N(7)))) << ok(N(5, N(6))) << ok(N(INT_MIN)) << ok(N(2, N(2))) << ok(nullptr) << endl; }\n', '100101'),
+ ('bst', 'py'): ('class TreeNode:\n    def __init__(self, val):\n        self.val, self.left, self.right = val, None, None\n{code}\n'
+                 'def ino(n):\n    return ino(n.left) + [n.val] + ino(n.right) if n else []\n'
+                 'r = None\nfor x in [5, 3, 8, 1, 4]:\n    r = insert(r, x)\nprint(ino(r), r.val, r.left.right.val, insert(None, 7).val)\n', '[1, 3, 4, 5, 8] 5 4 7'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),

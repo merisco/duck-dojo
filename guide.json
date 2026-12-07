@@ -722,6 +722,94 @@
    ]
   ]
  },
+ "bst": {
+  "an": "像玩「猜數字」：每問一次「比 8 大還是小？」，就能把一半的可能丟掉。二元搜尋樹把資料排成一棵樹，每個節點都是一次「比大小」的分岔：比它小的都在左邊、比它大的都在右邊，找東西時一路比下去，不用每個都看。",
+  "idea": [
+   "每個節點：整棵左子樹都比它小、整棵右子樹都比它大（不只是左右小孩，是下面全部）",
+   "找值、插入都從根開始比：小往左、大往右，一路走到底，花的時間是「樹高」",
+   "樹長得平均時，樹高約 log n，所以是 O(log n)；如果依序插入 1, 2, 3, 4, 5，會長成一條斜線，退化成 O(n)",
+   "中序遍歷（左 → 根 → 右）剛好由小到大，第 k 小就是中序走到的第 k 個"
+  ],
+  "when": [
+   "題目說「二元搜尋樹」：找值、插入、刪除、驗證是不是 BST",
+   "BST 的第 k 小、排好序的輸出 → 中序遍歷",
+   "BST 上找兩個節點的最近公共祖先：比大小就知道往左還是往右",
+   "C++ 的 set／map 底層就是平衡的二元搜尋樹，要「有序又能快速插入刪除」時直接用它們"
+  ],
+  "ex": {
+   "t": "BST：根 8，左子 3（3 下面有 1、6），右子 10（10 的右子 14）。找 6，再插入 7",
+   "s": [
+    "找 6：6 < 8，往左走到 3",
+    "6 > 3，往右走到 6，找到了，只看了 3 個節點",
+    "插入 7：7 < 8 往左到 3；7 > 3 往右到 6",
+    "7 > 6，要往右，但 6 的右邊是空的 → 把 7 放在這裡",
+    "中序遍歷變成 1, 3, 6, 7, 8, 10, 14，仍然由小到大"
+   ]
+  },
+  "cpp": "// 找值：小往左、大往右\nTreeNode* search(TreeNode* node,\n                 int target) {\n    while (node &&\n           node->val != target) {\n        if (target < node->val)\n            node = node->left;\n        else\n            node = node->right;\n    }\n    // 找不到會走到 nullptr\n    return node;\n}\n\n// 插入：走到空位就放進去\nTreeNode* insert(TreeNode* node,\n                 int x) {\n    if (!node) return new TreeNode(x);\n    // 要接住回傳值，新節點才掛得上去\n    if (x < node->val)\n        node->left =\n            insert(node->left, x);\n    else\n        node->right =\n            insert(node->right, x);\n    return node;\n}",
+  "py": "# 找值：小往左、大往右\ndef search(node, target):\n    while node and node.val != target:\n        if target < node.val:\n            node = node.left\n        else:\n            node = node.right\n    # 找不到會走到 None\n    return node\n\n# 插入：走到空位就放進去\ndef insert(node, x):\n    if not node:\n        return TreeNode(x)\n    # 要接住回傳值，新節點才掛得上去\n    if x < node.val:\n        node.left = insert(node.left, x)\n    else:\n        node.right = insert(\n            node.right, x)\n    return node",
+  "tpl2": {
+   "t": "進階：驗證是不是 BST（帶著上下界往下走）",
+   "note": "只檢查「左小孩 < 自己 < 右小孩」不夠：右子樹裡比根還小的孫子會被漏掉。正確做法是每個節點都帶著一個允許的範圍 (lo, hi) 往下走：往左走時上界變成自己，往右走時下界變成自己。另一個做法是中序遍歷，檢查每個數是不是都比前一個大。",
+   "ex": [
+    "根 5，左子 4，右子 6；6 的左子 3、右子 7",
+    "只看父子：4 < 5 < 6、3 < 6 < 7，看起來都對",
+    "帶範圍：5 的範圍 (−∞, ∞)；往右走，6 的範圍 (5, ∞)",
+    "再往左走，3 的範圍是 (5, 6)，3 不在裡面 → 不是 BST"
+   ],
+   "cpp": "// lo < node->val < hi 才合法\nbool valid(TreeNode* node,\n           long lo, long hi) {\n    if (!node) return true;\n    if (node->val <= lo ||\n        node->val >= hi)\n        return false;\n    // 往左：上界變成自己\n    // 往右：下界變成自己\n    return valid(node->left,\n                 lo, node->val) &&\n           valid(node->right,\n                 node->val, hi);\n}\n// 一開始沒有上下界：\n// valid(root, LONG_MIN, LONG_MAX)",
+   "py": "# lo < node.val < hi 才合法\ndef valid(node, lo, hi):\n    if not node:\n        return True\n    if not (lo < node.val < hi):\n        return False\n    # 往左：上界變成自己\n    # 往右：下界變成自己\n    v = node.val\n    return (valid(node.left, lo, v) and\n            valid(node.right, v, hi))\n# 一開始沒有上下界：\n# valid(root, -math.inf, math.inf)"
+  },
+  "pit": [
+   "驗證 BST 只比父子不夠：右子樹裡的每個數都要比根大，要一路往下傳上下界",
+   "C++ 上下界不要用 INT_MIN／INT_MAX：節點值剛好是 INT_MIN 時，val <= lo 會被誤判成不合法，要用 long（LONG_MIN、LONG_MAX）",
+   "遞迴插入要接住回傳值：寫 node->left = insert(node->left, x)；只寫 insert(node->left, x) 新節點掛不上去",
+   "LeetCode 的 BST 通常不允許重複值，所以驗證時「等於」也算不合法（<= lo、>= hi 就回傳 false）",
+   "依序插入已經排好的資料，樹會變成一條斜線，找值退化成 O(n)；實務上用會自動平衡的 set／map"
+  ],
+  "demo": {
+   "lc": "validate-binary-search-tree",
+   "zh": "98. 驗證二元搜尋樹",
+   "d": "M",
+   "inp": "root = [2, 1, 3] 與 root = [5, 1, 4, null, null, 3, 6]",
+   "talk": "最直覺的錯誤是只比父子。正確做法是遞迴時帶著允許的範圍 (lo, hi)：往左上界變成自己、往右下界變成自己，每個節點都要嚴格落在範圍內。每個節點看一次，O(n) 時間、O(h) 遞迴深度（h 是樹高）。也可以說另一種做法：中序遍歷一定嚴格遞增，邊走邊和前一個比。邊界測試：空樹（true）、只有一個節點、節點值剛好是 INT_MIN／INT_MAX（所以上下界用 long）、重複值 [2, 2, 2]（false）。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct TreeNode {\n    int val; TreeNode *left, *right;\n    TreeNode(int v)\n        : val(v), left(nullptr),\n          right(nullptr) {}\n};\n\n// lo < node->val < hi 才合法\nbool valid(TreeNode* node,\n           long lo, long hi) {\n    if (!node) return true;\n    if (node->val <= lo ||\n        node->val >= hi)\n        return false;\n    // 往左：上界變成自己\n    // 往右：下界變成自己\n    return valid(node->left,\n                 lo, node->val) &&\n           valid(node->right,\n                 node->val, hi);\n}\n\nbool isValidBST(TreeNode* root) {\n    return valid(root,\n                 LONG_MIN, LONG_MAX);\n}\n\nint main() {\n    //   2\n    //  1 3\n    TreeNode* a = new TreeNode(2);\n    a->left = new TreeNode(1);\n    a->right = new TreeNode(3);\n    //   5\n    //  1 4\n    //   3 6\n    TreeNode* b = new TreeNode(5);\n    b->left = new TreeNode(1);\n    b->right = new TreeNode(4);\n    b->right->left = new TreeNode(3);\n    b->right->right = new TreeNode(6);\n    cout << boolalpha\n         << isValidBST(a) << \" \"\n         << isValidBST(b) << endl;\n}",
+   "py": "class TreeNode:\n    def __init__(self, val,\n                 left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef is_valid_bst(root):\n    # lo < node.val < hi 才合法\n    def valid(node, lo, hi):\n        if not node:\n            return True\n        if not (lo < node.val < hi):\n            return False\n        # 往左：上界變成自己\n        # 往右：下界變成自己\n        v = node.val\n        L = valid(node.left, lo, v)\n        R = valid(node.right, v, hi)\n        return L and R\n    inf = float('inf')\n    return valid(root, -inf, inf)\n\n#   2\n#  1 3\na = TreeNode(2, TreeNode(1),\n             TreeNode(3))\n#   5\n#  1 4\n#   3 6\nsub = TreeNode(4, TreeNode(3),\n               TreeNode(6))\nb = TreeNode(5, TreeNode(1), sub)\nprint(is_valid_bst(a),\n      is_valid_bst(b))",
+   "out": {
+    "cpp": "true false",
+    "py": "True False"
+   }
+  },
+  "more": [
+   [
+    "search-in-a-binary-search-tree",
+    "700. 二元搜尋樹中的搜尋",
+    "E"
+   ],
+   [
+    "kth-smallest-element-in-a-bst",
+    "230. 二元搜尋樹中第 K 小的元素",
+    "M"
+   ],
+   [
+    "delete-node-in-a-bst",
+    "450. 刪除二元搜尋樹中的節點",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "OI Wiki：二叉搜索樹",
+    "https://oi-wiki.org/ds/bst/",
+    "簡體中文。定義、找值、插入、刪除與中序遍歷，附圖和程式碼"
+   ],
+   [
+    "維基百科：二元搜尋樹",
+    "https://zh.wikipedia.org/wiki/二元搜尋樹",
+    "繁／簡中文。概念、時間複雜度，以及為什麼會退化、需要平衡樹"
+   ]
+  ]
+ },
  "trie": {
   "an": "像手機輸入法的聯想字：打「台」就分岔出「台北」「台南」，相同的開頭共用同一條路。",
   "idea": [
