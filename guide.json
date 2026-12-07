@@ -1189,6 +1189,94 @@
    ]
   ]
  },
+ "dijk": {
+  "an": "像用地圖 App 找最快的路：從家出發，先確定「離家最近」的那個路口，再從它往外看鄰居能不能因此變近；每次都挑「目前最近、還沒確定」的地點，像水波一圈一圈往外擴，擴到哪裡，那裡的最短距離就定下來了。",
+  "idea": [
+   "dist[v] 記「目前知道」從起點到 v 的最短距離；一開始起點是 0，其他都是無限大",
+   "每一輪從最小堆積拿出距離最小的節點 u：邊長都不是負的，繞別的路只會更遠，所以 u 的距離確定了",
+   "鬆弛：看 u 的每條邊 u → v（長度 w），如果 dist[u] + w < dist[v]，就更新 dist[v] 並把 (新距離, v) 放進堆積",
+   "同一個點可能被放進堆積好幾次；拿出來時距離比 dist 大，就是過期的紀錄，直接跳過。複雜度 O(E log E)"
+  ],
+  "when": [
+   "邊有長度（權重），問「從一個起點到其他點最短要多少」：最短時間、最少花費、最短距離",
+   "所有邊長都 ≥ 0；有負的邊不能用（要改用 Bellman-Ford）",
+   "每條邊都一樣長（例如每走一步算 1）時，用圖論那關的 BFS 就好，更簡單",
+   "網格上每一格的花費不同、可以上下左右走時，把每一格當成節點（見下面的進階）"
+  ],
+  "ex": {
+   "t": "有向圖：0 → 1 長 4、0 → 2 長 1、2 → 1 長 2、1 → 3 長 1、2 → 3 長 5，從 0 出發",
+   "s": [
+    "dist = [0, ∞, ∞, ∞]，堆積裡有 (0, 0)",
+    "拿出 (0, 0)：0 → 1 得 4、0 → 2 得 1，dist = [0, 4, 1, ∞]，放進 (1, 2)、(4, 1)",
+    "拿出最小的 (1, 2)：2 → 1 得 1 + 2 = 3 < 4，更新；2 → 3 得 6，dist = [0, 3, 1, 6]",
+    "拿出 (3, 1)：1 → 3 得 3 + 1 = 4 < 6，更新，dist = [0, 3, 1, 4]",
+    "拿出 (4, 1)：4 > dist[1] = 3，是之前放的舊紀錄，跳過；之後的 (4, 3)、(6, 3) 也不會再更新任何點",
+    "答案 dist = [0, 3, 1, 4]：到 1 走 0 → 2 → 1 比直接走 0 → 1 還近"
+   ]
+  },
+  "cpp": "// adj[u] 放 {v, w}：u 到 v 長度 w\nvector<vector<pair<int, int>>> adj;\nusing P = pair<int, int>;  // {距離, 節點}\n\nvector<int> dijkstra(int src) {\n    int n = adj.size();\n    vector<int> dist(n, INT_MAX);\n    // greater：距離小的先出來\n    priority_queue<P, vector<P>,\n                   greater<P>> pq;\n    dist[src] = 0;\n    pq.push({0, src});\n    while (!pq.empty()) {\n        auto [d, u] = pq.top();\n        pq.pop();\n        // 過期的紀錄：已有更短的，跳過\n        if (d > dist[u]) continue;\n        for (auto [v, w] : adj[u])\n            if (d + w < dist[v]) {\n                dist[v] = d + w;\n                pq.push({dist[v], v});\n            }\n    }\n    return dist;\n}",
+  "py": "import heapq\nimport math\n\n# adj[u] 放 (v, w)：u 到 v 長度 w\ndef dijkstra(adj, src):\n    dist = [math.inf] * len(adj)\n    dist[src] = 0\n    pq = [(0, src)]  # (距離, 節點)\n    while pq:\n        d, u = heapq.heappop(pq)\n        # 過期的紀錄：已有更短的，跳過\n        if d > dist[u]:\n            continue\n        for v, w in adj[u]:\n            if d + w < dist[v]:\n                dist[v] = d + w\n                heapq.heappush(\n                    pq, (dist[v], v))\n    return dist",
+  "tpl2": {
+   "t": "進階：網格上的 Dijkstra",
+   "note": "每一格有一個花費，從左上走到右下、可以上下左右走，經過的格子（含起點）花費加總最小是多少？把每一格當節點、走進鄰居的花費當邊長，就是 Dijkstra。堆積裡放 (目前花費, 列, 行)；因為拿出來的點距離已經確定，第一次拿出終點就可以直接回傳。只能往右、往下走時用二維 DP 就好；能往回走，DP 的順序就不成立了，要用 Dijkstra。",
+   "ex": [
+    "g = [[1, 9, 1, 1, 1], [1, 9, 1, 9, 1], [1, 1, 1, 9, 1]]，中間有兩道 9 的牆",
+    "只往右、往下走，最少也要經過一格 9，加總 15",
+    "Dijkstra 會找到：往下走到底 → 往右 → 往上繞過第二道牆 → 往右 → 往下，11 格都是 1，答案 11"
+   ],
+   "cpp": "// 狀態：{目前花費, 列, 行}\nusing T = tuple<int, int, int>;\n\nint minCost(vector<vector<int>>& g) {\n    int m = g.size(), n = g[0].size();\n    vector<vector<int>> dist(m,\n        vector<int>(n, INT_MAX));\n    priority_queue<T, vector<T>,\n                   greater<T>> pq;\n    dist[0][0] = g[0][0];\n    pq.push({g[0][0], 0, 0});\n    int dr[] = {1, -1, 0, 0};\n    int dc[] = {0, 0, 1, -1};\n    while (!pq.empty()) {\n        auto [d, r, c] = pq.top();\n        pq.pop();\n        if (d > dist[r][c]) continue;\n        // 第一次拿出終點，就是答案\n        if (r == m - 1 && c == n - 1)\n            return d;\n        for (int k = 0; k < 4; k++) {\n            int nr = r + dr[k];\n            int nc = c + dc[k];\n            if (nr < 0 || nr >= m ||\n                nc < 0 || nc >= n)\n                continue;\n            int nd = d + g[nr][nc];\n            if (nd < dist[nr][nc]) {\n                dist[nr][nc] = nd;\n                pq.push({nd, nr, nc});\n            }\n        }\n    }\n    return -1;\n}",
+   "py": "def min_cost(g):\n    m, n = len(g), len(g[0])\n    dist = [[math.inf] * n\n            for _ in range(m)]\n    dist[0][0] = g[0][0]\n    # (目前花費, 列, 行)\n    pq = [(g[0][0], 0, 0)]\n    while pq:\n        d, r, c = heapq.heappop(pq)\n        if d > dist[r][c]:\n            continue\n        # 第一次拿出終點，就是答案\n        if (r, c) == (m - 1, n - 1):\n            return d\n        for dr, dc in ((1, 0), (-1, 0),\n                       (0, 1), (0, -1)):\n            nr, nc = r + dr, c + dc\n            if not (0 <= nr < m and\n                    0 <= nc < n):\n                continue\n            nd = d + g[nr][nc]\n            if nd < dist[nr][nc]:\n                dist[nr][nc] = nd\n                heapq.heappush(\n                    pq, (nd, nr, nc))\n    return -1"
+  },
+  "pit": [
+   "C++ 的 priority_queue 預設是大的先出來，要寫 priority_queue<P, vector<P>, greater<P>> 才是小的先出來；Python 的 heapq 本來就是小的先出來",
+   "放進堆積要寫成 (距離, 節點)，距離放前面，堆積才會依距離排序；寫成 (節點, 距離) 會變成依編號排",
+   "邊長有負數不能用：已經確定的點之後可能因為一條負的邊又變短，課本寫法會算錯，模板寫法可能反覆展開、遇到負環還會無窮迴圈；改用 Bellman-Ford",
+   "dist 一開始要是無限大（C++ INT_MAX、Python math.inf），不能是 0 或 -1，否則 d + w < dist[v] 永遠不成立",
+   "少了「d > dist[u] 就跳過」答案通常還是對的，但同一個點會被展開很多次，遇到大測資會超時"
+  ],
+  "demo": {
+   "lc": "network-delay-time",
+   "zh": "743. 網路延遲時間",
+   "d": "M",
+   "inp": "times = [[2,1,1],[2,3,1],[3,4,1]]、n = 4、k = 2，以及 times = [[1,2,1]]、n = 2、k = 2",
+   "talk": "從 k 發訊號，每台電腦收到的時間就是 k 到它的最短距離，全部收到的時間是這些最短距離裡最大的那個；有一台到不了就回傳 -1。邊長都是正的，所以用 Dijkstra：先把 times 建成鄰接串列，最小堆積每次拿出距離最小的點去鬆弛鄰居，過期的紀錄跳過。時間 O(E log E)、空間 O(n + E)。邊界：節點編號從 1 開始，陣列開 n + 1；k 自己距離 0；有點到不了時 dist 還是無限大。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nusing P = pair<int, int>;  // {距離, 節點}\n\nint networkDelayTime(\n        vector<vector<int>>& times,\n        int n, int k) {\n    // 建圖：adj[u] 放 {v, w}\n    vector<vector<P>> adj(n + 1);\n    for (auto& t : times)\n        adj[t[0]].push_back(\n            {t[1], t[2]});\n    vector<int> dist(n + 1, INT_MAX);\n    priority_queue<P, vector<P>,\n                   greater<P>> pq;\n    dist[k] = 0;\n    pq.push({0, k});\n    while (!pq.empty()) {\n        auto [d, u] = pq.top();\n        pq.pop();\n        // 過期的紀錄：已有更短的，跳過\n        if (d > dist[u]) continue;\n        for (auto [v, w] : adj[u])\n            if (d + w < dist[v]) {\n                dist[v] = d + w;\n                pq.push({dist[v], v});\n            }\n    }\n    // 最晚收到的那一台；有收不到的就是 -1\n    int ans = 0;\n    for (int i = 1; i <= n; i++) {\n        if (dist[i] == INT_MAX)\n            return -1;\n        ans = max(ans, dist[i]);\n    }\n    return ans;\n}\n\nint main() {\n    vector<vector<int>> a = {\n        {2, 1, 1}, {2, 3, 1}, {3, 4, 1}};\n    vector<vector<int>> b = {{1, 2, 1}};\n    cout << networkDelayTime(a, 4, 2)\n         << \" \"\n         << networkDelayTime(b, 2, 2)\n         << endl;\n}",
+   "py": "import heapq\nimport math\n\ndef network_delay_time(times, n, k):\n    # 建圖：adj[u] 放 (v, w)\n    adj = [[] for _ in range(n + 1)]\n    for u, v, w in times:\n        adj[u].append((v, w))\n    dist = [math.inf] * (n + 1)\n    dist[k] = 0\n    pq = [(0, k)]  # (距離, 節點)\n    while pq:\n        d, u = heapq.heappop(pq)\n        # 過期的紀錄：已有更短的，跳過\n        if d > dist[u]:\n            continue\n        for v, w in adj[u]:\n            if d + w < dist[v]:\n                dist[v] = d + w\n                heapq.heappush(\n                    pq, (dist[v], v))\n    # 最晚收到的那一台；有收不到的就是 -1\n    ans = max(dist[1:])\n    return -1 if ans == math.inf else ans\n\na = [[2, 1, 1], [2, 3, 1], [3, 4, 1]]\nb = [[1, 2, 1]]\nprint(network_delay_time(a, 4, 2),\n      network_delay_time(b, 2, 2))",
+   "out": {
+    "cpp": "2 -1",
+    "py": "2 -1"
+   }
+  },
+  "more": [
+   [
+    "path-with-maximum-probability",
+    "1514. 概率最大的路徑",
+    "M"
+   ],
+   [
+    "path-with-minimum-effort",
+    "1631. 最小體力消耗路徑",
+    "M"
+   ],
+   [
+    "number-of-ways-to-arrive-at-destination",
+    "1976. 到達目的地的方案數",
+    "M"
+   ]
+  ],
+  "read": [
+   [
+    "OI Wiki：最短路",
+    "https://oi-wiki.org/graph/shortest-path/",
+    "簡體中文。Dijkstra、Bellman-Ford、Floyd 的比較，附正確性證明與堆積優化的寫法"
+   ],
+   [
+    "維基百科：戴克斯特拉演算法",
+    "https://zh.wikipedia.org/wiki/戴克斯特拉算法",
+    "繁／簡中文。演算法歷史、逐步動畫，以及為什麼不能有負權邊"
+   ]
+  ]
+ },
  "iv": {
   "an": "像排會議室：先把會議照開始時間排好，再一場一場看有沒有跟上一場撞到。",
   "idea": [

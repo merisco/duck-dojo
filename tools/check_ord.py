@@ -96,6 +96,12 @@ HARNESS = {
  ('uf', 'py'): ('parent = list(range(5))\ndef find(x):\n    if parent[x] != x:\n        parent[x] = find(parent[x])\n    return parent[x]\n{code}\n'
                 'print([union(a, b) for a, b in [(0, 1), (1, 2), (3, 4), (2, 0)]], find(0) == find(2), find(0) == find(3))\n',
                 '[True, True, True, False] True False'),
+ # 最短路徑：有向圖 0→1(4) 0→2(1) 2→1(2) 1→3(1) 2→3(5)，從 0 出發，dist 要是 0 3 1 4（到 1 要繞 0→2→1、會有過期紀錄被跳過）
+ ('dijk', 'cpp'): (CPP_HEAD + 'using P = pair<int, int>;\nint main() { vector<vector<P>> adj(4); int e[][3] = {{0,1,4},{0,2,1},{2,1,2},{1,3,1},{2,3,5}};\n'
+                   '  for (auto& x : e) adj[x[0]].push_back({x[1], x[2]});\n  vector<int> dist(4, INT_MAX); priority_queue<P, vector<P>, greater<P>> pq;\n'
+                   '  dist[0] = 0; pq.push({0, 0});\n{code}\n  for (int x : dist) cout << x << " "; cout << endl; }\n', '0 3 1 4'),
+ ('dijk', 'py'): ('import heapq, math\nadj = [[] for _ in range(4)]\nfor u, v, w in [(0, 1, 4), (0, 2, 1), (2, 1, 2), (1, 3, 1), (2, 3, 5)]:\n    adj[u].append((v, w))\n'
+                  'dist = [math.inf] * 4\ndist[0] = 0\npq = [(0, 0)]\n{code}\nprint(dist)\n', '[0, 3, 1, 4]'),
 }
 qs = [q for q in json.loads((root/'questions.json').read_text()) if q[1] == 'ord']
 err = []
