@@ -319,7 +319,7 @@ async def main():
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         await pg.click('#check'); await pg.wait_for_timeout(200)
         if (await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1')).crowns.seg") or 0) < 1: errs.append('seg crown not saved after lesson')
-        if await pg.query_selector('[data-sec-go="6"].lock'): errs.append('Hard 衝刺 review should open after a seg lesson (other units still 準備中)')
+        if not await pg.query_selector('[data-sec-go="6"].lock'): errs.append('Hard 衝刺 review should stay locked after seg until 字串匹配 has a lesson')
         # 辨識模式：307／315 的答案是線段樹；303、239、1438 線段樹也解得出來，線段樹不能當它們的錯誤選項
         for _nm, _ans, _no in (('區域和檢索 - 陣列可修改', '線段樹', []), ('計算右側小於當前元素的個數', '線段樹', ['二分搜尋', '二元搜尋樹']),
                                ('區域和檢索 - 陣列不可變', '前綴和', ['線段樹']), ('滑動窗口最大值', '單調佇列', ['線段樹']), ('絕對差不超過限制的最長連續子陣列', '單調佇列', ['線段樹'])):
@@ -327,9 +327,34 @@ async def main():
             bad = await pg.evaluate("""([r, ans, no]) => { let b = 0;
                 for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o[0] !== ans || q.o.slice(1).some(o => no.includes(o))) b++; } return b; }""", [_row, _ans, _no])
             if bad: errs.append('辨識模式「%s」答案不是%s，或出現了也算對的錯誤選項' % (_nm, _ans))
-        # 準備中的關卡：要顯示、點了只跳提示，不能打開任何東西（字串匹配、狀態壓縮 DP 還在準備中）
-        if not await pg.query_selector('[data-soon="kmp"]'): errs.append('soon node kmp missing')
-        await pg.click('[data-soon="kmp"]'); await pg.wait_for_timeout(200)
+        # 字串匹配關卡（原本是「準備中」）：上完線段樹後目前關卡要變成字串匹配；第一次點先看教學（lps 模板、重複子字串進階、LeetCode 28 範例），
+        # 再走完一堂含排程式碼題的課（C++ 排 kmp 比對），上完後 Hard 衝刺的綜合練習開放（狀態壓縮 DP 還在準備中、不擋）
+        await pg.reload(); await pg.wait_for_timeout(500)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+        if await pg.query_selector('[data-soon="kmp"]'): errs.append('kmp should no longer be 準備中')
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'kmp': errs.append('current unit after seg should be kmp')
+        await pg.click('[data-u="kmp"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="kmp"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('kmp guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'k = lps[k - 1];' not in gt or '重複的子字串' not in gt or 'return L > 0 && n % unit == 0;' not in gt or '28' not in gt or '0 -1 2' not in gt: errs.append('kmp guide missing template, tpl2 or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        n = await lesson('kmp', [1])
+        if not n: errs.append('kmp: lesson had no ord question')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        if (await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1')).crowns.kmp") or 0) < 1: errs.append('kmp crown not saved after lesson')
+        if await pg.query_selector('[data-sec-go="6"].lock'): errs.append('Hard 衝刺 review should open after seg + kmp lessons (狀態壓縮 DP still 準備中)')
+        # 辨識模式：28／459 的答案是字串匹配，雙指針、滑動窗口、雜湊（滾動雜湊）也解得出來，不能當錯誤選項
+        for _nm in ('找出字串中第一個匹配項的下標', '重複的子字串'):
+            _row = _js.loads(_re.search(r'^(\["%s",.*\])(,|\];)$' % _re.escape(_nm), _pl.Path(sys.argv[2]).read_text(), _re.M).group(1))
+            bad = await pg.evaluate("""([r, ans, no]) => { let b = 0;
+                for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o[0] !== ans || q.o.slice(1).some(o => no.includes(o))) b++; } return b; }""", [_row, '字串匹配', ['雙指針', '滑動窗口', '雜湊表']])
+            if bad: errs.append('辨識模式「%s」答案不是字串匹配，或出現了也算對的錯誤選項' % _nm)
+        # 準備中的關卡：要顯示、點了只跳提示，不能打開任何東西（狀態壓縮 DP 還在準備中）
+        if not await pg.query_selector('[data-soon="bitdp"]'): errs.append('soon node bitdp missing')
+        await pg.click('[data-soon="bitdp"]'); await pg.wait_for_timeout(200)
         if await pg.query_selector('#lesson.on') or await pg.query_selector('#uS.on'): errs.append('soon node opened something')
         if not await pg.query_selector('#toast.on'): errs.append('toast not shown for soon node')
         if errs:
@@ -568,7 +593,7 @@ async def main():
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
         # 演算法教學全部關卡都已整理好；題目程式碼框（pre.qc）會用 fitPre 自動縮小字體（最小 10.5px），縮到底還太寬的只列出不擋（改題目程式碼會改到題目 ID、讓複習進度失效）。
-        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'dijk', 'iv', 'greedy', 'dp1', 'dp2', 'knap', 'bit', 'seg'}
+        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'dijk', 'iv', 'greedy', 'dp1', 'dp2', 'knap', 'bit', 'seg', 'kmp'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())

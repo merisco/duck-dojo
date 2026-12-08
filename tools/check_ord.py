@@ -115,6 +115,12 @@ HARNESS = {
                   'int main() { vector<int> a = {1, 3, 5, 7}; tr.assign(16, 0); build(a, 1, 0, 3); update(1, 0, 3, 1, 10);\n'
                   '    cout << tr[1] << " " << query(1, 0, 3, 0, 1) << " " << query(1, 0, 3, 1, 3) << " "; update(1, 0, 3, 3, 0); cout << query(1, 0, 3, 2, 3) << endl; }\n', '23 11 22 5'),
  ('seg', 'py'): ('tr = [0] * 16\n{code}\nbuild([1, 3, 5, 7], 1, 0, 3)\nprint(*tr[1:8], end=" | ")\ntr = [0] * 24\nbuild([2, 4, 6, 8, 10, 12], 1, 0, 5)\nprint(tr[1])\n', '16 4 12 1 3 5 7 | 42'),
+ # 字串匹配：C++ 排 kmp 的比對本體（buildLps 已寫好）；Python 排 build_lps，再用三個字串確認表是對的
+ ('kmp', 'cpp'): (CPP_HEAD + 'vector<int> buildLps(const string& p) {\n    int m = p.size();\n    vector<int> lps(m, 0);\n    int k = 0;\n'
+                  '    for (int i = 1; i < m; i++) {\n        while (k > 0 && p[i] != p[k]) k = lps[k - 1];\n        if (p[i] == p[k]) k++;\n        lps[i] = k;\n    }\n    return lps;\n}\n'
+                  'int kmp(const string& s, const string& p) {\n    int n = s.size(), m = p.size();\n{code4}\n}\n'
+                  'int main() { cout << kmp("abababc", "ababc") << " " << kmp("leetcode", "leeto") << " " << kmp("aaaab", "aab") << " " << kmp("sadbutsad", "sad") << endl; }\n', '2 -1 2 0'),
+ ('kmp', 'py'): ('{code}\nprint(*build_lps("ababc"), "|", *build_lps("aabaaab"), "|", *build_lps("aaab"))\n', '0 0 1 2 0 | 0 1 0 1 2 2 3 | 0 1 2 0'),
 }
 qs = [q for q in json.loads((root/'questions.json').read_text()) if q[1] == 'ord']
 err = []

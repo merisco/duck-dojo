@@ -1811,6 +1811,96 @@
    ]
   ]
  },
+ "kmp": {
+  "an": "像在一本書裡找一句話：你對著句子一個字一個字比，比到第 5 個字才發現不對。笨方法是把手指退回剛剛起點的下一個字重比；聰明的人會想：「我剛剛讀過的那幾個字，尾巴其實就是這句話的開頭」，所以手指不用往回退，直接從那裡接著比。KMP 先把這句話「尾巴和開頭哪裡一樣」記成一張表，比對時就照表跳。",
+  "idea": [
+   "要在長字串 s（長度 n）裡找短字串 p（長度 m）。暴力法每次對不上就把起點往右移一格、p 從頭比，最壞 O(n × m)",
+   "KMP 先算 p 的 lps 表：lps[i] 是 p[0..i] 這一段「開頭 = 結尾」最長有多長（不能是整段自己）。例如 \"abab\" 的開頭 \"ab\" 和結尾 \"ab\" 一樣，lps 是 2",
+   "比對時用 k 記「p 已經對上幾個字」。對不上時 s 的指針 i 不回頭，只讓 k 退到 lps[k − 1]：剛剛對上的 k 個字，尾巴有 lps[k − 1] 個字剛好是 p 的開頭，不用重比",
+   "算 lps 用的是同一招（p 自己跟自己比），所以建表 O(m)、比對 O(n)，總共 O(n + m)"
+  ],
+  "when": [
+   "在長字串裡找某個子字串出現的位置或次數，要求線性時間（LeetCode 28）",
+   "問「開頭和結尾一樣的最長長度」或「字串是不是某一段重複組成」：直接用 lps 表（LeetCode 459、1392）",
+   "面試寫 C++ 可以先說 s.find(p)、Python 說 s.find(p)，再說明它們最壞可能 O(n × m)，KMP 保證 O(n + m)",
+   "要比對很多個不同的單字：用字典樹；只問「兩段一不一樣」：也可以用滾動雜湊"
+  ],
+  "ex": {
+   "t": "在 s = \"abababc\" 裡找 p = \"ababc\"",
+   "s": [
+    "先算 lps(\"ababc\") = [0, 0, 1, 2, 0]：例如 \"abab\" 的開頭 \"ab\" 和結尾 \"ab\" 一樣，所以 lps[3] = 2",
+    "i = 0～3：s 的 a、b、a、b 和 p 的前 4 個字都對上，k = 4",
+    "i = 4：s[4] = 'a'，p[4] = 'c'，對不上。暴力法會把起點退回 s[1] 重來；KMP 查 lps[k − 1] = lps[3] = 2：剛剛對上的 \"abab\" 尾巴 \"ab\" 就是 p 的開頭，k 直接變成 2",
+    "再比 s[4] = 'a' 和 p[2] = 'a'，對上，k = 3；i = 5：'b' 對 p[3]，k = 4",
+    "i = 6：'c' 對 p[4]，k = 5 等於 p 的長度，找到了，起點是 6 − 5 + 1 = 2",
+    "整個過程 s 的指針 i 只往前走、從來沒有退回去，所以比對是 O(n)"
+   ]
+  },
+  "cpp": "// lps[i]：p[0..i] 這一段\n// 「開頭 = 結尾」最長有多長（不能是整段）\nvector<int> buildLps(const string& p) {\n    int m = p.size();\n    vector<int> lps(m, 0);\n    int k = 0;  // 目前對上幾個字\n    for (int i = 1; i < m; i++) {\n        // 對不上：退到「次長」的開頭再試\n        while (k > 0 && p[i] != p[k])\n            k = lps[k - 1];\n        if (p[i] == p[k]) k++;\n        lps[i] = k;\n    }\n    return lps;\n}\n\n// p 在 s 第一次出現的位置，沒有回傳 -1\nint kmp(const string& s,\n        const string& p) {\n    int n = s.size(), m = p.size();\n    vector<int> lps = buildLps(p);\n    int k = 0;  // p 已經對上幾個字\n    for (int i = 0; i < n; i++) {\n        // s 的 i 不回頭，只讓 k 往回退\n        while (k > 0 && s[i] != p[k])\n            k = lps[k - 1];\n        if (s[i] == p[k]) k++;\n        // 對完整個 p：起點是 i − m + 1\n        if (k == m) return i - m + 1;\n    }\n    return -1;\n}",
+  "py": "# lps[i]：p[0..i] 這一段\n# 「開頭 = 結尾」最長有多長（不能是整段）\ndef build_lps(p):\n    lps = [0] * len(p)\n    k = 0  # 目前對上幾個字\n    for i in range(1, len(p)):\n        # 對不上：退到「次長」的開頭再試\n        while k > 0 and p[i] != p[k]:\n            k = lps[k - 1]\n        if p[i] == p[k]:\n            k += 1\n        lps[i] = k\n    return lps\n\n# p 在 s 第一次出現的位置，沒有回傳 -1\ndef kmp(s, p):\n    m = len(p)\n    lps = build_lps(p)\n    k = 0  # p 已經對上幾個字\n    for i in range(len(s)):\n        # s 的 i 不回頭，只讓 k 往回退\n        while k > 0 and s[i] != p[k]:\n            k = lps[k - 1]\n        if s[i] == p[k]:\n            k += 1\n        # 對完整個 p：起點是 i − m + 1\n        if k == m:\n            return i - m + 1\n    return -1",
+  "tpl2": {
+   "t": "進階：用 lps 判斷「重複的子字串」",
+   "note": "lps 表本身就很有用。把整個字串 s（長度 n）算 lps，最後一格 L = lps[n − 1] 是「開頭 = 結尾」最長的長度。如果 s 是某一段重複好幾次組成，最小的那一段長度就是 n − L；所以只要 L > 0 而且 n 能被 n − L 整除，答案就是對的（LeetCode 459）。",
+   "ex": [
+    "s = \"abcabcabc\"：lps = [0, 0, 0, 1, 2, 3, 4, 5, 6]，L = 6",
+    "n − L = 9 − 6 = 3，9 能被 3 整除 → 是 \"abc\" 重複 3 次",
+    "s = \"abcab\"：L = 2，n − L = 3，5 不能被 3 整除 → 不是",
+    "s = \"aaaa\"：L = 3，n − L = 1 → 是 \"a\" 重複 4 次；s = \"ab\"：L = 0 → 不是"
+   ],
+   "cpp": "// s 是不是由某一小段重複好幾次組成\nbool repeated(const string& s) {\n    int n = s.size();\n    vector<int> lps = buildLps(s);\n    int L = lps[n - 1];\n    // 最小重複單位的長度\n    int unit = n - L;\n    return L > 0 && n % unit == 0;\n}",
+   "py": "# s 是不是由某一小段重複好幾次組成\ndef repeated(s):\n    n = len(s)\n    L = build_lps(s)[n - 1]\n    # 最小重複單位的長度\n    unit = n - L\n    return L > 0 and n % unit == 0"
+  },
+  "pit": [
+   "對不上時用 if 只退一次：退完可能還是對不上，要用 while 一直退。例如 \"aaab\"，用 if 算出 lps[3] = 1（錯，\"a\" 和 \"b\" 不一樣），用 while 才是 0",
+   "退的時候寫 k = lps[k]：k 個字對上時要看的是最後一個對上的字 lps[k − 1]；寫成 lps[k] 遇到 \"aaab\" 這種會卡在原地，無限迴圈",
+   "退的時候直接 k = 0：簡單但會漏掉答案。\"aabaaa\" 的最後一格應該是 2，k = 0 算成 1；比對時也會漏掉重疊的位置",
+   "建 lps 時 i 從 0 開始：lps[0] 一定是 0（不能拿整段當開頭），i 要從 1 開始；從 0 開始每個字都跟自己比，lps 變成 [1, 2, …, m]，比對時退到 k = lps[0] = 1 就退不下去，無限迴圈",
+   "while 少了 k > 0：k = 0 時 lps[k − 1] 是 lps[-1]，C++ 越界、Python 會讀到最後一格",
+   "找到之後起點是 i − m + 1（i 是最後一個對上的字），不是 i − m；要找全部位置時，找到後 k = lps[k − 1] 繼續，不要歸 0，才不會漏掉重疊的答案"
+  ],
+  "demo": {
+   "lc": "find-the-index-of-the-first-occurrence-in-a-string",
+   "zh": "28. 找出字串中第一個匹配項的下標",
+   "d": "E",
+   "inp": "haystack = \"sadbutsad\"、needle = \"sad\" → 0；haystack = \"leetcode\"、needle = \"leeto\" → -1；再加一組 \"abababc\" 找 \"ababc\" → 2",
+   "talk": "暴力比對每次對不上起點都要退回去，最壞 O(n × m)，所以我用 KMP。先算 needle 的 lps，lps[i] 是 needle[0..i] 開頭和結尾一樣的最長長度。比對時 k 記 needle 已經對上幾個字，對不上就 while 退到 lps[k − 1]，haystack 的指針不回頭；k 等於 needle 長度時，起點是 i − m + 1。建表 O(m)、比對 O(n)，總共 O(n + m)，額外空間 O(m)。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n    int strStr(string haystack,\n               string needle) {\n        string& s = haystack;\n        string& p = needle;\n        int n = s.size(), m = p.size();\n        // lps[i]：p[0..i] 的「開頭 = 結尾」\n        // 最長有多長（不能是整段）\n        vector<int> lps(m, 0);\n        int k = 0;\n        for (int i = 1; i < m; i++) {\n            while (k > 0 && p[i] != p[k])\n                k = lps[k - 1];\n            if (p[i] == p[k]) k++;\n            lps[i] = k;\n        }\n        // 拿 lps 在 s 裡找 p\n        k = 0;\n        for (int i = 0; i < n; i++) {\n            while (k > 0 && s[i] != p[k])\n                k = lps[k - 1];\n            if (s[i] == p[k]) k++;\n            if (k == m) return i - m + 1;\n        }\n        return -1;\n    }\n};\n\nint main() {\n    Solution sol;\n    vector<pair<string, string>> tests\n        = {{\"sadbutsad\", \"sad\"},\n           {\"leetcode\", \"leeto\"},\n           {\"abababc\", \"ababc\"}};\n    for (auto& [s, p] : tests)\n        cout << sol.strStr(s, p) << \" \";\n    cout << endl;\n}",
+   "py": "class Solution:\n    def strStr(self, haystack, needle):\n        s, p = haystack, needle\n        m = len(p)\n        # lps[i]：p[0..i] 的「開頭 = 結尾」\n        # 最長有多長（不能是整段）\n        lps = [0] * m\n        k = 0\n        for i in range(1, m):\n            while k > 0 and p[i] != p[k]:\n                k = lps[k - 1]\n            if p[i] == p[k]:\n                k += 1\n            lps[i] = k\n        # 拿 lps 在 s 裡找 p\n        k = 0\n        for i in range(len(s)):\n            while k > 0 and s[i] != p[k]:\n                k = lps[k - 1]\n            if s[i] == p[k]:\n                k += 1\n            if k == m:\n                return i - m + 1\n        return -1\n\nsol = Solution()\ntests = [(\"sadbutsad\", \"sad\"),\n         (\"leetcode\", \"leeto\"),\n         (\"abababc\", \"ababc\")]\nfor s, p in tests:\n    print(sol.strStr(s, p), end=\" \")\nprint()",
+   "out": {
+    "cpp": "0 -1 2",
+    "py": "0 -1 2"
+   }
+  },
+  "more": [
+   [
+    "repeated-substring-pattern",
+    "459. 重複的子字串",
+    "E"
+   ],
+   [
+    "longest-happy-prefix",
+    "1392. 最長快樂前綴",
+    "H"
+   ],
+   [
+    "shortest-palindrome",
+    "214. 最短回文串",
+    "H"
+   ]
+  ],
+  "read": [
+   [
+    "OI Wiki：前綴函數與 KMP 算法",
+    "https://oi-wiki.org/string/kmp/",
+    "簡體中文。前綴函數（就是 lps）怎麼線性算出來、KMP 比對與字串週期的應用"
+   ],
+   [
+    "cp-algorithms：Prefix function. Knuth–Morris–Pratt algorithm",
+    "https://cp-algorithms.com/string/prefix-function.html",
+    "英文。一步一步把 O(n³) 的定義優化到 O(n)，附找週期、數前綴出現次數等應用"
+   ]
+  ]
+ },
  "sqlsel": {
   "an": "像在 Excel 裡用篩選：表很大，你先決定要看哪幾欄（SELECT），再用條件把不要的列藏起來（WHERE）。",
   "idea": [
