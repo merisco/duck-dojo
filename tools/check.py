@@ -34,7 +34,7 @@ async def main():
             for k in range(150):
                 if await pg.evaluate("document.querySelector('#check').textContent") == '完成': return seen_ord
                 q = await pg.evaluate("document.querySelector('#lbody .q').textContent")
-                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍', '第二高的薪水', '超過 5 名學生的課', '查找重複的電子郵箱', '計算特殊獎金', '組合兩個表', '超過經理收入的員工', '從不訂購的客戶', '分數排名', '部門工資最高的員工', '上升的溫度', '修復表中的名字', '滑動窗口最大值', '分割等和子集', '零錢兌換 II')) and not await pg.query_selector('#lbody .recd'):
+                if any(k in q for k in ('Two Sum', 'Move Zeroes', 'Valid Parentheses', 'Container With Most Water', '3Sum', '打家劫舍', '第二高的薪水', '超過 5 名學生的課', '查找重複的電子郵箱', '計算特殊獎金', '組合兩個表', '超過經理收入的員工', '從不訂購的客戶', '分數排名', '部門工資最高的員工', '上升的溫度', '修復表中的名字', '滑動窗口最大值', '分割等和子集', '零錢兌換 II', '優美的排列', '兩個陣列最小的異或值之和')) and not await pg.query_selector('#lbody .recd'):
                     errs.append('提到 LeetCode 題名的題目沒有題目背景: ' + q); return seen_ord
                 if await pg.evaluate("document.querySelector('#lbody .kind').textContent") == '辨識模式' and not await pg.query_selector('#lbody .recd'):
                     errs.append('辨識模式題沒有題目說明: ' + q); return seen_ord
@@ -345,18 +345,54 @@ async def main():
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         await pg.click('#check'); await pg.wait_for_timeout(200)
         if (await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1')).crowns.kmp") or 0) < 1: errs.append('kmp crown not saved after lesson')
-        if await pg.query_selector('[data-sec-go="6"].lock'): errs.append('Hard 衝刺 review should open after seg + kmp lessons (狀態壓縮 DP still 準備中)')
+        if not await pg.query_selector('[data-sec-go="6"].lock'): errs.append('Hard 衝刺 review should stay locked after seg + kmp until 狀態壓縮 DP has a lesson')
         # 辨識模式：28／459 的答案是字串匹配，雙指針、滑動窗口、雜湊（滾動雜湊）也解得出來，不能當錯誤選項
         for _nm in ('找出字串中第一個匹配項的下標', '重複的子字串'):
             _row = _js.loads(_re.search(r'^(\["%s",.*\])(,|\];)$' % _re.escape(_nm), _pl.Path(sys.argv[2]).read_text(), _re.M).group(1))
             bad = await pg.evaluate("""([r, ans, no]) => { let b = 0;
                 for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o[0] !== ans || q.o.slice(1).some(o => no.includes(o))) b++; } return b; }""", [_row, '字串匹配', ['雙指針', '滑動窗口', '雜湊表']])
             if bad: errs.append('辨識模式「%s」答案不是字串匹配，或出現了也算對的錯誤選項' % _nm)
-        # 準備中的關卡：要顯示、點了只跳提示，不能打開任何東西（狀態壓縮 DP 還在準備中）
-        if not await pg.query_selector('[data-soon="bitdp"]'): errs.append('soon node bitdp missing')
-        await pg.click('[data-soon="bitdp"]'); await pg.wait_for_timeout(200)
-        if await pg.query_selector('#lesson.on') or await pg.query_selector('#uS.on'): errs.append('soon node opened something')
-        if not await pg.query_selector('#toast.on'): errs.append('toast not shown for soon node')
+        # 狀態壓縮 DP 關卡（原本是「準備中」，最後一關）：上完字串匹配後目前關卡要變成狀態壓縮 DP；第一次點先看教學（工作分配模板、dp[mask][i] 進階、LeetCode 526 範例），
+        # 再走完一堂含排程式碼題的課（Python 排工作分配主迴圈），上完後 Hard 衝刺的綜合練習開放
+        await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.lang = 'py'; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
+        await pg.reload(); await pg.wait_for_timeout(500)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+        if await pg.query_selector('[data-soon]'): errs.append('all algo units are open now, no 準備中 node expected')
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'bitdp': errs.append('current unit after kmp should be bitdp')
+        await pg.click('[data-u="bitdp"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="bitdp"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('bitdp guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'i = bin(mask).count("1")' not in gt or 'dp[mask][i]' not in gt or 'dp[nm][j] = nd' not in gt or '526' not in gt or '2 3 8 36 24679' not in gt: errs.append('bitdp guide missing template, tpl2 or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        n = await lesson('bitdp', [1])
+        if not n: errs.append('bitdp: lesson had no ord question')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        if (await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1')).crowns.bitdp") or 0) < 1: errs.append('bitdp crown not saved after lesson')
+        if await pg.query_selector('[data-sec-go="6"].lock'): errs.append('Hard 衝刺 review should open after seg + kmp + bitdp lessons')
+        # 辨識模式：526／1879 的答案是狀態壓縮 DP，回溯、位元運算（1879 再加貪心）不能當錯誤選項
+        for _nm, _no in (('優美的排列', ['回溯', '位元運算']), ('兩個陣列最小的異或值之和', ['回溯', '位元運算', '貪心'])):
+            _row = _js.loads(_re.search(r'^(\["%s",.*\])(,|\];)$' % _re.escape(_nm), _pl.Path(sys.argv[2]).read_text(), _re.M).group(1))
+            bad = await pg.evaluate("""([r, ans, no]) => { let b = 0;
+                for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o[0] !== ans || q.o.slice(1).some(o => no.includes(o))) b++; } return b; }""", [_row, '狀態壓縮 DP', _no])
+            if bad: errs.append('辨識模式「%s」答案不是狀態壓縮 DP，或出現了也算對的錯誤選項' % _nm)
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        # 準備中的關卡：演算法關卡已全部開放，改用「拿掉狀態壓縮 DP 教學」的頁面副本測試：要顯示、點了只跳提示，不能打開任何東西
+        _src = _pl.Path(sys.argv[2]).read_text()
+        if _src.count('"bitdp": {"an"') != 1: errs.append('準備中測試：找不到 bitdp 教學可以暫時拿掉')
+        _pl.Path('/tmp/_duck_soon.html').write_text(_src.replace('"bitdp": {"an"', '"_soon_test": {"an"'))
+        await pg.goto('file:///tmp/_duck_soon.html'); await pg.wait_for_timeout(500)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+        if not await pg.query_selector('[data-soon="bitdp"]'): errs.append('soon node bitdp missing when its guide is removed')
+        else:
+            await pg.click('[data-soon="bitdp"]'); await pg.wait_for_timeout(200)
+            if await pg.query_selector('#lesson.on') or await pg.query_selector('#uS.on'): errs.append('soon node opened something')
+            if not await pg.query_selector('#toast.on'): errs.append('toast not shown for soon node')
+        await pg.goto('file://' + sys.argv[2]); await pg.wait_for_timeout(600)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         # SQL 課程：從課程選單切到 SQL，第一關「SELECT 與 WHERE」第一次點會先看教學（SQL 模板＋執行結果），再上完一堂含排程式碼題的課
@@ -593,7 +629,7 @@ async def main():
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
         # 演算法教學全部關卡都已整理好；題目程式碼框（pre.qc）會用 fitPre 自動縮小字體（最小 10.5px），縮到底還太寬的只列出不擋（改題目程式碼會改到題目 ID、讓複習進度失效）。
-        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'dijk', 'iv', 'greedy', 'dp1', 'dp2', 'knap', 'bit', 'seg', 'kmp'}
+        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'dijk', 'iv', 'greedy', 'dp1', 'dp2', 'knap', 'bit', 'seg', 'kmp', 'bitdp'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())

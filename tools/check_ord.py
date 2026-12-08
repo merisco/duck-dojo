@@ -121,6 +121,12 @@ HARNESS = {
                   'int kmp(const string& s, const string& p) {\n    int n = s.size(), m = p.size();\n{code4}\n}\n'
                   'int main() { cout << kmp("abababc", "ababc") << " " << kmp("leetcode", "leeto") << " " << kmp("aaaab", "aab") << " " << kmp("sadbutsad", "sad") << endl; }\n', '2 -1 2 0'),
  ('kmp', 'py'): ('{code}\nprint(*build_lps("ababc"), "|", *build_lps("aabaaab"), "|", *build_lps("aaab"))\n', '0 0 1 2 0 | 0 1 0 1 2 2 3 | 0 1 2 0'),
+ # 狀態壓縮 DP：C++／Python 都排工作分配的主迴圈（n、full、dp 已寫好），三組成本表（第三組最佳解要用到 mask = 6 這種後面的狀態）
+ ('bitdp', 'cpp'): (CPP_HEAD + 'int assign(vector<vector<int>>& c) {\n    int n = c.size(), full = 1 << n;\n    vector<int> dp(full, INT_MAX);\n    dp[0] = 0;\n{code4}\n}\n'
+                    'int main() { vector<vector<int>> a = {{9, 2, 7}, {6, 4, 3}, {5, 8, 1}}, b = {{4, 1, 3, 9}, {2, 0, 5, 7}, {3, 2, 2, 1}, {8, 6, 4, 3}}, e = {{9, 9, 1}, {9, 1, 9}, {1, 9, 9}};\n'
+                    '    cout << assign(a) << " " << assign(b) << " " << assign(e) << endl; }\n', '9 8 3'),
+ ('bitdp', 'py'): ('def assign(c):\n    n = len(c)\n    dp = [float("inf")] * (1 << n)\n    dp[0] = 0\n{code4}\n'
+                   'print(assign([[9, 2, 7], [6, 4, 3], [5, 8, 1]]), assign([[4, 1, 3, 9], [2, 0, 5, 7], [3, 2, 2, 1], [8, 6, 4, 3]]), assign([[9, 9, 1], [9, 1, 9], [1, 9, 9]]))\n', '9 8 3'),
 }
 qs = [q for q in json.loads((root/'questions.json').read_text()) if q[1] == 'ord']
 err = []

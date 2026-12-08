@@ -3658,5 +3658,83 @@
     "英文。SQL 課程最後一關，學完可以回頭把 197、1141、1193、1667、1683 都試一次"
    ]
   ]
+ },
+ "bitdp": {
+  "an": "像一張集點卡：卡上有 n 格，每格「蓋了章」或「還沒蓋」。整張卡長什麼樣子，可以用一個二進位數字記下來，例如 4 格的卡蓋了第 0、2 格，就是 0101 = 5。狀態壓縮 DP 就是把「哪些東西已經用過」這張集點卡當成 DP 的狀態：dp[卡的樣子] = 走到這個樣子時最好的答案。",
+  "idea": [
+   "有些題目要記「n 個東西裡哪些已經用過」，而且 n 很小（大約 20 以內）。用一個整數 mask 的第 j 位表示第 j 個東西用過沒，總共 2ⁿ 種狀態（n = 20 約 100 萬）",
+   "三個常用位元操作：mask >> j & 1 看第 j 個用過沒；mask | (1 << j) 把第 j 個標成用過；C++ __builtin_popcount(mask)、Python bin(mask).count(\"1\") 算用了幾個",
+   "dp[mask] = 用掉 mask 這些東西時的最好答案。從 dp[mask] 再挑一個還沒用的 j，更新 dp[mask | (1 << j)]",
+   "多標一個 1，數字一定變大，所以 mask 從 0 往上跑，輪到 dp[mask] 時它已經算完。時間 O(2ⁿ × n)"
+  ],
+  "when": [
+   "n 個人分配 n 份工作、n 個數排成一列，要找最好的分法或數有幾種，而且 n ≤ 20 左右（LeetCode 526、1879）",
+   "要「每個點都走到」的最短路（旅行推銷員）：狀態要多記最後停在哪，dp[mask][i]（LeetCode 847）",
+   "看到 n ≤ 12～20、又要記「哪些用過」就想到它；n 到 50、100 就不行了，2ⁿ 太大",
+   "回溯也能試所有排列，但有 n! 種；狀態壓縮把「用過同一組、只是順序不同」的情況合併成一格。n = 12 時，12! 約 4.8 億，2¹² × 12 只有約 5 萬"
+  ],
+  "ex": {
+   "t": "3 個人做 3 份工作，cost[人][工作] = [[9, 2, 7], [6, 4, 3], [5, 8, 1]]，每人做一份，總成本最少多少？",
+   "s": [
+    "mask 的第 j 位是 1 代表工作 j 已經有人做（寫成二進位時最右邊是工作 0）。mask 裡有幾個 1，就代表前幾個人已經分好，下一個要分的人是 popcount(mask)",
+    "dp[000] = 0（還沒分任何人），其他先設成無限大",
+    "分人 0：dp[001] = 9（做工作 0）、dp[010] = 2（工作 1）、dp[100] = 7（工作 2）",
+    "分人 1：dp[011] = min(dp[001] + 4, dp[010] + 6) = min(13, 8) = 8；dp[101] = min(9 + 3, 7 + 6) = 12；dp[110] = min(2 + 3, 7 + 4) = 5",
+    "分人 2：dp[111] = min(dp[011] + 1, dp[101] + 8, dp[110] + 5) = min(9, 20, 10) = 9",
+    "答案 9：人 0 做工作 1、人 1 做工作 0、人 2 做工作 2。只算了 8 個狀態；n 變大時，2ⁿ × n 比 n! 個排列少非常多"
+   ]
+  },
+  "cpp": "// c[i][j]：第 i 個人做工作 j 的成本\n// 每人做一份，總成本最少是多少\nint assign(vector<vector<int>>& c) {\n    int n = c.size(), full = 1 << n;\n    // dp[mask]：mask 裡的工作已經分給\n    // 前 popcount(mask) 個人，最少成本\n    vector<int> dp(full, INT_MAX);\n    dp[0] = 0;\n    for (int mask = 0; mask < full;\n         mask++) {\n        if (dp[mask] == INT_MAX)\n            continue;\n        // 下一個要分配的人\n        int i = __builtin_popcount(mask);\n        for (int j = 0; j < n; j++) {\n            // 工作 j 已經有人做了\n            if (mask >> j & 1) continue;\n            int nxt = mask | (1 << j);\n            int v = dp[mask] + c[i][j];\n            dp[nxt] = min(dp[nxt], v);\n        }\n    }\n    return dp[full - 1];\n}",
+  "py": "# c[i][j]：第 i 個人做工作 j 的成本\n# 每人做一份，總成本最少是多少\ndef assign(c):\n    n = len(c)\n    full = 1 << n\n    # dp[mask]：mask 裡的工作已經分給\n    # 前 popcount(mask) 個人，最少成本\n    dp = [float(\"inf\")] * full\n    dp[0] = 0\n    for mask in range(full):\n        # 下一個要分配的人\n        i = bin(mask).count(\"1\")\n        for j in range(n):\n            # 工作 j 已經有人做了\n            if mask >> j & 1:\n                continue\n            nxt = mask | (1 << j)\n            v = dp[mask] + c[i][j]\n            dp[nxt] = min(dp[nxt], v)\n    return dp[full - 1]",
+  "tpl2": {
+   "t": "進階：每個點都要走到的最短路（dp[mask][i]）",
+   "note": "旅行推銷員這類題目：從點 0 出發，每個點都要走到一次，最短要走多遠。只記「走過哪些點」不夠，因為下一步的距離要看你現在站在哪，所以狀態多一維：dp[mask][i] = 走過 mask 這些點、現在停在 i 的最短距離。轉移是從 i 走到還沒去過的 j。時間 O(2ⁿ × n²)，n 大約 15 以內。",
+   "ex": [
+    "4 個點，d = [[0, 1, 4, 6], [1, 0, 2, 5], [4, 2, 0, 3], [6, 5, 3, 0]]，一開始 dp[0001][0] = 0（只走過點 0、停在 0）",
+    "走一步：dp[0011][1] = 1、dp[0101][2] = 4、dp[1001][3] = 6",
+    "走兩步：dp[0111][2] = dp[0011][1] + 2 = 3（0→1→2）；dp[0111][1] = dp[0101][2] + 2 = 6（0→2→1）。同樣走過 0、1、2，停的地方不同，之後能走的距離也不同",
+    "走三步：dp[1111][3] = dp[0111][2] + 3 = 6；答案是 dp[1111][i] 裡最小的 6（0→1→2→3）"
+   ],
+   "cpp": "// d[i][j]：點 i 到點 j 的距離\n// 從點 0 出發、每個點都走到的最短路\nint tsp(vector<vector<int>>& d) {\n    int n = d.size(), full = 1 << n;\n    const int INF = 1e9;\n    // dp[mask][i]：走過 mask、停在 i\n    vector<vector<int>> dp(\n        full, vector<int>(n, INF));\n    dp[1][0] = 0;\n    for (int mask = 1; mask < full;\n         mask++)\n        for (int i = 0; i < n; i++) {\n            int cur = dp[mask][i];\n            if (cur == INF) continue;\n            // 下一步走到還沒去過的 j\n            for (int j = 0; j < n; j++) {\n                if (mask >> j & 1)\n                    continue;\n                int nm = mask | (1 << j);\n                int nd = cur + d[i][j];\n                if (nd < dp[nm][j])\n                    dp[nm][j] = nd;\n            }\n        }\n    auto& last = dp[full - 1];\n    return *min_element(last.begin(),\n                        last.end());\n}",
+   "py": "# d[i][j]：點 i 到點 j 的距離\n# 從點 0 出發、每個點都走到的最短路\ndef tsp(d):\n    n = len(d)\n    full = 1 << n\n    INF = float(\"inf\")\n    # dp[mask][i]：走過 mask、停在 i\n    dp = [[INF] * n for _ in range(full)]\n    dp[1][0] = 0\n    for mask in range(1, full):\n        for i in range(n):\n            cur = dp[mask][i]\n            if cur == INF:\n                continue\n            # 下一步走到還沒去過的 j\n            for j in range(n):\n                if mask >> j & 1:\n                    continue\n                nm = mask | (1 << j)\n                nd = cur + d[i][j]\n                if nd < dp[nm][j]:\n                    dp[nm][j] = nd\n    return min(dp[full - 1])"
+  },
+  "pit": [
+   "C++ 寫 mask & (1 << j) == 0：== 比 & 先算，變成 mask & 0，永遠是 0（g++ -Wall 會警告）。要寫 (mask & (1 << j)) == 0，或用 mask >> j & 1",
+   "把 mask 從左往右讀：13 是二進位 1101，代表第 0、2、3 個用過（最右邊是第 0 個），不是第 0、1、3 個",
+   "dp 開成 n 格或 2 * n 格：狀態有 2ⁿ 個，要開 1 << n 格，迴圈也要跑到 1 << n",
+   "C++ 用 INT_MAX 當無限大，沒先跳過 dp[mask] == INT_MAX 就加成本：會溢位變成負數，反而被 min 選中",
+   "n 太大還硬用：n = 30 就有 10 億個狀態，記憶體和時間都不夠；先看題目限制，n ≤ 20 才考慮",
+   "數「有幾種」時 dp[0] 要是 1（什麼都還沒放也是一種），寫成 0 會全部算成 0"
+  ],
+  "demo": {
+   "lc": "beautiful-arrangement",
+   "zh": "526. 優美的排列",
+   "d": "M",
+   "inp": "n = 2 → 2；n = 3 → 3；再加幾組 n = 4、6、15 → 8、36、24679",
+   "talk": "這題要數 1 到 n 有幾種排法，讓第 pos 個位置的數 x 滿足 x % pos == 0 或 pos % x == 0。回溯要試 n! 種，我改用狀態壓縮 DP：mask 記哪些數已經用過，dp[mask] 是用這些數填好前 popcount(mask) 個位置的排法數。從 dp[0] = 1 開始，每個 mask 試著把還沒用的 x 放到下一個位置，符合條件就加到 dp[mask | bit]。答案是 dp[全部用完]。時間 O(2ⁿ × n)、空間 O(2ⁿ)，n ≤ 15 很快。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n    int countArrangement(int n) {\n        int full = 1 << n;\n        // dp[mask]：用 mask 裡的數字，\n        // 填好前 popcount(mask) 個位置\n        // 有幾種排法\n        vector<int> dp(full, 0);\n        dp[0] = 1;\n        for (int mask = 0; mask < full;\n             mask++) {\n            if (dp[mask] == 0) continue;\n            // 下一個要填第幾個位置\n            int pos = 1 +\n                __builtin_popcount(mask);\n            for (int k = 0; k < n; k++) {\n                // 數字 k + 1 記在第 k 位\n                int x = k + 1;\n                int b = 1 << k;\n                if (mask & b) continue;\n                if (x % pos && pos % x)\n                    continue;\n                dp[mask | b] += dp[mask];\n            }\n        }\n        return dp[full - 1];\n    }\n};\n\nint main() {\n    Solution sol;\n    for (int n : {2, 3, 4, 6, 15})\n        cout << sol.countArrangement(n)\n             << \" \";\n    cout << endl;\n}",
+   "py": "class Solution:\n    def countArrangement(self, n):\n        full = 1 << n\n        # dp[mask]：用 mask 裡的數字，\n        # 填好前 popcount(mask) 個位置\n        # 有幾種排法\n        dp = [0] * full\n        dp[0] = 1\n        for mask in range(full):\n            if dp[mask] == 0:\n                continue\n            # 下一個要填第幾個位置\n            done = bin(mask).count(\"1\")\n            pos = done + 1\n            for k in range(n):\n                # 數字 k + 1 記在第 k 位\n                x, b = k + 1, 1 << k\n                if mask & b:\n                    continue\n                if x % pos and pos % x:\n                    continue\n                dp[mask | b] += dp[mask]\n        return dp[full - 1]\n\nsol = Solution()\nfor n in [2, 3, 4, 6, 15]:\n    ans = sol.countArrangement(n)\n    print(ans, end=\" \")\nprint()",
+   "out": {
+    "cpp": "2 3 8 36 24679",
+    "py": "2 3 8 36 24679"
+   }
+  },
+  "more": [
+   [
+    "minimum-xor-sum-of-two-arrays",
+    "1879. 兩個陣列最小的異或值之和",
+    "H"
+   ],
+   [
+    "shortest-path-visiting-all-nodes",
+    "847. 訪問所有節點的最短路徑",
+    "H"
+   ],
+   [
+    "partition-to-k-equal-sum-subsets",
+    "698. 劃分為 k 個相等的子集",
+    "M"
+   ]
+  ]
  }
 }
