@@ -297,9 +297,39 @@ async def main():
             bad = await pg.evaluate("""([r, ans, no]) => { let b = 0;
                 for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o[0] !== ans || q.o.slice(1).some(o => no.includes(o))) b++; } return b; }""", [_row, _ans, _no])
             if bad: errs.append('辨識模式「%s」答案不是%s，或出現了也算對的錯誤選項' % (_nm, _ans))
-        # 準備中的關卡：要顯示、點了只跳提示，不能打開任何東西（線段樹在 Hard 衝刺單元，後面的關卡也都還在準備中）
-        if not await pg.query_selector('[data-soon="seg"]'): errs.append('soon node seg missing')
-        await pg.click('[data-soon="seg"]'); await pg.wait_for_timeout(200)
+        # 線段樹關卡（原本是「準備中」）：位元運算以前都有皇冠的使用者（C++），目前關卡要變成線段樹（Hard 衝刺第一關）；
+        # 第一次點先看教學（線段樹模板、樹狀陣列進階、307 範例），再走完一堂含排程式碼題的課，上完後 Hard 衝刺的綜合練習開放
+        await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.crowns = s.crowns || {};
+            for (const k of ['cx','hash','two','win','prefix','stack','mq','bs','ll','tree','bst','trie','heap','bt','graph','uf','dijk','iv','greedy','dp1','dp2','knap','bit']) s.crowns[k] = Math.max(1, s.crowns[k] || 0);
+            s.lang = 'cpp'; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
+        await pg.reload(); await pg.wait_for_timeout(500)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+        if await pg.query_selector('[data-soon="seg"]'): errs.append('seg should no longer be 準備中')
+        if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'seg': errs.append('current unit after bit should be seg')
+        if not await pg.query_selector('[data-sec-go="6"].lock'): errs.append('Hard 衝刺 review should be locked before a seg lesson')
+        await pg.click('[data-u="seg"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="seg"]'); await pg.wait_for_timeout(300)
+        if not await pg.query_selector('#gS.on'): errs.append('seg guide not shown on first lesson')
+        else:
+            gt = await pg.text_content('#gB')
+            if 'tr[node] = tr[lc] + tr[rc];' not in gt or '樹狀陣列' not in gt or 'for (; i > 0; i -= i & -i)' not in gt or '307' not in gt or '9 8' not in gt: errs.append('seg guide missing template, tpl2 or demo')
+            await pg.click('#gStart'); await pg.wait_for_timeout(200)
+        n = await lesson('seg', [1])
+        if not n: errs.append('seg: lesson had no ord question')
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
+        await pg.click('#check'); await pg.wait_for_timeout(200)
+        if (await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1')).crowns.seg") or 0) < 1: errs.append('seg crown not saved after lesson')
+        if await pg.query_selector('[data-sec-go="6"].lock'): errs.append('Hard 衝刺 review should open after a seg lesson (other units still 準備中)')
+        # 辨識模式：307／315 的答案是線段樹；303、239、1438 線段樹也解得出來，線段樹不能當它們的錯誤選項
+        for _nm, _ans, _no in (('區域和檢索 - 陣列可修改', '線段樹', []), ('計算右側小於當前元素的個數', '線段樹', ['二分搜尋', '二元搜尋樹']),
+                               ('區域和檢索 - 陣列不可變', '前綴和', ['線段樹']), ('滑動窗口最大值', '單調佇列', ['線段樹']), ('絕對差不超過限制的最長連續子陣列', '單調佇列', ['線段樹'])):
+            _row = _js.loads(_re.search(r'^(\["%s",.*\])(,|\];)$' % _re.escape(_nm), _pl.Path(sys.argv[2]).read_text(), _re.M).group(1))
+            bad = await pg.evaluate("""([r, ans, no]) => { let b = 0;
+                for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o[0] !== ans || q.o.slice(1).some(o => no.includes(o))) b++; } return b; }""", [_row, _ans, _no])
+            if bad: errs.append('辨識模式「%s」答案不是%s，或出現了也算對的錯誤選項' % (_nm, _ans))
+        # 準備中的關卡：要顯示、點了只跳提示，不能打開任何東西（字串匹配、狀態壓縮 DP 還在準備中）
+        if not await pg.query_selector('[data-soon="kmp"]'): errs.append('soon node kmp missing')
+        await pg.click('[data-soon="kmp"]'); await pg.wait_for_timeout(200)
         if await pg.query_selector('#lesson.on') or await pg.query_selector('#uS.on'): errs.append('soon node opened something')
         if not await pg.query_selector('#toast.on'): errs.append('toast not shown for soon node')
         if errs:
@@ -538,7 +568,7 @@ async def main():
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
         # 演算法教學全部關卡都已整理好；題目程式碼框（pre.qc）會用 fitPre 自動縮小字體（最小 10.5px），縮到底還太寬的只列出不擋（改題目程式碼會改到題目 ID、讓複習進度失效）。
-        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'dijk', 'iv', 'greedy', 'dp1', 'dp2', 'knap', 'bit'}
+        ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'dijk', 'iv', 'greedy', 'dp1', 'dp2', 'knap', 'bit', 'seg'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
         G = _j.loads((_root/'guide.json').read_text()); QS = _j.loads((_root/'questions.json').read_text())

@@ -10,7 +10,7 @@
 
 ## 題庫
 `questions.json`，每題一列：`[單元, 類型, 題目, 程式碼, 選項, 解說, 語言, 難度?, 新增日期?, 詳解?]`
-- 單元：cx（時間複雜度） hash two win prefix（前綴和） stack mq（單調佇列） bs ll tree bst（二元搜尋樹） trie heap bt graph uf（併查集） dijk（最短路徑） iv greedy dp1 dp2 knap（背包 DP） bit
+- 單元：cx（時間複雜度） hash two win prefix（前綴和） stack mq（單調佇列） bs ll tree bst（二元搜尋樹） trie heap bt graph uf（併查集） dijk（最短路徑） iv greedy dp1 dp2 knap（背包 DP） bit seg（線段樹）
 - 類型：`mc` 選擇、`fill` 填空（程式碼裡剛好一個 `___`）、`tf` 是非（選項欄放 true/false）、`ord` 排程式碼（Parsons：程式碼欄留空，選項欄依**正確順序**列出 4～7 段程式碼，一段可以用 `\n` 包含多行，總共不超過 10 行；一定要標語言；會順序互換也對的行要合成同一段）
 - `ord` 題要在 `tools/check_ord.py` 有該單元＋語言的測試外框，推送前會把正確順序接起來實際編譯／執行
 - 選項的**第一個是正解**，畫面上會自動打亂
@@ -35,7 +35,7 @@
 ## 大單元
 演算法課程的大單元（`COURSES.algo.sec`）：7 個大單元，每個單元列出包含的關卡。新增關卡時要放進某個單元。每個單元最後有「單元綜合練習」，單元內每關都上過一堂後開放，混合出題。
 
-新增關卡：在 `src/web.html` 的 `U`、該課程的 `COURSES[...].sec` 與 `tools/validate.py` 的 `UNITS` 加上代號（已預先放好 seg kmp bitdp；prefix、mq、bst、uf、dijk、knap 已開放）。guide.json 還沒有這個 key 時，路徑上顯示「準備中」；補上教學後自動開放。
+新增關卡：在 `src/web.html` 的 `U`、該課程的 `COURSES[...].sec` 與 `tools/validate.py` 的 `UNITS` 加上代號（已預先放好 kmp bitdp；prefix、mq、bst、uf、dijk、knap、seg 已開放）。guide.json 還沒有這個 key 時，路徑上顯示「準備中」；補上教學後自動開放。
 
 ## 教學
 `guide.json`：每個單元一份教學，欄位 `an` 生活比喻、`idea` 核心觀念、`when` 什麼時候用、`ex` 一步一步的範例（`t` 題目、`s` 步驟）、`cpp` / `py` 模板、`pit` 常見錯誤。`demo` 完整範例（LeetCode 題號 `lc`、可執行的 `cpp` / `py` 程式、實際執行輸出 `out`、`talk` 面試時怎麼講）、`more` 延伸練習題、`read` 延伸閱讀。範例程式改動後要實際編譯執行，更新 `out`。第一次進某個關卡會先顯示，點關卡也可以隨時看。

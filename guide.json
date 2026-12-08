@@ -1720,6 +1720,97 @@
    ]
   ]
  },
+ "seg": {
+  "an": "像連鎖便利商店的業績報表：總公司不會每次都把 1000 家店的營收一家一家加，而是讓每個區經理先算好自己那區的總和，大區再把小區加起來。問「第 3 到第 700 家店總共賣多少」時，整區都在範圍內的直接拿區經理的數字；某一家店的營收改了，也只要通知它上面那幾層主管更新。",
+  "idea": [
+   "線段樹是一棵二元樹：根管整個陣列 [0, n − 1]，每個節點從中間 m = (l + r) / 2 切開，左小孩管 [l, m]、右小孩管 [m + 1, r]，切到只剩一個元素就是葉子",
+   "每個節點存它那一段的答案（例如總和），值 = 兩個小孩合起來；用陣列 tr 存，節點 node 的小孩是 2 * node 和 2 * node + 1，tr 開 4n 格",
+   "查詢 [ql, qr]：完全沒重疊回傳 0、整段都在範圍內直接用 tr[node]，只重疊一部分才問兩個小孩；單點修改只走從根到葉子那一條路，回來時重算",
+   "建樹 O(n)，修改和查詢都是 O(log n)；前綴和查詢 O(1) 但改一個值要 O(n)，陣列「一直改又一直問」時線段樹比較快"
+  ],
+  "when": [
+   "陣列會被修改，又要一直問某一段的總和、最大值或最小值（LeetCode 307）",
+   "合併方式要滿足「大段的答案 = 兩個小段的答案合起來」：加總、max、min、gcd 都可以",
+   "陣列不會變、只問總和：用前綴和就好，更簡單",
+   "只需要「單點加值＋前綴和」：下面進階的樹狀陣列程式更短；Hard 題「右邊有幾個比我小」常用它"
+  ],
+  "ex": {
+   "t": "a = [1, 3, 5, 7]，查 a[1] + a[2] + a[3]，再把 a[1] 改成 10 後重查",
+   "s": [
+    "建樹：葉子 tr[4]～tr[7] 是 1、3、5、7；tr[2] 管 [0, 1] = 4、tr[3] 管 [2, 3] = 12；根 tr[1] 管 [0, 3] = 16",
+    "查 [1, 3]：根 [0, 3] 只重疊一部分，問兩個小孩",
+    "左小孩 [0, 1] 也只重疊一部分，再往下：葉子 [0] 完全沒重疊回傳 0，葉子 [1] 整段在範圍內回傳 3",
+    "右小孩 [2, 3] 整段在範圍內，直接回傳存好的 12，不用再往下走；答案 0 + 3 + 12 = 15",
+    "把 a[1] 改成 10：根的 m = 1，1 ≤ 1 往左；[0, 1] 的 m = 0，1 > 0 往右，到葉子 [1] 改成 10",
+    "回來的路上重算：[0, 1] = 1 + 10 = 11、根 = 11 + 12 = 23，只改了 3 個節點；重查 [1, 3] 得到 10 + 12 = 22"
+   ]
+  },
+  "cpp": "// tr[node]：[l, r] 這一段的總和\n// 根 node = 1 管整個陣列 [0, n − 1]\n// 左小孩 2 * node、右小孩 2 * node + 1\nvector<int> tr;  // 開 4 * n 格\n\nvoid build(vector<int>& a,\n           int node, int l, int r) {\n    if (l == r) {\n        tr[node] = a[l];\n        return;\n    }\n    int m = (l + r) / 2;\n    int lc = 2 * node, rc = lc + 1;\n    build(a, lc, l, m);\n    build(a, rc, m + 1, r);\n    tr[node] = tr[lc] + tr[rc];\n}\n\n// 把 a[i] 改成 val\nvoid update(int node, int l, int r,\n            int i, int val) {\n    if (l == r) {\n        tr[node] = val;\n        return;\n    }\n    int m = (l + r) / 2;\n    int lc = 2 * node, rc = lc + 1;\n    // 只往 i 所在的那一半走\n    if (i <= m) update(lc, l, m, i, val);\n    else update(rc, m + 1, r, i, val);\n    tr[node] = tr[lc] + tr[rc];\n}\n\n// 求 a[ql] + … + a[qr]\nint query(int node, int l, int r,\n          int ql, int qr) {\n    // 完全沒重疊：不算\n    if (qr < l || r < ql) return 0;\n    // 整段都在範圍內：直接用存好的\n    if (ql <= l && r <= qr)\n        return tr[node];\n    // 只重疊一部分：問兩個小孩\n    int m = (l + r) / 2;\n    int lc = 2 * node, rc = lc + 1;\n    return query(lc, l, m, ql, qr)\n         + query(rc, m + 1, r, ql, qr);\n}\n\n// 用法：tr.assign(4 * n, 0);\n// build(a, 1, 0, n - 1);\n// query(1, 0, n - 1, 左, 右);\n// update(1, 0, n - 1, i, 新值);",
+  "py": "# tr[node]：[l, r] 這一段的總和\n# 根 node = 1 管整個陣列 [0, n − 1]\n# 左小孩 2 * node、右小孩 2 * node + 1\ntr = [0] * (4 * n)\n\ndef build(a, node, l, r):\n    if l == r:\n        tr[node] = a[l]\n        return\n    m = (l + r) // 2\n    lc, rc = 2 * node, 2 * node + 1\n    build(a, lc, l, m)\n    build(a, rc, m + 1, r)\n    tr[node] = tr[lc] + tr[rc]\n\n# 把 a[i] 改成 val\ndef update(node, l, r, i, val):\n    if l == r:\n        tr[node] = val\n        return\n    m = (l + r) // 2\n    lc, rc = 2 * node, 2 * node + 1\n    # 只往 i 所在的那一半走\n    if i <= m:\n        update(lc, l, m, i, val)\n    else:\n        update(rc, m + 1, r, i, val)\n    tr[node] = tr[lc] + tr[rc]\n\n# 求 a[ql] + … + a[qr]\ndef query(node, l, r, ql, qr):\n    # 完全沒重疊：不算\n    if qr < l or r < ql:\n        return 0\n    # 整段都在範圍內：直接用存好的\n    if ql <= l and r <= qr:\n        return tr[node]\n    # 只重疊一部分：問兩個小孩\n    m = (l + r) // 2\n    lc, rc = 2 * node, 2 * node + 1\n    left = query(lc, l, m, ql, qr)\n    right = query(rc, m + 1, r, ql, qr)\n    return left + right\n\n# 用法：build(a, 1, 0, n - 1)\n# query(1, 0, n - 1, 左, 右)\n# update(1, 0, n - 1, i, 新值)",
+  "tpl2": {
+   "t": "進階：樹狀陣列（Fenwick Tree）",
+   "note": "只需要「單點加值＋前綴和」時，樹狀陣列的程式短很多（英文縮寫 BIT，和位元運算那關無關）。索引從 1 開始：bit[i] 管「以 i 結尾、長度 i & -i」的那一段，i & -i 是 i 的二進位最低位的 1（例如 6 是 110 → 2，所以 bit[6] 管 a[5]、a[6]）。求前綴和時 i 每次減掉 i & -i 往前跳，加值時 i 每次加上 i & -i 往後通知，兩個都是 O(log n)。",
+   "ex": [
+    "a = [1, 3, 5, 7] 放在 a[1]～a[4]，一個一個 add 進去後 bit[1]～bit[4] = 1、4、5、16",
+    "bit[1] 管 a[1]；bit[2] 管 a[1]～a[2]，是 4；bit[3] 管 a[3]，是 5；bit[4] 管 a[1]～a[4]，是 16",
+    "prefix(3)：i = 3 加 bit[3] = 5；3 − 1 = 2，加 bit[2] = 4；2 − 2 = 0 停，得到 9",
+    "a[2] + a[3] + a[4] = prefix(4) − prefix(1) = 16 − 1 = 15",
+    "a[2] 加 7（3 變 10）：i = 2 改 bit[2]，2 + 2 = 4 改 bit[4]，4 + 4 = 8 超過 n 停；再查一次得到 22"
+   ],
+   "cpp": "// 樹狀陣列：索引從 1 開始，開 n + 1 格\n// bit[i] 管「以 i 結尾、長度 i & -i」那一段\nvector<int> bit;\n\n// a[i] 加上 delta\nvoid add(int i, int delta) {\n    for (; i <= n; i += i & -i)\n        bit[i] += delta;\n}\n\n// a[1] + a[2] + … + a[i]\nint prefix(int i) {\n    int s = 0;\n    for (; i > 0; i -= i & -i)\n        s += bit[i];\n    return s;\n}\n\n// a[l] + … + a[r]\nint rangeSum(int l, int r) {\n    return prefix(r) - prefix(l - 1);\n}",
+   "py": "# 樹狀陣列：索引從 1 開始，開 n + 1 格\n# bit[i] 管「以 i 結尾、長度 i & -i」那一段\nbit = [0] * (n + 1)\n\n# a[i] 加上 delta\ndef add(i, delta):\n    while i <= n:\n        bit[i] += delta\n        i += i & -i\n\n# a[1] + a[2] + … + a[i]\ndef prefix(i):\n    s = 0\n    while i > 0:\n        s += bit[i]\n        i -= i & -i\n    return s\n\n# a[l] + … + a[r]\ndef range_sum(l, r):\n    return prefix(r) - prefix(l - 1)"
+  },
+  "pit": [
+   "query 的兩個判斷寫錯：完全沒重疊是 qr < l || r < ql；整段在範圍內是 ql <= l && r <= qr。寫反會多算，少了等號會在葉子一直遞迴停不下來",
+   "tr 只開 2n 格：用 2 * node 編號時中間會有空號，n = 6 就會用到 tr[13]，要開 4n",
+   "update 改完小孩後忘了 tr[node] = tr[lc] + tr[rc]：上面存的總和過期，之後的查詢全部錯",
+   "切一半時 m 歸左邊：左 [l, m]、右 [m + 1, r]；寫成 i < m 才往左，會改到隔壁的元素",
+   "樹狀陣列索引從 1 開始，題目給 0 開始的索引要先 + 1；i = 0 時 i & -i 是 0，add(0, …) 會跑不完",
+   "改成區間最大值時，完全沒重疊要回傳負無限大（C++ INT_MIN、Python -math.inf），回傳 0 遇到全是負數的陣列會錯"
+  ],
+  "demo": {
+   "lc": "range-sum-query-mutable",
+   "zh": "307. 區域和檢索 - 陣列可修改",
+   "d": "M",
+   "inp": "nums = [1,3,5]，先問 sumRange(0, 2)，再 update(1, 2) 把 3 改成 2，再問一次 sumRange(0, 2)",
+   "talk": "陣列會被修改又要一直問區間和，前綴和每次修改要 O(n)，所以用線段樹。tr[node] 存那一段的總和，根管整個陣列，小孩是 2 * node 和 2 * node + 1，開 4n 格。update 只走從根到葉子那一條路，回來時用兩個小孩重算；sumRange 遇到完全沒重疊回傳 0、整段在範圍內直接用存好的值，其他情況問兩個小孩。建樹 O(n)，每次 update 和 sumRange 都是 O(log n)。",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nclass NumArray {\n    int n;\n    // tr[node]：[l, r] 這一段的總和\n    vector<int> tr;\n\n    void build(vector<int>& a,\n               int node, int l, int r) {\n        if (l == r) {\n            tr[node] = a[l];\n            return;\n        }\n        int m = (l + r) / 2;\n        int lc = 2 * node, rc = lc + 1;\n        build(a, lc, l, m);\n        build(a, rc, m + 1, r);\n        tr[node] = tr[lc] + tr[rc];\n    }\n\n    void upd(int node, int l, int r,\n             int i, int val) {\n        if (l == r) {\n            tr[node] = val;\n            return;\n        }\n        int m = (l + r) / 2;\n        int lc = 2 * node, rc = lc + 1;\n        if (i <= m)\n            upd(lc, l, m, i, val);\n        else\n            upd(rc, m + 1, r, i, val);\n        tr[node] = tr[lc] + tr[rc];\n    }\n\n    int ask(int node, int l, int r,\n            int ql, int qr) {\n        if (qr < l || r < ql) return 0;\n        if (ql <= l && r <= qr)\n            return tr[node];\n        int m = (l + r) / 2;\n        int lc = 2 * node, rc = lc + 1;\n        return ask(lc, l, m, ql, qr)\n             + ask(rc, m + 1, r, ql, qr);\n    }\n\npublic:\n    NumArray(vector<int>& nums) {\n        n = nums.size();\n        tr.assign(4 * n, 0);\n        build(nums, 1, 0, n - 1);\n    }\n    void update(int index, int val) {\n        upd(1, 0, n - 1, index, val);\n    }\n    int sumRange(int left, int right) {\n        return ask(1, 0, n - 1,\n                   left, right);\n    }\n};\n\nint main() {\n    vector<int> nums = {1, 3, 5};\n    NumArray obj(nums);\n    cout << obj.sumRange(0, 2) << \" \";\n    obj.update(1, 2);\n    cout << obj.sumRange(0, 2) << endl;\n}",
+   "py": "class NumArray:\n    def __init__(self, nums):\n        n = len(nums)\n        self.n = n\n        # tr[node]：[l, r] 這一段的總和\n        self.tr = [0] * (4 * n)\n        self._build(nums, 1, 0, n - 1)\n\n    def _build(self, a, node, l, r):\n        if l == r:\n            self.tr[node] = a[l]\n            return\n        m = (l + r) // 2\n        lc, rc = 2 * node, 2 * node + 1\n        self._build(a, lc, l, m)\n        self._build(a, rc, m + 1, r)\n        self.tr[node] = (self.tr[lc]\n                         + self.tr[rc])\n\n    def _upd(self, node, l, r, i, val):\n        if l == r:\n            self.tr[node] = val\n            return\n        m = (l + r) // 2\n        lc, rc = 2 * node, 2 * node + 1\n        if i <= m:\n            self._upd(lc, l, m, i, val)\n        else:\n            self._upd(rc, m + 1, r,\n                      i, val)\n        self.tr[node] = (self.tr[lc]\n                         + self.tr[rc])\n\n    def _ask(self, node, l, r, ql, qr):\n        if qr < l or r < ql:\n            return 0\n        if ql <= l and r <= qr:\n            return self.tr[node]\n        m = (l + r) // 2\n        lc, rc = 2 * node, 2 * node + 1\n        s = self._ask(lc, l, m, ql, qr)\n        s += self._ask(rc, m + 1, r,\n                       ql, qr)\n        return s\n\n    def update(self, index, val):\n        n = self.n\n        self._upd(1, 0, n - 1,\n                  index, val)\n\n    def sumRange(self, left, right):\n        n = self.n\n        return self._ask(1, 0, n - 1,\n                         left, right)\n\nobj = NumArray([1, 3, 5])\nprint(obj.sumRange(0, 2), end=\" \")\nobj.update(1, 2)\nprint(obj.sumRange(0, 2))",
+   "out": {
+    "cpp": "9 8",
+    "py": "9 8"
+   }
+  },
+  "more": [
+   [
+    "count-of-smaller-numbers-after-self",
+    "315. 計算右側小於當前元素的個數",
+    "H"
+   ],
+   [
+    "reverse-pairs",
+    "493. 翻轉對",
+    "H"
+   ],
+   [
+    "create-sorted-array-through-instructions",
+    "1649. 通過指令創建有序數組",
+    "H"
+   ]
+  ],
+  "read": [
+   [
+    "OI Wiki：線段樹",
+    "https://oi-wiki.org/ds/seg/",
+    "簡體中文。建樹、查詢、修改的圖解，以及區間修改要用的懶標記"
+   ],
+   [
+    "OI Wiki：樹狀數組",
+    "https://oi-wiki.org/ds/fenwick/",
+    "簡體中文。lowbit（i & -i）的意思、單點修改＋區間查詢，附圖"
+   ]
+  ]
+ },
  "sqlsel": {
   "an": "像在 Excel 裡用篩選：表很大，你先決定要看哪幾欄（SELECT），再用條件把不要的列藏起來（WHERE）。",
   "idea": [

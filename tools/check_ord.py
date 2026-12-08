@@ -106,6 +106,15 @@ HARNESS = {
  ('knap', 'cpp'): (CPP_HEAD + 'int knap(vector<int> w, vector<int> v, int W) {\n    int n = w.size();\n{code4}\n}\n'
                    'int main() { cout << knap({1, 3, 4}, {15, 20, 30}, 4) << " " << knap({3, 3}, {5, 5}, 4) << " " << knap({4}, {9}, 4) << endl; }\n', '35 5 9'),
  ('knap', 'py'): ('{code}\nprint(knapsack([1, 3, 4], [15, 20, 30], 4), knapsack([3, 3], [5, 5], 4), knapsack([4], [9], 4))\n', '35 5 9'),
+ # 線段樹：[1, 3, 5, 7] 把 a[1] 改成 10 → 根 23、[0, 1] = 11、[1, 3] = 22；再把 a[3] 改成 0 → [2, 3] = 5（C++ 排 update 的函式本體、Python 排 build）
+ ('seg', 'cpp'): (CPP_HEAD + 'vector<int> tr;\nvoid build(vector<int>& a, int node, int l, int r) {\n    if (l == r) { tr[node] = a[l]; return; }\n'
+                  '    int m = (l + r) / 2; build(a, 2 * node, l, m); build(a, 2 * node + 1, m + 1, r); tr[node] = tr[2 * node] + tr[2 * node + 1];\n}\n'
+                  'int query(int node, int l, int r, int ql, int qr) {\n    if (qr < l || r < ql) return 0;\n    if (ql <= l && r <= qr) return tr[node];\n'
+                  '    int m = (l + r) / 2; return query(2 * node, l, m, ql, qr) + query(2 * node + 1, m + 1, r, ql, qr);\n}\n'
+                  'void update(int node, int l, int r, int i, int val) {\n{code4}\n}\n'
+                  'int main() { vector<int> a = {1, 3, 5, 7}; tr.assign(16, 0); build(a, 1, 0, 3); update(1, 0, 3, 1, 10);\n'
+                  '    cout << tr[1] << " " << query(1, 0, 3, 0, 1) << " " << query(1, 0, 3, 1, 3) << " "; update(1, 0, 3, 3, 0); cout << query(1, 0, 3, 2, 3) << endl; }\n', '23 11 22 5'),
+ ('seg', 'py'): ('tr = [0] * 16\n{code}\nbuild([1, 3, 5, 7], 1, 0, 3)\nprint(*tr[1:8], end=" | ")\ntr = [0] * 24\nbuild([2, 4, 6, 8, 10, 12], 1, 0, 5)\nprint(tr[1])\n', '16 4 12 1 3 5 7 | 42'),
 }
 qs = [q for q in json.loads((root/'questions.json').read_text()) if q[1] == 'ord']
 err = []
