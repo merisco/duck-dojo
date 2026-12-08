@@ -79,6 +79,70 @@
    "out": {
     "cpp": "[0, 1]",
     "py": "[0, 1]"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "int need = target - nums[i];",
+      "b": "target - nums[i]",
+      "w": [
+       "nums[i] - target",
+       "target + nums[i]",
+       "target - i"
+      ],
+      "e": "要找的是「和 nums[i] 加起來剛好是 target」的那個數，所以是 target − nums[i]（看到 2 就找 7）。寫成 nums[i] − target 會去找 −7 這種數，輸出錯成 [0, 2]；target + nums[i] 和 target − i 也都找錯數：一個整趟找不到（回傳空的 {}，main 讀 r[0] 當掉），一個輸出 [1, 2]。"
+     },
+     {
+      "f": "if (seen.count(need))",
+      "b": "seen.count(need)",
+      "w": [
+       "seen.count(nums[i])",
+       "seen.count(i)",
+       "seen.count(target)"
+      ],
+      "e": "要查的是「需要的那個數 need 之前出現過沒有」。查 nums[i] 自己或查 target 都不是在找配對，整趟找不到、回傳空的 {} 讓 main 讀 r[0] 當掉；查 i 是把索引當成值，輸出錯成 [0, 2]。"
+     },
+     {
+      "f": "seen[nums[i]] = i;",
+      "w": [
+       "seen[i] = nums[i];",
+       "seen[need] = i;",
+       "seen[nums[i]] = need;"
+      ],
+      "e": "先查再存，存的是「值 → 索引」：seen[nums[i]] = i，後面的數才能用值查到它的位置。存反成 seen[i] = nums[i]、或存成 seen[need]，都查不到 2 和 7 這一對，回傳空的 {} 讓 main 當掉；存成 seen[nums[i]] = need 會把需要的數當成索引，輸出 [7, 1]。"
+     }
+    ],
+    "py": [
+     {
+      "f": "if target - x in seen:",
+      "b": "target - x in seen",
+      "w": [
+       "x in seen",
+       "x - target in seen",
+       "target in seen"
+      ],
+      "e": "要找的是和 x 加起來等於 target 的數，也就是 target − x 有沒有出現過。只查 x 或查 target 整趟都找不到，印出 []；寫成 x − target，到 11 時剛好查到 2，回傳那行卻去拿 seen[−2]，KeyError。"
+     },
+     {
+      "f": "return [seen[target - x], i]",
+      "b": "seen[target - x]",
+      "w": [
+       "seen[x]",
+       "target - x",
+       "seen[i]"
+      ],
+      "e": "seen 存的是「值 → 索引」，配對的那個數是 target − x，它的索引就是 seen[target − x]。寫 seen[x] 時 7 還沒存進去，KeyError；seen[i] 也是 KeyError；直接寫 target − x 回傳的是值 2 不是索引，印出 [2, 1]。"
+     },
+     {
+      "f": "seen[x] = i",
+      "w": [
+       "seen[i] = x",
+       "seen[x] = x",
+       "seen[target - x] = i"
+      ],
+      "e": "要記成「值 → 索引」：seen[x] = i，之後才能用值查到位置。存成 seen[i] = x 或 seen[target − x] = i 都查不到 2 和 7 這一對，印出 []；存成 seen[x] = x 索引變成了值，印出 [2, 1]。"
+     }
+    ]
    }
   },
   "more": [
@@ -150,6 +214,72 @@
    "out": {
     "cpp": "[1, 2]",
     "py": "[1, 2]"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "int s = a[l] + a[r];",
+      "b": "a[l] + a[r]",
+      "w": [
+       "a[r] - a[l]",
+       "l + r",
+       "a[l] * a[r]"
+      ],
+      "e": "左右指針看的是兩端的和 a[l] + a[r]：和太小就把左邊往右、太大就把右邊往左。寫成相減會找到錯的一對，輸出 [1, 3]；用索引相加 l + r 或兩數相乘，整趟找不到，回傳空的 {}，main 讀 r[0] 當掉。"
+     },
+     {
+      "f": "if (s < target) l++;",
+      "b": "s < target",
+      "w": [
+       "s > target",
+       "a[l] < a[r]",
+       "s != target"
+      ],
+      "e": "陣列由小到大排好：和比 target 小，要換大一點的數，所以 l 往右（l++）。條件寫成 s > target、a[l] < a[r] 或 s != target，都會在和太大時還把 l 往右移，錯過答案，回傳空的 {} 讓 main 當掉。"
+     },
+     {
+      "f": "return {l + 1, r + 1};",
+      "b": "l + 1, r + 1",
+      "w": [
+       "l, r",
+       "l + 1, r",
+       "r + 1, l + 1"
+      ],
+      "e": "題目要的是從 1 開始的編號，所以兩個索引都要 + 1：{l + 1, r + 1} 得到 [1, 2]。只寫 l, r 是從 0 開始的 [0, 1]；只加一邊是 [1, 1]；順序反過來是 [2, 1]。"
+     }
+    ],
+    "py": [
+     {
+      "f": "s = a[l] + a[r]",
+      "b": "a[l] + a[r]",
+      "w": [
+       "a[r] - a[l]",
+       "l + r",
+       "a[l] * a[r]"
+      ],
+      "e": "左右指針看的是兩端的和 a[l] + a[r]：和太小就把左邊往右、太大就把右邊往左。寫成相減會找到錯的一對，印出 [1, 3]；用索引相加 l + r 或兩數相乘，整趟找不到，印出 []。"
+     },
+     {
+      "f": "if s < target:",
+      "b": "s < target",
+      "w": [
+       "s > target",
+       "a[l] < a[r]",
+       "s != target"
+      ],
+      "e": "陣列由小到大排好：和比 target 小，要換大一點的數，所以 l 往右（l += 1）。條件寫成 s > target、a[l] < a[r] 或 s != target，都會在和太大時還把 l 往右移，錯過答案，印出 []。"
+     },
+     {
+      "f": "return [l + 1, r + 1]",
+      "b": "l + 1, r + 1",
+      "w": [
+       "l, r",
+       "l + 1, r",
+       "r + 1, l + 1"
+      ],
+      "e": "題目要的是從 1 開始的編號，所以兩個索引都要 + 1：[l + 1, r + 1] 得到 [1, 2]。只寫 l, r 是從 0 開始的 [0, 1]；只加一邊是 [1, 1]；順序反過來是 [2, 1]。"
+     }
+    ]
    }
   },
   "more": [
@@ -221,6 +351,70 @@
    "out": {
     "cpp": "3",
     "py": "3"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "while (cnt[s[r]] > 1)",
+      "b": "cnt[s[r]] > 1",
+      "w": [
+       "cnt[s[r]] > 0",
+       "cnt[s[l]] > 1",
+       "r - l > 1"
+      ],
+      "e": "右邊剛加進來的字 s[r] 如果出現超過 1 次，窗口裡就有重複，要一直縮左邊，直到它只剩 1 個。寫 > 0 會把窗口縮到空，輸出 0；看 s[l] 的次數或看長度 r − l，都沒有在檢查重複，輸出變成 5 或 2。"
+     },
+     {
+      "f": "cnt[s[l]]--;",
+      "w": [
+       "l++;",
+       "cnt[s[l]]++;",
+       "l--;"
+      ],
+      "e": "縮左邊時，要先把離開窗口的字 s[l] 次數減 1，再 l++。只寫 l++ 或 l--，次數永遠不會變小，while 停不下來（無窮迴圈）；寫成 ++ 次數一直變大，l 跑出字串範圍，程式當掉。"
+     },
+     {
+      "f": "best = max(best, r - l + 1);",
+      "b": "r - l + 1",
+      "w": [
+       "r - l",
+       "r + 1",
+       "l - r + 1"
+      ],
+      "e": "窗口是 l 到 r（兩端都算），長度是 r − l + 1：\"abc\" 的 l = 0、r = 2，長度 3。少了 + 1 輸出 2；r + 1 沒扣掉左邊，輸出 8；l − r + 1 算出 1 或負數，輸出 1。"
+     }
+    ],
+    "py": [
+     {
+      "f": "while cnt[ch] > 1:",
+      "b": "cnt[ch] > 1",
+      "w": [
+       "cnt[ch] > 0",
+       "cnt[s[l]] > 1",
+       "r - l > 1"
+      ],
+      "e": "右邊剛加進來的字 ch 如果出現超過 1 次，窗口裡就有重複，要一直縮左邊，直到它只剩 1 個。寫 > 0 會把窗口縮到空，印出 0；看 s[l] 的次數或看長度 r − l，都沒有在檢查重複，印出 5 或 2。"
+     },
+     {
+      "f": "cnt[s[l]] -= 1",
+      "w": [
+       "l += 1",
+       "cnt[s[l]] += 1",
+       "l -= 1"
+      ],
+      "e": "縮左邊時，要先把離開窗口的字 s[l] 次數減 1，再 l += 1。只寫 l += 1 或 l -= 1，次數永遠不會變小，while 停不下來（無窮迴圈）；寫成 += 1 次數一直變大，l 超出字串範圍，IndexError。"
+     },
+     {
+      "f": "best = max(best, r - l + 1)",
+      "b": "r - l + 1",
+      "w": [
+       "r - l",
+       "r + 1",
+       "l - r + 1"
+      ],
+      "e": "窗口是 l 到 r（兩端都算），長度是 r − l + 1：\"abc\" 的 l = 0、r = 2，長度 3。少了 + 1 印出 2；r + 1 沒扣掉左邊，印出 8；l − r + 1 算出 1 或負數，印出 1。"
+     }
+    ]
    }
   },
   "more": [
@@ -310,6 +504,66 @@
    "out": {
     "cpp": "2",
     "py": "2"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "cnt[0] = 1;",
+      "w": [
+       "cnt[0] = 0;",
+       "cnt[k] = 1;",
+       "cnt[0] = k;"
+      ],
+      "e": "cnt[0] = 1 代表「什麼都還沒加的時候，前綴和 0 出現過 1 次」，這樣從第一個數開始的子陣列（像前兩個 [1, 1]）才算得到。寫 cnt[0] = 0 或 cnt[k] = 1 都會漏掉它，輸出 1；寫 cnt[0] = k 會多算，輸出 3。"
+     },
+     {
+      "f": "cnt[sum]++;",
+      "w": [
+       "cnt[sum - k]++;",
+       "cnt[x]++;",
+       "cnt[k]++;"
+      ],
+      "e": "查完之後，才把這次的前綴和 sum 記一筆，留給後面的數查。記成 sum − k 或 k 是記錯東西，輸出 1；記成 x（這個數本身，不是累計和）輸出 3。"
+     },
+     {
+      "f": "sum += x;",
+      "w": [
+       "sum = x;",
+       "sum += k;",
+       "sum -= x;"
+      ],
+      "e": "sum 是「從頭加到現在」的累計和，每看到一個數就 sum += x。寫 sum = x 只剩這一個數、sum −= x 方向相反，都輸出 0；sum += k 加的是 k 不是 x，輸出 3。"
+     }
+    ],
+    "py": [
+     {
+      "f": "cnt[0] = 1",
+      "w": [
+       "cnt[0] = 0",
+       "cnt[k] = 1",
+       "cnt[0] = k"
+      ],
+      "e": "cnt[0] = 1 代表「什麼都還沒加的時候，前綴和 0 出現過 1 次」，這樣從第一個數開始的子陣列（像前兩個 [1, 1]）才算得到。寫 cnt[0] = 0 或 cnt[k] = 1 都會漏掉它，印出 1；寫 cnt[0] = k 會多算，印出 3。"
+     },
+     {
+      "f": "cnt[total] += 1",
+      "w": [
+       "cnt[total - k] += 1",
+       "cnt[x] += 1",
+       "cnt[k] += 1"
+      ],
+      "e": "查完之後，才把這次的前綴和 total 記一筆，留給後面的數查。記成 total − k 或 k 是記錯東西，印出 1；記成 x（這個數本身，不是累計和）印出 3。"
+     },
+     {
+      "f": "total += x",
+      "w": [
+       "total = x",
+       "total += k",
+       "total -= x"
+      ],
+      "e": "total 是「從頭加到現在」的累計和，每看到一個數就 total += x。寫 total = x 只剩這一個數、total −= x 方向相反，都印出 0；total += k 加的是 k 不是 x，印出 3。"
+     }
+    ]
    }
   },
   "more": [
@@ -381,6 +635,68 @@
    "out": {
     "cpp": "true false",
     "py": "True False"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "st.push(ch);",
+      "w": [
+       "st.push(match[ch]);",
+       "continue;",
+       "return false;"
+      ],
+      "e": "遇到左括號就先 push 進堆疊，等對應的右括號來配對。改成 push(match[ch])（左括號在表裡查不到，放進去的是空字元）、continue 不放、或直接 return false，都會讓 \"({[]})\" 被判成 false。"
+     },
+     {
+      "f": "st.top() != match[ch])",
+      "b": "st.top() != match[ch]",
+      "w": [
+       "st.top() == match[ch]",
+       "st.top() != ch",
+       "match[st.top()] != ch"
+      ],
+      "e": "右括號來了，要和堆疊頂端（最近的左括號）比：頂端不是它對應的左括號就不合法。寫成 == 會對錯顛倒，輸出 false true；拿頂端和右括號本身比、或用頂端去查 match，條件永遠成立，\"({[]})\" 被判成 false。"
+     },
+     {
+      "f": "st.pop();",
+      "w": [
+       "st.push(ch);",
+       "continue;",
+       "break;"
+      ],
+      "e": "配對成功就把那個左括號 pop 掉，讓下一個右括號和更外層的左括號比。改成 push、continue（什麼都不做）或 break，堆疊裡會留著已經配對過的括號，\"({[]})\" 被判成 false。"
+     }
+    ],
+    "py": [
+     {
+      "f": "st.append(ch)",
+      "w": [
+       "st.append(match[ch])",
+       "st.pop()",
+       "continue"
+      ],
+      "e": "遇到左括號先 append 進堆疊，等對應的右括號來配對。寫 st.append(match[ch])：左括號在表裡查不到，KeyError；寫 st.pop()：空堆疊不能 pop，IndexError；寫 continue 沒放進去，\"({[]})\" 被判成 False。"
+     },
+     {
+      "f": "elif st.pop() != match[ch]:",
+      "b": "st.pop() != match[ch]",
+      "w": [
+       "st.pop() == match[ch]",
+       "st[-1] != match[ch]",
+       "st.pop() != ch"
+      ],
+      "e": "右括號來了，pop 出最近的左括號比對：不是它對應的左括號就不合法。寫 == 會對錯顛倒，印出 False True；st[-1] 只看不拿掉，下一個右括號會和已經配對過的比；和右括號本身比永遠不相等，這兩種都把 \"({[]})\" 判成 False。"
+     },
+     {
+      "f": "return not st",
+      "w": [
+       "return st",
+       "return len(st)",
+       "return False"
+      ],
+      "e": "全部看完、堆疊空了（每個左括號都配到）才合法，所以 return not st。return st 印出 []、return len(st) 印出 0，都不是 True／False；return False 連正確的也判錯。"
+     }
+    ]
    }
   },
   "more": [
@@ -463,6 +779,72 @@
    "out": {
     "cpp": "3 3 5 5 6 7",
     "py": "[3, 3, 5, 5, 6, 7]"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "nums[dq.back()] <= x)",
+      "b": "nums[dq.back()] <= x",
+      "w": [
+       "nums[dq.back()] >= x",
+       "dq.back() < i",
+       "nums[dq.front()] >= x"
+      ],
+      "e": "從隊尾把「值 ≤ x」的都請走：x 比它們大又比它們晚離開，它們再也當不了最大值，所以隊頭永遠是最大的。寫成 >= 會請走大的、留下小的，輸出 -1 -3 -3 -3 3 3；寫 dq.back() < i 會把佇列清空，每次答案都只是 x；看隊頭 nums[dq.front()] 也不對，輸出 -1 -3 -3 -3 5 3。"
+     },
+     {
+      "f": "dq.push_back(i);",
+      "b": "i",
+      "w": [
+       "x",
+       "i - k",
+       "k"
+      ],
+      "e": "佇列存的是索引 i，不是值：之後要用索引判斷有沒有滑出窗口、再用 nums[索引] 取值。放進 x、i − k 或 k 這些不是索引的數，「滑出窗口」的判斷會把它們誤判成過期、把佇列清空，接著讀空佇列的 dq.front()，程式當掉。"
+     },
+     {
+      "f": "ans.push_back(nums[dq.front()]);",
+      "b": "nums[dq.front()]",
+      "w": [
+       "dq.front()",
+       "nums[dq.back()]",
+       "x"
+      ],
+      "e": "隊頭是目前窗口最大值的索引，答案要存它的值 nums[dq.front()]。存 dq.front() 存到的是索引，輸出 1 1 4 4 6 7；存隊尾 nums[dq.back()] 或 x 都是剛進來的數，輸出 -1 -3 5 3 6 7。"
+     }
+    ],
+    "py": [
+     {
+      "f": "while dq and nums[dq[-1]] <= x:",
+      "b": "nums[dq[-1]] <= x",
+      "w": [
+       "nums[dq[-1]] >= x",
+       "dq[-1] < i",
+       "nums[dq[0]] >= x"
+      ],
+      "e": "從隊尾把「值 ≤ x」的都請走：x 比它們大又比它們晚離開，它們再也當不了最大值，所以隊頭永遠是最大的。寫成 >= 會請走大的、留下小的，印出 [-1, -3, -3, -3, 3, 3]；寫 dq[-1] < i 會把佇列清空，每次答案都只是 x；看隊頭 nums[dq[0]] 也不對，印出 [-1, -3, -3, -3, 5, 3]。"
+     },
+     {
+      "f": "dq.append(i)",
+      "b": "i",
+      "w": [
+       "x",
+       "i - k",
+       "k"
+      ],
+      "e": "佇列存的是索引 i，不是值：之後要用索引判斷有沒有滑出窗口、再用 nums[索引] 取值。放進 x、i − k 或 k 這些不是索引的數，「滑出窗口」的判斷會把它們誤判成過期、把佇列清空，接著讀 dq[0] 就 IndexError。"
+     },
+     {
+      "f": "ans.append(nums[dq[0]])",
+      "b": "nums[dq[0]]",
+      "w": [
+       "dq[0]",
+       "nums[dq[-1]]",
+       "x"
+      ],
+      "e": "隊頭是目前窗口最大值的索引，答案要存它的值 nums[dq[0]]。存 dq[0] 存到的是索引，印出 [1, 1, 4, 4, 6, 7]；存隊尾 nums[dq[-1]] 或 x 都是剛進來的數，印出 [-1, -3, 5, 3, 6, 7]。"
+     }
+    ]
    }
   },
   "more": [
@@ -532,6 +914,69 @@
    "out": {
     "cpp": "4 -1",
     "py": "4 -1"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "int mid = lo + (hi - lo) / 2;",
+      "b": "lo + (hi - lo) / 2",
+      "w": [
+       "(hi - lo) / 2",
+       "hi / 2",
+       "lo + (hi + lo) / 2"
+      ],
+      "e": "mid 要落在 lo 和 hi 正中間：lo + (hi − lo) / 2（這樣寫也不會像 lo + hi 一樣在數字很大時溢位）。少了前面的 lo，(hi − lo) / 2 或 hi / 2 會讓 mid 跑回左邊、lo 卡在原地，無窮迴圈；lo + (hi + lo) / 2 會超出陣列，程式當掉。"
+     },
+     {
+      "f": "lo = mid + 1;",
+      "w": [
+       "lo = mid;",
+       "hi = mid + 1;",
+       "lo = mid - 1;"
+      ],
+      "e": "nums[mid] 比 target 小，答案一定在 mid 右邊，而且 mid 自己已經比過了，所以 lo = mid + 1。寫 lo = mid 範圍可能縮不動；改成 hi = mid + 1 或 lo = mid − 1 是往錯的方向搬，範圍一樣縮不完，都會無窮迴圈。"
+     },
+     {
+      "f": "else hi = mid - 1;",
+      "b": "hi = mid - 1;",
+      "w": [
+       "hi = mid;",
+       "lo = mid - 1;",
+       "hi = mid + 1;"
+      ],
+      "e": "nums[mid] 比 target 大，答案在 mid 左邊，而且 mid 自己已經比過了，所以 hi = mid − 1。寫 hi = mid 在 lo == hi 時縮不動；改成 lo = mid − 1 或 hi = mid + 1 是往錯的方向搬，都會無窮迴圈。"
+     }
+    ],
+    "py": [
+     {
+      "f": "mid = (lo + hi) // 2",
+      "b": "(lo + hi) // 2",
+      "w": [
+       "(lo + hi) / 2",
+       "(hi - lo) // 2",
+       "hi // 2"
+      ],
+      "e": "Python 要用整數除法 //：(lo + hi) // 2。寫成 / 會得到小數 2.5，nums[2.5] 是 TypeError；少了 lo 的 (hi − lo) // 2 或 hi // 2 會讓 mid 跑回左邊、lo 卡在原地，無窮迴圈。"
+     },
+     {
+      "f": "lo = mid + 1",
+      "w": [
+       "lo = mid",
+       "hi = mid + 1",
+       "lo = mid - 1"
+      ],
+      "e": "nums[mid] 比 target 小，答案一定在 mid 右邊，而且 mid 自己已經比過了，所以 lo = mid + 1。寫 lo = mid 範圍可能縮不動；改成 hi = mid + 1 或 lo = mid − 1 是往錯的方向搬，範圍一樣縮不完，都會無窮迴圈。"
+     },
+     {
+      "f": "hi = mid - 1",
+      "w": [
+       "hi = mid",
+       "lo = mid - 1",
+       "hi = mid + 1"
+      ],
+      "e": "nums[mid] 比 target 大，答案在 mid 左邊，而且 mid 自己已經比過了，所以 hi = mid − 1。寫 hi = mid 在 lo == hi 時縮不動；改成 lo = mid − 1 或 hi = mid + 1 是往錯的方向搬，都會無窮迴圈。"
+     }
+    ]
    }
   },
   "more": [
@@ -620,6 +1065,71 @@
    "out": {
     "cpp": "5 → 4 → 3 → 2 → 1",
     "py": "5 → 4 → 3 → 2 → 1"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "ListNode* nxt = head->next;",
+      "b": "head->next",
+      "w": [
+       "prev",
+       "head",
+       "nullptr"
+      ],
+      "e": "改 head->next 之前，要先用 nxt 記住下一個節點，不然一改就找不到後面的路。記成 prev 或 nullptr，下一步 head = nxt 會走錯地方，只印出 1；記成 head 自己，head 永遠不前進，無窮迴圈。"
+     },
+     {
+      "f": "head->next = prev;",
+      "b": "prev",
+      "w": [
+       "nxt",
+       "head",
+       "nullptr"
+      ],
+      "e": "反轉就是把目前節點的 next 指回前一個節點 prev。指向 nxt 等於沒改、指向 nullptr 把前面斷掉，最後都只印出 5；指向 head 自己會繞圈，無窮迴圈。"
+     },
+     {
+      "f": "prev = head;",
+      "w": [
+       "prev = nxt;",
+       "head = prev;",
+       "prev = nullptr;"
+      ],
+      "e": "head 往前走之前，prev 要先跟上到 head，下一輪的節點才能指回它。寫 prev = nxt、head = prev 或 prev = nullptr，prev 最後停在 nullptr，回傳的串列是空的，什麼都沒印出來。"
+     }
+    ],
+    "py": [
+     {
+      "f": "            prev, head, head.next",
+      "b": "prev, head, head.next",
+      "w": [
+       "head, prev, head.next",
+       "prev, head.next, head",
+       "head.next, head, prev"
+      ],
+      "e": "右邊三個值會先全部算好，再一起指定：head.next 指回 prev、prev 前進到 head、head 前進到原本的 head.next。順序寫錯：head, prev, head.next 讓 prev 一直是 None，什麼都沒印；prev, head.next, head 會繞圈跑不完；head.next, head, prev 什麼都沒反轉，印出 1 → 2 → 3 → 4 → 5。"
+     },
+     {
+      "f": "    return prev\n",
+      "b": "return prev",
+      "w": [
+       "return head",
+       "return head.next",
+       "return prev.next"
+      ],
+      "e": "迴圈結束時 head 已經走到 None，新的頭是最後一個節點 prev，所以 return prev。回傳 head 是 None，什麼都沒印；head.next 會 AttributeError；prev.next 少了新的頭，印出 4 → 3 → 2 → 1。"
+     },
+     {
+      "f": "    while head:",
+      "b": "head",
+      "w": [
+       "head.next",
+       "prev",
+       "not head"
+      ],
+      "e": "每個節點都要反轉，所以只要 head 不是 None 就繼續：while head。寫 head.next 會漏掉最後一個節點，印出 4 → 3 → 2 → 1；寫 prev 或 not head 一開始就不成立，什麼都沒反轉，回傳 None。"
+     }
+    ]
    }
   },
   "more": [

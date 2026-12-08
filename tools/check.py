@@ -11,6 +11,7 @@ run(['python3', 'tools/build.py'])
 run(['python3', 'tools/check_ord.py'])
 run(['python3', 'tools/check_sql.py'])
 run(['python3', 'tools/check_xl.py'])
+run(['python3', 'tools/check_fade.py'])
 json.loads((root/'guide.json').read_text())
 h = (root/'dist/web.html').read_text()
 s = re.findall(r'<script>\n\{([\s\S]*?)</script>', h)[-1]
@@ -174,6 +175,58 @@ async def main():
             bad = await pg.evaluate("""([r, no]) => { let b = 0;
                 for (let t = 0; t < 40; t++) { const q = recQ(r); if (q.o[0] !== '二元搜尋樹' || q.o.slice(1).some(o => no.includes(o))) b++; } return b; }""", [_row, _no])
             if bad: errs.append('辨識模式「%s」答案不是二元搜尋樹，或出現了也算對的錯誤選項' % _nm)
+        # 挖空練習（逐步放手路線第二步）：有 demo.fade 的關卡，C++／Python 都要產生 4 題（第 1 輪 1 空、第 2 輪 3 空依序填），
+        # 每題的程式碼剛好一個 ___、還沒輪到的空是 ？？？（依序 0、2、1、0 個），選項 4 個不同；沒有資料的關卡（時間複雜度）路線上不出現這一步
+        fade_units = [k for k, v in _js.loads((_pl.Path(sys.argv[2]).resolve().parent.parent/'guide.json').read_text()).items() if (v.get('demo') or {}).get('fade')]
+        if len(fade_units) < 8: errs.append('挖空練習關卡太少: %r' % fade_units)
+        bad = await pg.evaluate("""(us) => { const out = [];
+            for (const l of ['cpp', 'py']) {
+              for (const k of us) { const qs = buildFade(k, l);
+                if (qs.length !== 4) { out.push(k + l + ' 題數 ' + qs.length); continue; }
+                qs.forEach((q, i) => { const n = norm(q);
+                  if (q.code.split('___').length !== 2) out.push(k + l + i + ' 沒有剛好一個 ___');
+                  if (q.code.split('？？？').length - 1 !== [0, 2, 1, 0][i]) out.push(k + l + i + ' ？？？ 數量不對');
+                  if (new Set(n.opts).size !== 4 || n.type !== 'fill' || !n.kind.startsWith('挖空練習')) out.push(k + l + i + ' 選項／題型不對');
+                  if (/#include|int main|^print\\(/m.test(q.code)) out.push(k + l + i + ' 沒有裁掉 include／main'); });
+                if (!roadSteps(k).st.some(x => x.fade)) out.push(k + ' 路線沒有挖空練習'); } }
+            if (roadSteps('cx').st.some(x => x.fade)) out.push('cx 不該有挖空練習');
+            return out; }""", fade_units)
+        if bad: errs.append('挖空練習產生的題目不對: %r' % bad[:6])
+        # 實際走一次（C++ 雙指針）：第 1 題故意答錯（要重出、詳解要把錯的答案代進程式碼），其他答對；完成後記在 fade、不加皇冠、不進複習排程，回到關卡頁這一步打勾
+        before = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+        await pg.click('[data-u="two"]'); await pg.wait_for_timeout(150)
+        if not await pg.query_selector('#uP [data-fade="two"]'): errs.append('雙指針關卡頁沒有「開始挖空練習」')
+        else:
+            await pg.click('#uP [data-fade="two"]'); await pg.wait_for_timeout(250)
+            asked, wrong_done = 0, False
+            for _ in range(12):
+                if await pg.evaluate("document.querySelector('#check').textContent") == '完成': break
+                if not (await pg.evaluate("document.querySelector('#lbody .kind').textContent")).startswith('挖空練習'): errs.append('挖空練習題型標籤不對'); break
+                if not await pg.query_selector('#lbody pre.qc #blank'): errs.append('挖空練習題目沒有空格'); break
+                asked += 1
+                await pg.click('#lbody .opt[data-o="%s"]' % ('0' if wrong_done else '1')); await pg.wait_for_timeout(60)
+                await pg.click('#check'); await pg.wait_for_timeout(80)
+                ok = await pg.evaluate("document.querySelector('#lfoot').classList.contains('ok')")
+                if not wrong_done:
+                    if ok: errs.append('挖空練習選錯卻判對'); break
+                    wrong_done = True
+                    await pg.click('#why'); await pg.wait_for_timeout(150)
+                    if not await pg.query_selector('#gB .cmp .yo pre mark.bad') or 'LeetCode 167' not in await pg.text_content('#gB'): errs.append('挖空練習答錯的詳解缺少代入程式碼或題目說明')
+                    await pg.click('#gBack'); await pg.wait_for_timeout(100)
+                elif not ok: errs.append('挖空練習選正解卻判錯'); break
+                await pg.click('#check'); await pg.wait_for_timeout(80)
+            else: errs.append('挖空練習沒有結束')
+            if asked != 5: errs.append('挖空練習應該是 4 題＋答錯重出 1 題，實際 %d 題' % asked)
+            await pg.click('#check'); await pg.wait_for_timeout(250)
+            st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+            if not (st.get('fade') or {}).get('two:cpp'): errs.append('挖空練習完成沒有存檔')
+            if st['crowns'].get('two') != before['crowns'].get('two'): errs.append('挖空練習不該加皇冠')
+            if any(k.startswith('f:') for part in ('srs', 'seen', 'wrong') for k in (st.get(part) or {})): errs.append('挖空練習不該進複習排程／錯題統計')
+            road = await pg.evaluate("[...document.querySelectorAll('#uS.on #uP .road li')].map(l=>l.className+'|'+l.innerText)")
+            if not any(r.startswith('ok|') and '挖空練習' in r and '再練一次' in r for r in road): errs.append('完成後關卡頁的挖空練習沒有打勾: %r' % road)
+            if await pg.query_selector('#uS.on'): await pg.click('#uS', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(100)
+        if errs:
+            await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         # 已解鎖到後面關卡的使用者：二分搜尋（C++）與圖論（Python）的課要各出現一題排程式碼題並走完
         for unit, lang in (('bs', 'cpp'), ('graph', 'py')):
             await pg.evaluate("""([u, lang]) => { const ks = ['cx','hash','two','win','prefix','stack','mq','bs','ll','tree','bst','trie','heap','bt','graph'];
@@ -244,10 +297,11 @@ async def main():
             if bad: errs.append('辨識模式「%s」答案不是%s，或出現了也算對的錯誤選項' % (_nm, _ans))
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
-        # 關卡頁的逐步放手路線：二分搜尋要有 4 步，看過教學那步要打勾、剛好一步是「目前」；LeetCode 打勾會存進 S.lc 並加 5 XP，再按一次取消
+        # 關卡頁的逐步放手路線：二分搜尋要有 5 步（看教學 → 挖空練習 → 填空 → 排程式碼 → LeetCode），看過教學那步要打勾、剛好一步是「目前」（還沒做的挖空練習）；LeetCode 打勾會存進 S.lc 並加 5 XP，再按一次取消
         await pg.click('[data-u="bs"]'); await pg.wait_for_timeout(200)
         road = await pg.evaluate("[...document.querySelectorAll('#uP .road li')].map(l=>l.className.trim())")
-        if len(road) != 4 or road[0] != 'ok' or road.count('now') != 1: errs.append('road steps wrong: %r' % road)
+        if len(road) != 5 or road[0] != 'ok' or road[1] != 'now' or road.count('now') != 1: errs.append('road steps wrong: %r' % road)
+        if '挖空練習' not in await pg.evaluate("document.querySelectorAll('#uP .road li')[1].innerText"): errs.append('road step 2 should be 挖空練習')
         xp0 = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1')).xp")
         await pg.click('[data-lcdone="bs"]'); await pg.wait_for_timeout(150)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")

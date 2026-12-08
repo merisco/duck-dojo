@@ -88,6 +88,7 @@ h2{font-size:20px;font-weight:900;margin:24px 0 4px}
 pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/1.6 "JetBrains Mono",monospace;overflow-x:auto;margin:0 0 16px;white-space:pre}
 .blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--y);text-align:center;color:var(--yd);font-weight:700}
 .blank.fill{background:color-mix(in srgb,var(--y) 25%,transparent);border-radius:6px 6px 0 0}
+.hole{border-bottom:2px dashed var(--mute);color:var(--mute);font-weight:700}
 .opts{display:grid;gap:10px}
 .opts.chips{grid-template-columns:repeat(2,minmax(0,1fr))}
 .opt{min-height:56px;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:10px 14px;text-align:left;font-weight:700;font-size:16px;line-height:1.4;background:var(--bg);transition:transform .06s}
@@ -401,7 +402,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ds=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const shift=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return ds(t)};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{},lang:'cpp',course:'algo',guide:{},lc:{},secDone:{}};
+let S={xp:0,days:{},frozen:{},freeze:0,crowns:{},seen:{},wrong:{},xpDay:{},srs:{},lang:'cpp',course:'algo',guide:{},lc:{},secDone:{},fade:{}};
 const LS='duck-dojo-v1';
 try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&v.days)S={...S,...v}}catch(e){}
 let dbRef=null,saveT=null;
@@ -533,8 +534,39 @@ function startLesson(unit,skipGuide,sec){
   $('lesson').classList.add('on');document.body.style.overflow='hidden';
   next();
 }
+/* 挖空練習（逐步放手路線第二步）：拿教學裡的完整範例（guide.json demo.fade），第 1 輪挖 1 個空，
+   第 2 輪同一段程式挖 3 個空、由上往下依序填（還沒輪到的空顯示 ？？？）。不排進間隔複習、不給皇冠，完成後記在 S.fade[關卡:語言] */
+function fadeOf(k,l){const d=(GUIDE[k]||{}).demo;l=l||GL();return d&&d.fade&&d.fade[l]&&d[l]?{d,l,bl:d.fade[l]}:null}
+/* 手機畫面放不下整個檔案：只留函式本體（拿掉開頭的 #include／using／import，和最後的 main／測試呼叫；輸入和執行結果放在上面的說明卡） */
+function fadeCrop(code,l){
+  const ls=code.split('\n');let a=0,z=ls.length;
+  while(a<z&&(/^\s*$/.test(ls[a])||(l==='cpp'?/^(#include|using namespace)/:/^(from \S+ import|import )/).test(ls[a])))a++;
+  if(l==='cpp'){const m=ls.findIndex(x=>/^int main\(/.test(x));if(m>0)z=m}
+  else{const d=ls.findIndex(x=>/^def /.test(x));if(d>=0){const m=ls.findIndex((x,i)=>i>d&&/^\S/.test(x)&&!/^(def |class |@)/.test(x));if(m>0)z=m}}
+  while(z>a&&/^\s*$/.test(ls[z-1]))z--;
+  return ls.slice(a,z).join('\n');
+}
+function buildFade(k,l){
+  const f=fadeOf(k,l);if(!f)return [];
+  const code=f.d[f.l],P=f.bl.map(x=>{const b=x.b||x.f,s=code.indexOf(x.f)+x.f.indexOf(b);return {s,end:s+b.length,b,w:x.w,e:x.e}});
+  const mk=(ask,hide)=>{let c=code;[...P.keys()].sort((a,b)=>P[b].s-P[a].s).forEach(i=>{c=c.slice(0,P[i].s)+(i===ask?'___':hide.includes(i)?'？？？':P[i].b)+c.slice(P[i].end)});return c};
+  const desc='LeetCode '+f.d.zh+'。輸入：'+f.d.inp+'；執行結果：'+(f.d.out[f.l]||f.d.out.cpp);
+  const one=(i,hide,q,r)=>({fade:true,u:k,lang:f.l,id:'f:'+k+':'+f.l+':'+r+':'+i,q,code:fadeCrop(mk(i,hide),f.l),o:[P[i].b,...P[i].w],e:P[i].e,d:desc});
+  const ord=[...P.keys()].sort((a,b)=>P[a].s-P[b].s);
+  return [one(0,[],'第 1 輪：完整範例挖了 1 個空，要填什麼？',1),
+    one(ord[0],ord.slice(1),'第 2 輪：挖 3 個空（？？？ 等一下填），先填最上面的',2),
+    one(ord[1],ord.slice(2),'第 2 輪：第 2 個空要填什麼？',2),
+    one(ord[2],[],'第 2 輪：最後一個空要填什麼？',2)];
+}
+function startFade(k){
+  const qs=buildFade(k);if(!qs.length)return say('這關還沒有挖空練習！');
+  L={unit:null,fade:k,sec:null,qs,queue:qs.slice(),i:0,total:qs.length,correct:0,first:0,miss:new Set(),done:0,sel:null,state:'pick',t0:Date.now()};
+  $('lesson').classList.add('on');document.body.style.overflow='hidden';
+  next();
+}
 function norm(q){
   if(q.rec)return {kind:'辨識模式',type:'mc',q:q.q,desc:q.d,code:'',opts:q.o,ans:0,e:q.e};
+  if(q.fade)return {kind:'挖空練習 · '+UN[q.u]+' · '+LANGS[q.lang].name,type:'fill',q:q.q,desc:q.d,descT:'這段程式在做什麼',code:q.code,opts:q.o,ans:0,e:q.e};
   const n=norm0(q),pb=pbOf(q[2]);if(pb&&pb.d){n.desc=pb.d;n.descT=pb.t}return n;
 }
 function norm0(q){
@@ -561,7 +593,7 @@ function next(){
     <div class="ordA" id="ordA" aria-label="你排的順序"></div><div class="ordB" id="ordB" aria-label="可以用的程式碼"></div>`;
     renderOrd();$('lbody').scrollTop=0;return;
   }
-  const codeHtml=n.code?'<pre class="qc">'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>')+'</pre>':'';
+  const codeHtml=n.code?'<pre class="qc">'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>').replace(/？？？/g,'<span class="hole">？？？</span>')+'</pre>':'';
   const chips=n.type==='fill'||n.type==='tf';
   const descHtml=n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'';
   $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${descHtml}${codeHtml}
@@ -592,8 +624,8 @@ function check(){
   L.state='fb';
   if(isOrd){renderOrd();if(!ok){$('ordB').innerHTML=`<div class="kind" style="margin-top:4px">正確順序</div><pre class="qc">${codeHtml(n.opts.join('\n'),raw[6])}</pre>`;fitPre($('ordB'));setTimeout(()=>{try{$('ordB').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},350)}}
   else document.querySelectorAll('#lbody .opt').forEach(b=>{const o=+b.dataset.o;if(o===n.ans)b.classList.add('right');else if(o===L.sel)b.classList.add('wrong')});
-  S.seen[id]=(S.seen[id]||0)+1;
-  if(!raw.rec&&!L.miss.has(id)){const r=S.srs[id]||{stage:0};if(ok){r.stage=Math.min((r.stage||0)+1,IVS.length-1);r.due=shift(ds(),IVS[r.stage])}else{r.stage=0;r.due=shift(ds(),IVS[0])}S.srs[id]=r}
+  if(!raw.fade)S.seen[id]=(S.seen[id]||0)+1;
+  if(!raw.rec&&!raw.fade&&!L.miss.has(id)){const r=S.srs[id]||{stage:0};if(ok){r.stage=Math.min((r.stage||0)+1,IVS.length-1);r.due=shift(ds(),IVS[r.stage])}else{r.stage=0;r.due=shift(ds(),IVS[0])}S.srs[id]=r}
   const lf=$('lfoot');lf.className='lfoot '+(ok?'ok':'no');
   $('why').style.display='';$('why').textContent=ok?'想再確認一次？看詳解 ›':'看不懂？看詳解 ›';
   const praise=['答對了！','太棒了！','完全正確！','漂亮！','就是這樣！'];
@@ -601,8 +633,8 @@ function check(){
   $('fbP').textContent=n.e;
   const ck=$('check');ck.textContent='繼續';ck.className='big '+(ok?'ok':'no');ck.disabled=false;
   L.queue.shift();
-  if(ok){L.done++;L.correct++;if(!L.miss.has(id))L.first++;if(S.wrong[id])S.wrong[id]=Math.max(0,S.wrong[id]-1)}
-  else{L.miss.add(id);S.wrong[id]=(S.wrong[id]||0)+1;L.queue.push(raw);$('lbody').classList.remove('shake');void $('lbody').offsetWidth;$('lbody').classList.add('shake')}
+  if(ok){L.done++;L.correct++;if(!L.miss.has(id))L.first++;if(!raw.fade&&S.wrong[id])S.wrong[id]=Math.max(0,S.wrong[id]-1)}
+  else{L.miss.add(id);if(!raw.fade)S.wrong[id]=(S.wrong[id]||0)+1;L.queue.push(raw);$('lbody').classList.remove('shake');void $('lbody').offsetWidth;$('lbody').classList.add('shake')}
   try{navigator.vibrate&&navigator.vibrate(ok?15:[30,40,30])}catch(e){}
   $('barI').style.width=Math.round(L.done/L.total*100)+'%';
 }
@@ -612,6 +644,7 @@ function finish(){
   S.xp+=gain;S.xpDay[t]=(S.xpDay[t]||0)+gain;S.days[t]=(S.days[t]||0)+1;
   if(L.unit)S.crowns[L.unit]=Math.min(3,(S.crowns[L.unit]||0)+1);
   if(L.sec!=null){S.secDone=S.secDone||{};S.secDone[SK(L.sec)]=(S.secDone[SK(L.sec)]||0)+1}
+  if(L.fade){S.fade=S.fade||{};S.fade[L.fade+':'+GL()]=t}
   const st=streak();
   let bonus='';
   if(firstToday&&st>0&&st%7===0&&S.freeze<2){S.freeze++;bonus='連續 '+st+' 天，獲得 1 個連勝保護！'}
@@ -624,12 +657,12 @@ function finish(){
     <h1>${L.miss.size===0?'全對！完美的一堂課':firstToday?'今日目標達成！':'又多練了一堂！'}</h1>
     <p class="mute">${firstToday?'連續 '+st+' 天，火繼續燒著。':'多練的每一堂都算數。'}${bonus?'<br><b style="color:#5fb6ff">'+esc(bonus)+'</b>':''}</p>
     <div class="tiles"><div class="tile"><small>經驗值</small><b>+${gain}</b></div><div class="tile"><small>一次答對</small><b>${acc}%</b></div><div class="tile"><small>用時</small><b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b></div></div>
-    <p class="mute small">${L.miss.size?'答錯的題目明天會再出現。':'答對的題目會隔 3、7、21 天再複習一次。'}</p>
+    <p class="mute small">${L.fade?'挖空練習完成！下一步：上課時的填空和排程式碼題，最後自己寫一次。想再練隨時可以從關卡頁再做一次。':L.miss.size?'答錯的題目明天會再出現。':'答對的題目會隔 3、7、21 天再複習一次。'}</p>
   </div>`;
   L.state='end';
   const ck=$('check');ck.textContent='完成';ck.className='big';ck.disabled=false;
 }
-function closeLesson(){$('lesson').classList.remove('on');document.body.style.overflow='';L=null;$('say').dataset.set='';renderHome();scrollToCur()}
+function closeLesson(){const f=L&&L.state==='end'&&L.fade;$('lesson').classList.remove('on');document.body.style.overflow='';L=null;$('say').dataset.set='';renderHome();scrollToCur();if(f&&f in UI)openUnit(f)}
 function scrollToCur(smooth){const c=document.querySelector('.nb.cur');if(!c)return;const r=c.getBoundingClientRect(),y=window.scrollY+r.top-window.innerHeight*0.42;try{window.scrollTo({top:Math.max(0,y),behavior:smooth?'smooth':'auto'})}catch(e){window.scrollTo(0,Math.max(0,y))}}
 
 /* ---------- 資源 ---------- */
@@ -686,7 +719,7 @@ function openGuide(u,mode,head){
 }
 function closeGuide(){$('gS').classList.remove('on')}
 function explainHead(){
-  const n=L.cur,raw=L.curRaw,lang=raw.rec?GL():(raw[6]||GL());
+  const n=L.cur,raw=L.curRaw,lang=raw.rec?GL():raw.fade?raw.lang:(raw[6]||GL());
   const isOrd=n.type==='ord',right=isOrd?n.opts.join('\n'):n.opts[n.ans],mine=isOrd?L.sel.map(v=>n.opts[v]).join('\n'):L.sel!=null?n.opts[L.sel]:null,ok=isOrd?ordOk():L.sel===n.ans;
   let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`+(n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'');
   if(isOrd)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你排的順序</small><pre class="qc">${codeHtml(mine,lang)}</pre></div>`}<div class="ri"><small>正確順序</small><pre class="qc">${codeHtml(right,lang)}</pre></div></div>`;
@@ -703,18 +736,18 @@ function explainHead(){
 }
 const REASONS=['正確答案好像是錯的','有兩個選項都對','程式碼有錯或跑不動','題目或解說看不懂','其他'];
 function reportSheet(){
-  const n=L.cur,raw=L.curRaw,lang=raw.rec?'':(raw[6]||'');
-  const u=raw.rec?raw.u:raw[0],mine=n.type==='ord'?L.sel.map(v=>n.opts[v]).join(' ⏎ '):L.sel!=null?n.opts[L.sel]:'';
+  const n=L.cur,raw=L.curRaw,lang=raw.rec?'':raw.fade?raw.lang:(raw[6]||'');
+  const u=raw.rec||raw.fade?raw.u:raw[0],mine=n.type==='ord'?L.sel.map(v=>n.opts[v]).join(' ⏎ '):L.sel!=null?n.opts[L.sel]:'';
   const url=r=>'https://github.com/merisco/duck-dojo/issues/new?title='+encodeURIComponent('[題目回報] '+UN[u]+'：'+n.q.slice(0,30))+'&body='+encodeURIComponent(
     '原因：'+r+'\n\n單元：'+UN[u]+'（'+u+'）\n語言：'+(lang?LANGS[lang].name:'共用')+'\n類型：'+n.type+'\n題目：'+n.q+'\n'+
-    (n.code?'程式碼：\n```\n'+n.code+'\n```\n':'')+'選項（第一個是目前設定的正解）：'+(raw.rec?raw.o:raw[4]===true||raw[4]===false?String(raw[4]):raw[4]).toString()+
+    (n.code?'程式碼：\n```\n'+n.code+'\n```\n':'')+'選項（第一個是目前設定的正解）：'+(raw.rec||raw.fade?raw.o:raw[4]===true||raw[4]===false?String(raw[4]):raw[4]).toString()+
     '\n我選的：'+mine+'\n題目 ID：'+raw.id+'\n\n補充說明（可以直接寫在這裡）：\n');
   $('uP').innerHTML=`<h2>這題哪裡怪怪的？</h2><p class="mute small" style="margin:0 0 4px">選一個原因會打開 GitHub，按「Submit new issue」送出就好。每週六更新題目時會一起修正。</p>
   <div class="links" style="margin-top:12px">${REASONS.map(r=>`<a class="lk" href="${esc(url(r))}" target="_blank" rel="noopener"><span><b>${esc(r)}</b></span><span class="arr">↗</span></a>`).join('')}</div>
   <button class="big ghost" id="repX" style="margin-top:14px">取消</button>`;
   $('uS').style.zIndex=50;$('uS').classList.add('on');
 }
-/* 逐步放手路線：看教學 → 填空 → 排程式碼 → 去 LeetCode 自己寫（依現有進度計算，lc 為自行打勾） */
+/* 逐步放手路線：看教學 → 挖空練習（完整範例挖 1 空 → 3 空）→ 填空 → 排程式碼 → 去 LeetCode 自己寫（依現有進度計算，lc 為自行打勾） */
 function roadSteps(k){
   const pool=QL().filter(q=>q[0]===k),got=t=>pool.filter(q=>q[1]===t&&((S.srs[q.id]||{}).stage||0)>=1).length,all=t=>pool.filter(q=>q[1]===t).length;
   const g=GUIDE[k]||{},d=g.demo,lc=(S.lc||{})[k];
@@ -722,6 +755,8 @@ function roadSteps(k){
     {t:'看教學和完整範例',s:'生活比喻、一步一步的範例、模板',ok:!!(S.guide||{})[k]},
     {t:'填空：補上模板的關鍵行',s:all('fill')?'答對 '+Math.min(got('fill'),Math.min(2,all('fill')))+' / '+Math.min(2,all('fill'))+' 題（上課時會出）':'這關還沒有填空題',ok:all('fill')>0&&got('fill')>=Math.min(2,all('fill')),na:!all('fill')},
     {t:'排程式碼：自己排出整段模板',s:all('ord')?(got('ord')?'已經排對過':'上課時會出一題'):'這關的排程式碼題還在準備中',ok:got('ord')>0,na:!all('ord')}];
+  const fdone=(S.fade||{})[k+':'+GL()];
+  if(fadeOf(k))st.splice(1,0,{t:'挖空練習：完整範例挖 1 空 → 3 空',s:fdone?'完成於 '+fdone+'，想複習可以再練一次':'把教學裡的完整範例挖掉關鍵的地方，換你來補（4 題，約 1 分鐘）',ok:!!fdone,fade:k});
   /* 這關沒有填空或排程式碼題時不顯示那一步；兩種都沒有（純觀念關卡）就改成「上完 3 堂課」 */
   if(!all('fill')&&!all('ord')){const c=S.crowns[k]||0;st.push({t:'上課：完成 3 堂課',s:c>=3?'已滿星':'已完成 '+c+' / 3 堂，觀念題會用間隔複習幫你記牢',ok:c>=3})}
   if(d&&d.lc)st.push({t:'自己寫：LeetCode '+d.zh,s:lc?'完成於 '+lc+'，有空可以再寫一次當複習':'不看答案從頭寫完，寫出來後在這裡打勾',ok:!!lc,lc:d.lc});
@@ -730,7 +765,7 @@ function roadSteps(k){
 }
 function roadHtml(k){
   const {st,now}=roadSteps(k);
-  return `<ol class="road" aria-label="學習路線">${st.map((x,j)=>`<li class="${x.ok?'ok':j===now?'now':x.na?'na':''}"><i>${x.ok?'✓':j+1}</i><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small>${x.lc?`<div class="act"><a href="https://leetcode.com/problems/${x.lc}/" target="_blank" rel="noopener">開 LeetCode ↗</a><button data-lcdone="${k}" class="${x.ok?'on':''}">${x.ok?'✓ 已寫出來':'我寫出來了'}</button></div>`:''}</div></li>`).join('')}</ol>`;
+  return `<ol class="road" aria-label="學習路線">${st.map((x,j)=>`<li class="${x.ok?'ok':j===now?'now':x.na?'na':''}"><i>${x.ok?'✓':j+1}</i><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small>${x.lc?`<div class="act"><a href="https://leetcode.com/problems/${x.lc}/" target="_blank" rel="noopener">開 LeetCode ↗</a><button data-lcdone="${k}" class="${x.ok?'on':''}">${x.ok?'✓ 已寫出來':'我寫出來了'}</button></div>`:''}${x.fade?`<div class="act"><button data-fade="${x.fade}">${x.ok?'再練一次':'開始挖空練習'}</button></div>`:''}</div></li>`).join('')}</ol>`;
 }
 function openUnit(k){
   $('uS').style.zIndex='';
@@ -758,6 +793,7 @@ document.addEventListener('click',e=>{
     $('uS').classList.add('on');return}
   if(b=g('[data-sec-start]')){$('uS').classList.remove('on');return startLesson(null,true,+b.dataset.secStart)}
   if(b=g('[data-lcdone]')){const k=b.dataset.lcdone;S.lc=S.lc||{};if(S.lc[k]){delete S.lc[k];S.xp=Math.max(0,S.xp-5)}else{S.lc[k]=ds();S.xp+=5;say('太強了！自己寫出「'+UN[k]+'」的範例題，+5 經驗值');}save();renderHome();return openUnit(k)}
+  if(b=g('[data-fade]')){$('uS').classList.remove('on');return startFade(b.dataset.fade)}
   if(b=g('[data-start]')){$('uS').classList.remove('on');return startLesson(b.dataset.start)}
   if(b=g('[data-guide]')){$('uS').classList.remove('on');S.guide=S.guide||{};S.guide[b.dataset.guide]=1;save();return openGuide(b.dataset.guide,'view')}
   if(e.target.id==='uS'){$('uS').classList.remove('on');return}
@@ -767,7 +803,7 @@ document.addEventListener('click',e=>{
   if(b=g('#rep'))return reportSheet();
   if(b=g('#repX')){$('uS').classList.remove('on');return}
   if(e.target.closest&&e.target.closest('#uP .lk')){setTimeout(()=>$('uS').classList.remove('on'),300);say('謝謝回報！');}
-  if(b=g('#why')){if(L&&L.state==='fb')openGuide(L.curRaw.rec?L.curRaw.u:L.curRaw[0],'explain',explainHead());return}
+  if(b=g('#why')){if(L&&L.state==='fb')openGuide(L.curRaw.rec||L.curRaw.fade?L.curRaw.u:L.curRaw[0],'explain',explainHead());return}
   if(b=g('#langB')){const cnt=(c,l)=>Q.filter(q=>COURSES[c].sec.some(([,us])=>us.includes(q[0]))&&(!q[6]||q[6]===l)).length;
     const PICK=[['algo','cpp','C++','#4a6cf7','演算法・C++'],['algo','py','Py','#2f9e6e','演算法・Python'],['sql','','SQL','#e8590c','SQL'],['xl','','XL','#1d6f42','Excel']];
     $('langOpts').innerHTML=PICK.map(([c,l,bd,col,nm])=>{const on=S.course===c&&(c!=='algo'||S.lang===l),n=cnt(c,l||c),sub=LANGS[l||c].sub;return `<button class="lopt ${on?'on':''}" data-course="${c}" data-lang="${l}"><span class="lbadge" style="background:${col}">${bd}</span><span style="flex:1"><b>${nm}</b><small style="display:block">${sub}</small><small>${n?n+' 題':'準備中，先放上關卡路徑'}</small></span>${on?'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--yd)"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':''}</button>`}).join('');$('langS').classList.add('on');return}
