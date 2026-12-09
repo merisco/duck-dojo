@@ -65,5 +65,8 @@ int main() {
     NumArray obj(nums);
     cout << obj.sumRange(0, 2) << " ";
     obj.update(1, 2);
-    cout << obj.sumRange(0, 2) << endl;
+    cout << obj.sumRange(0, 2) << " ";
+    // 只問一部分：[1, 2]、[0, 1]
+    cout << obj.sumRange(1, 2) << " ";
+    cout << obj.sumRange(0, 1) << endl;
 }

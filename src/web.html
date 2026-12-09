@@ -91,6 +91,7 @@ pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;backgrou
 .hole{border-bottom:2px dashed var(--mute);color:var(--mute);font-weight:700}
 .opts{display:grid;gap:10px}
 .opts.chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts.chips.one{grid-template-columns:minmax(0,1fr)}
 .opt{min-height:56px;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:10px 14px;text-align:left;font-weight:700;font-size:16px;line-height:1.4;background:var(--bg);transition:transform .06s}
 .opt:active{transform:translateY(2px)}
 .chips .opt{text-align:center;font-family:"JetBrains Mono",monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
@@ -576,6 +577,8 @@ function norm0(q){
   if(type==='tf')return {kind:'是非題 · '+UN[u]+lg,type:'tf',q:text,code,opts:['對','錯'],ans:o?0:1,e,fixed:true};
   return {kind:(type==='fill'?'填空題 · ':'選擇題 · ')+UN[u]+lg,type,q:text,code,opts:o,ans:0,e};
 }
+/* 填空／是非選項是長程式碼（例如 c = half; c >= 0; c--）時，兩欄會在分號或空白中間斷行：等寬字（中文算 2）超過 13 格就改成一欄 */
+function optOne(opts){return opts.some(o=>[...String(o)].reduce((w,c)=>w+(c.charCodeAt(0)>0x2e7f?2:1),0)>13)}
 function next(){
   if(!L.queue.length)return finish();
   const raw=L.queue[0],n=norm(raw);
@@ -595,9 +598,10 @@ function next(){
   }
   const codeHtml=n.code?'<pre class="qc">'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>').replace(/？？？/g,'<span class="hole">？？？</span>')+'</pre>':'';
   const chips=n.type==='fill'||n.type==='tf';
+  const one=chips&&optOne(n.opts);
   const descHtml=n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'';
   $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${descHtml}${codeHtml}
-  <div class="opts ${chips?'chips':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>`;
+  <div class="opts ${chips?'chips':''}${one?' one':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>`;
   fitPre($('lbody'));$('lbody').scrollTop=0;
 }
 function ordOk(){const n=L.cur;return L.sel.length===n.opts.length&&L.sel.every((v,k)=>n.opts[v]===n.opts[k])}

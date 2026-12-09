@@ -3199,13 +3199,79 @@
    "lc": "range-sum-query-mutable",
    "zh": "307. 區域和檢索 - 陣列可修改",
    "d": "M",
-   "inp": "nums = [1,3,5]，先問 sumRange(0, 2)，再 update(1, 2) 把 3 改成 2，再問一次 sumRange(0, 2)",
+   "inp": "nums = [1,3,5]，先問 sumRange(0, 2)，再 update(1, 2) 把 3 改成 2，再問 sumRange(0, 2)、sumRange(1, 2)、sumRange(0, 1)",
    "talk": "陣列會被修改又要一直問區間和，前綴和每次修改要 O(n)，所以用線段樹。tr[node] 存那一段的總和，根管整個陣列，小孩是 2 * node 和 2 * node + 1，開 4n 格。update 只走從根到葉子那一條路，回來時用兩個小孩重算；sumRange 遇到完全沒重疊回傳 0、整段在範圍內直接用存好的值，其他情況問兩個小孩。建樹 O(n)，每次 update 和 sumRange 都是 O(log n)。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nclass NumArray {\n    int n;\n    // tr[node]：[l, r] 這一段的總和\n    vector<int> tr;\n\n    void build(vector<int>& a,\n               int node, int l, int r) {\n        if (l == r) {\n            tr[node] = a[l];\n            return;\n        }\n        int m = (l + r) / 2;\n        int lc = 2 * node, rc = lc + 1;\n        build(a, lc, l, m);\n        build(a, rc, m + 1, r);\n        tr[node] = tr[lc] + tr[rc];\n    }\n\n    void upd(int node, int l, int r,\n             int i, int val) {\n        if (l == r) {\n            tr[node] = val;\n            return;\n        }\n        int m = (l + r) / 2;\n        int lc = 2 * node, rc = lc + 1;\n        if (i <= m)\n            upd(lc, l, m, i, val);\n        else\n            upd(rc, m + 1, r, i, val);\n        tr[node] = tr[lc] + tr[rc];\n    }\n\n    int ask(int node, int l, int r,\n            int ql, int qr) {\n        if (qr < l || r < ql) return 0;\n        if (ql <= l && r <= qr)\n            return tr[node];\n        int m = (l + r) / 2;\n        int lc = 2 * node, rc = lc + 1;\n        return ask(lc, l, m, ql, qr)\n             + ask(rc, m + 1, r, ql, qr);\n    }\n\npublic:\n    NumArray(vector<int>& nums) {\n        n = nums.size();\n        tr.assign(4 * n, 0);\n        build(nums, 1, 0, n - 1);\n    }\n    void update(int index, int val) {\n        upd(1, 0, n - 1, index, val);\n    }\n    int sumRange(int left, int right) {\n        return ask(1, 0, n - 1,\n                   left, right);\n    }\n};\n\nint main() {\n    vector<int> nums = {1, 3, 5};\n    NumArray obj(nums);\n    cout << obj.sumRange(0, 2) << \" \";\n    obj.update(1, 2);\n    cout << obj.sumRange(0, 2) << endl;\n}",
-   "py": "class NumArray:\n    def __init__(self, nums):\n        n = len(nums)\n        self.n = n\n        # tr[node]：[l, r] 這一段的總和\n        self.tr = [0] * (4 * n)\n        self._build(nums, 1, 0, n - 1)\n\n    def _build(self, a, node, l, r):\n        if l == r:\n            self.tr[node] = a[l]\n            return\n        m = (l + r) // 2\n        lc, rc = 2 * node, 2 * node + 1\n        self._build(a, lc, l, m)\n        self._build(a, rc, m + 1, r)\n        self.tr[node] = (self.tr[lc]\n                         + self.tr[rc])\n\n    def _upd(self, node, l, r, i, val):\n        if l == r:\n            self.tr[node] = val\n            return\n        m = (l + r) // 2\n        lc, rc = 2 * node, 2 * node + 1\n        if i <= m:\n            self._upd(lc, l, m, i, val)\n        else:\n            self._upd(rc, m + 1, r,\n                      i, val)\n        self.tr[node] = (self.tr[lc]\n                         + self.tr[rc])\n\n    def _ask(self, node, l, r, ql, qr):\n        if qr < l or r < ql:\n            return 0\n        if ql <= l and r <= qr:\n            return self.tr[node]\n        m = (l + r) // 2\n        lc, rc = 2 * node, 2 * node + 1\n        s = self._ask(lc, l, m, ql, qr)\n        s += self._ask(rc, m + 1, r,\n                       ql, qr)\n        return s\n\n    def update(self, index, val):\n        n = self.n\n        self._upd(1, 0, n - 1,\n                  index, val)\n\n    def sumRange(self, left, right):\n        n = self.n\n        return self._ask(1, 0, n - 1,\n                         left, right)\n\nobj = NumArray([1, 3, 5])\nprint(obj.sumRange(0, 2), end=\" \")\nobj.update(1, 2)\nprint(obj.sumRange(0, 2))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nclass NumArray {\n    int n;\n    // tr[node]：[l, r] 這一段的總和\n    vector<int> tr;\n\n    void build(vector<int>& a,\n               int node, int l, int r) {\n        if (l == r) {\n            tr[node] = a[l];\n            return;\n        }\n        int m = (l + r) / 2;\n        int lc = 2 * node, rc = lc + 1;\n        build(a, lc, l, m);\n        build(a, rc, m + 1, r);\n        tr[node] = tr[lc] + tr[rc];\n    }\n\n    void upd(int node, int l, int r,\n             int i, int val) {\n        if (l == r) {\n            tr[node] = val;\n            return;\n        }\n        int m = (l + r) / 2;\n        int lc = 2 * node, rc = lc + 1;\n        if (i <= m)\n            upd(lc, l, m, i, val);\n        else\n            upd(rc, m + 1, r, i, val);\n        tr[node] = tr[lc] + tr[rc];\n    }\n\n    int ask(int node, int l, int r,\n            int ql, int qr) {\n        if (qr < l || r < ql) return 0;\n        if (ql <= l && r <= qr)\n            return tr[node];\n        int m = (l + r) / 2;\n        int lc = 2 * node, rc = lc + 1;\n        return ask(lc, l, m, ql, qr)\n             + ask(rc, m + 1, r, ql, qr);\n    }\n\npublic:\n    NumArray(vector<int>& nums) {\n        n = nums.size();\n        tr.assign(4 * n, 0);\n        build(nums, 1, 0, n - 1);\n    }\n    void update(int index, int val) {\n        upd(1, 0, n - 1, index, val);\n    }\n    int sumRange(int left, int right) {\n        return ask(1, 0, n - 1,\n                   left, right);\n    }\n};\n\nint main() {\n    vector<int> nums = {1, 3, 5};\n    NumArray obj(nums);\n    cout << obj.sumRange(0, 2) << \" \";\n    obj.update(1, 2);\n    cout << obj.sumRange(0, 2) << \" \";\n    // 只問一部分：[1, 2]、[0, 1]\n    cout << obj.sumRange(1, 2) << \" \";\n    cout << obj.sumRange(0, 1) << endl;\n}",
+   "py": "class NumArray:\n    def __init__(self, nums):\n        n = len(nums)\n        self.n = n\n        # tr[node]：[l, r] 這一段的總和\n        self.tr = [0] * (4 * n)\n        self._build(nums, 1, 0, n - 1)\n\n    def _build(self, a, node, l, r):\n        if l == r:\n            self.tr[node] = a[l]\n            return\n        m = (l + r) // 2\n        lc, rc = 2 * node, 2 * node + 1\n        self._build(a, lc, l, m)\n        self._build(a, rc, m + 1, r)\n        self.tr[node] = (self.tr[lc]\n                         + self.tr[rc])\n\n    def _upd(self, node, l, r, i, val):\n        if l == r:\n            self.tr[node] = val\n            return\n        m = (l + r) // 2\n        lc, rc = 2 * node, 2 * node + 1\n        if i <= m:\n            self._upd(lc, l, m, i, val)\n        else:\n            self._upd(rc, m + 1, r,\n                      i, val)\n        self.tr[node] = (self.tr[lc]\n                         + self.tr[rc])\n\n    def _ask(self, node, l, r, ql, qr):\n        if qr < l or r < ql:\n            return 0\n        if ql <= l and r <= qr:\n            return self.tr[node]\n        m = (l + r) // 2\n        lc, rc = 2 * node, 2 * node + 1\n        s = self._ask(lc, l, m, ql, qr)\n        s += self._ask(rc, m + 1, r,\n                       ql, qr)\n        return s\n\n    def update(self, index, val):\n        n = self.n\n        self._upd(1, 0, n - 1,\n                  index, val)\n\n    def sumRange(self, left, right):\n        n = self.n\n        return self._ask(1, 0, n - 1,\n                         left, right)\n\nobj = NumArray([1, 3, 5])\nprint(obj.sumRange(0, 2), end=\" \")\nobj.update(1, 2)\nprint(obj.sumRange(0, 2), end=\" \")\n# 只問一部分：[1, 2]、[0, 1]\nprint(obj.sumRange(1, 2), end=\" \")\nprint(obj.sumRange(0, 1))",
    "out": {
-    "cpp": "9 8",
-    "py": "9 8"
+    "cpp": "9 8 7 3",
+    "py": "9 8 7 3"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "        if (i <= m)\n            upd(lc, l, m, i, val);",
+      "b": "i <= m",
+      "w": [
+       "i < m",
+       "i >= m",
+       "i <= r"
+      ],
+      "e": "update 要決定往哪個小孩走：左小孩管 [l, m]、右小孩管 [m + 1, r]，所以 i <= m 走左邊。寫成 i < m，i 剛好等於 m 時會跑到右邊：update(1, 2) 在根（m = 1）就往右走，改到的是 a[2]，印出 9 6 5 4；i >= m 把方向寫反，i <= r 永遠成立、一律往左，這次都改到 a[0]，印出 9 10 8 5。"
+     },
+     {
+      "f": "if (qr < l || r < ql) return 0;",
+      "b": "qr < l || r < ql",
+      "w": [
+       "ql < l || r < qr",
+       "qr < l && r < ql",
+       "l < ql || qr < r"
+      ],
+      "e": "[l, r] 和要問的 [ql, qr] 完全沒交集才回傳 0：整段在要問範圍的右邊（qr < l）或左邊（r < ql），兩種之一就算，用 ||。ql < l || r < qr 和 l < ql || qr < r 都是「只有部分重疊」也回傳 0，問 [1, 2] 時根就直接回 0，分別印出 9 8 0 3、9 8 0 0；寫成 && 兩邊不可能同時成立，永遠不回傳 0，一路往下切不完，節點編號乘 2 乘到超過 int，UBSan 報 signed integer overflow。"
+     },
+     {
+      "f": "if (ql <= l && r <= qr)",
+      "b": "ql <= l && r <= qr",
+      "w": [
+       "l <= ql && qr <= r",
+       "ql <= l || r <= qr",
+       "ql == l && r == qr"
+      ],
+      "e": "[l, r] 整段都在要問的範圍裡，才能直接用存好的總和。l <= ql && qr <= r 反過來變成「這一段包住要問的範圍」，問 [1, 2] 時根 [0, 2] 就包住了，直接回傳整個陣列的 8；寫成 || 只要一邊對齊就回傳，也是 8，兩個都印出 9 8 8 8；寫成 == 只有剛好一樣才回傳，[1, 2] 被切成葉子 [1, 1] 後永遠不相等，一直切下去，節點編號超過 int，UBSan 報 signed integer overflow。"
+     }
+    ],
+    "py": [
+     {
+      "f": "        if i <= m:\n            self._upd(lc, l, m, i, val)",
+      "b": "i <= m",
+      "w": [
+       "i < m",
+       "i >= m",
+       "i <= r"
+      ],
+      "e": "update 要決定往哪個小孩走：左小孩管 [l, m]、右小孩管 [m + 1, r]，所以 i <= m 走左邊。寫成 i < m，i 剛好等於 m 時會跑到右邊：update(1, 2) 在根（m = 1）就往右走，改到的是 a[2]，印出 9 6 5 4；i >= m 把方向寫反，i <= r 永遠成立、一律往左，這次都改到 a[0]，印出 9 10 8 5。"
+     },
+     {
+      "f": "if qr < l or r < ql:",
+      "b": "qr < l or r < ql",
+      "w": [
+       "ql < l or r < qr",
+       "qr < l and r < ql",
+       "l < ql or qr < r"
+      ],
+      "e": "[l, r] 和要問的 [ql, qr] 完全沒交集才回傳 0：整段在要問範圍的右邊（qr < l）或左邊（r < ql），兩種之一就算，用 or。ql < l or r < qr 和 l < ql or qr < r 都是「只有部分重疊」也回傳 0，問 [1, 2] 時根就直接回 0，分別印出 9 8 0 3、9 8 0 0；寫成 and 兩邊不可能同時成立，永遠不回傳 0，一路往下切不完，印出 9 8 之後 RecursionError。"
+     },
+     {
+      "f": "if ql <= l and r <= qr:",
+      "b": "ql <= l and r <= qr",
+      "w": [
+       "l <= ql and qr <= r",
+       "ql <= l or r <= qr",
+       "ql == l and r == qr"
+      ],
+      "e": "[l, r] 整段都在要問的範圍裡，才能直接用存好的總和。l <= ql and qr <= r 反過來變成「這一段包住要問的範圍」，問 [1, 2] 時根 [0, 2] 就包住了，直接回傳整個陣列的 8；寫成 or 只要一邊對齊就回傳，也是 8，兩個都印出 9 8 8 8；寫成 == 只有剛好一樣才回傳，[1, 2] 被切成葉子 [1, 1] 後永遠不相等，一直切下去，印出 9 8 之後 RecursionError。"
+     }
+    ]
    }
   },
   "more": [
@@ -3296,6 +3362,72 @@
    "out": {
     "cpp": "0 -1 2",
     "py": "0 -1 2"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "while (k > 0 && s[i] != p[k])\n                k = lps[k - 1];",
+      "b": "lps[k - 1]",
+      "w": [
+       "lps[k]",
+       "0",
+       "k"
+      ],
+      "e": "對不上時，k 退到「已經對上的 p[0..k-1] 開頭 = 結尾最長多長」，也就是 lps[k - 1]，前面對上的不用重比。第三組 abababc 在 i = 4 對不上 c，k 從 4 退到 lps[3] = 2，接著在起點 2 找到。寫成 lps[k] 會退到 lps[4] = 0、寫成 0 直接從頭比，都把起點 2 那段跳過，第三組印出 -1；寫成 k，k 根本沒變，while 一直轉、跑不完。"
+     },
+     {
+      "f": "for (int i = 1; i < m; i++)",
+      "b": "i = 1; i < m",
+      "w": [
+       "i = 0; i < m",
+       "i = 1; i < n",
+       "i = 1; i < m - 2"
+      ],
+      "e": "lps[0] 一定是 0（不能是整段），所以從 i = 1 算到 m − 1。從 0 開始，p[0] == p[0] 讓 lps[0] 變 1，之後退到 lps[0] 還是 1，while 出不來、跑不完；跑到 n（s 的長度）會超出 p 和 lps 的範圍，ASan 報 heap-buffer-overflow；只跑到 m − 2，ababc 的 lps[3] 沒算到、停在 0（應該是 2），第三組對不上時只能從頭比，印出 0 -1 -1。"
+     },
+     {
+      "f": "if (k == m) return i - m + 1;",
+      "b": "i - m + 1",
+      "w": [
+       "i - m",
+       "i",
+       "k"
+      ],
+      "e": "k == m 代表 p 整段對完，i 是最後一個字的位置，起點要往回數 m − 1 格：i − m + 1。sadbutsad 在 i = 2 對完，2 − 3 + 1 = 0。寫成 i − m 少加 1，印出 -1 -1 1，第一組明明找到了卻回傳 -1；寫成 i 回傳的是結尾位置，印出 2 -1 6；寫成 k 回傳的是 p 的長度，印出 3 -1 5。"
+     }
+    ],
+    "py": [
+     {
+      "f": "while k > 0 and s[i] != p[k]:\n                k = lps[k - 1]",
+      "b": "lps[k - 1]",
+      "w": [
+       "lps[k]",
+       "0",
+       "k"
+      ],
+      "e": "對不上時，k 退到「已經對上的 p[0..k-1] 開頭 = 結尾最長多長」，也就是 lps[k - 1]，前面對上的不用重比。第三組 abababc 在 i = 4 對不上 c，k 從 4 退到 lps[3] = 2，接著在起點 2 找到。寫成 lps[k] 會退到 lps[4] = 0、寫成 0 直接從頭比，都把起點 2 那段跳過，第三組印出 -1；寫成 k，k 根本沒變，while 一直轉、跑不完。"
+     },
+     {
+      "f": "for i in range(1, m):",
+      "b": "range(1, m)",
+      "w": [
+       "range(m)",
+       "range(1, len(s))",
+       "range(1, m - 2)"
+      ],
+      "e": "lps[0] 一定是 0（不能是整段），所以從 1 算到 m − 1：range(1, m)。range(m) 從 0 開始，p[0] == p[0] 讓 lps[0] 變 1，之後退到 lps[0] 還是 1，while 出不來、跑不完；range(1, len(s)) 跑的是 s 的長度，第一組 p = \"sad\" 只有 3 個字，讀 p[3] 就 IndexError；range(1, m - 2) 少算了 ababc 的 lps[3]（應該是 2，停在 0），第三組對不上時只能從頭比，印出 0 -1 -1。"
+     },
+     {
+      "f": "                return i - m + 1",
+      "b": "i - m + 1",
+      "w": [
+       "i - m",
+       "i",
+       "k"
+      ],
+      "e": "k == m 代表 p 整段對完，i 是最後一個字的位置，起點要往回數 m − 1 格：i − m + 1。sadbutsad 在 i = 2 對完，2 − 3 + 1 = 0。寫成 i − m 少加 1，印出 -1 -1 1，第一組明明找到了卻回傳 -1；寫成 i 回傳的是結尾位置，印出 2 -1 6；寫成 k 回傳的是 p 的長度，印出 3 -1 5。"
+     }
+    ]
    }
   },
   "more": [
@@ -5144,6 +5276,72 @@
    "out": {
     "cpp": "2 3 8 36 24679",
     "py": "2 3 8 36 24679"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "dp[mask | b] += dp[mask];",
+      "b": "mask | b",
+      "w": [
+       "mask & b",
+       "b",
+       "mask + 1"
+      ],
+      "e": "放進數字 k + 1 之後，新的集合是「原本的 mask 再加上第 k 位」：mask | b。mask & b 一定是 0（上面已經確認這一位沒用過），每次都加回 dp[0]；寫成 b 等於把前面放過的數字全忘了，只剩這一個；兩個都走不到「全部放好」，印出 0 0 0 0 0。mask + 1 只是下一個編號、和放了哪個數字無關，數字亂加，n = 15 時加到超過 int，UBSan 報 signed integer overflow。"
+     },
+     {
+      "f": "if (mask & b) continue;",
+      "b": "mask & b",
+      "w": [
+       "mask | b",
+       "!(mask & b)",
+       "mask == b"
+      ],
+      "e": "mask & b 不是 0，代表數字 k + 1 已經用過，要跳過。mask | b 永遠不是 0，每個數字都跳過；!(mask & b) 剛好反過來，沒用過的都跳過；兩個都放不進任何新數字，印出 0 0 0 0 0。mask == b 幾乎不會成立，用過的數字可以再放一次（mask | b 還是原本的 mask，自己加自己），數字越滾越大，n = 15 時超過 int，UBSan 報 signed integer overflow。"
+     },
+     {
+      "f": "if (x % pos && pos % x)",
+      "b": "x % pos && pos % x",
+      "w": [
+       "x % pos || pos % x",
+       "x % pos",
+       "!(x % pos && pos % x)"
+      ],
+      "e": "規則是 x 被 pos 整除「或」pos 被 x 整除就能放；這行寫的是「不能放」：兩個餘數都不是 0 才跳過，用 &&。寫成 || 變成兩邊都要整除，只有 x == pos 能放；只寫 x % pos 只認「x 被 pos 整除」這一半，最後一格只能放 n、倒數第二格只能放 n − 1……；兩個都只剩 1, 2, 3… 照順序這一種，印出 1 1 1 1 1。!(…) 整個反過來，能放的都跳過，印出 0 0 0 0 0。"
+     }
+    ],
+    "py": [
+     {
+      "f": "dp[mask | b] += dp[mask]",
+      "b": "mask | b",
+      "w": [
+       "mask & b",
+       "b",
+       "mask + 1"
+      ],
+      "e": "放進數字 k + 1 之後，新的集合是「原本的 mask 再加上第 k 位」：mask | b。mask & b 一定是 0（上面已經確認這一位沒用過），每次都加回 dp[0]；寫成 b 等於把前面放過的數字全忘了，只剩這一個；兩個都走不到「全部放好」，印出 0 0 0 0 0。mask + 1 只是下一個編號、和放了哪個數字無關，印出 2 0 0 0 0，n = 2 剛好對是巧合。"
+     },
+     {
+      "f": "if mask & b:",
+      "b": "mask & b",
+      "w": [
+       "mask | b",
+       "not (mask & b)",
+       "mask == b"
+      ],
+      "e": "mask & b 不是 0，代表數字 k + 1 已經用過，要跳過。mask | b 永遠不是 0，每個數字都跳過；not (mask & b) 剛好反過來，沒用過的都跳過；兩個都放不進任何新數字，印出 0 0 0 0 0。mask == b 幾乎不會成立，用過的數字可以再放一次（mask | b 還是原本的 mask，自己加自己），答案越滾越大，印出 4 20 64 1908 700220856400。"
+     },
+     {
+      "f": "if x % pos and pos % x:",
+      "b": "x % pos and pos % x",
+      "w": [
+       "x % pos or pos % x",
+       "x % pos",
+       "not (x % pos and pos % x)"
+      ],
+      "e": "規則是 x 被 pos 整除「或」pos 被 x 整除就能放；這行寫的是「不能放」：兩個餘數都不是 0 才跳過，用 and。寫成 or 變成兩邊都要整除，只有 x == pos 能放；只寫 x % pos 只認「x 被 pos 整除」這一半，最後一格只能放 n、倒數第二格只能放 n − 1……；兩個都只剩 1, 2, 3… 照順序這一種，印出 1 1 1 1 1。not (…) 整個反過來，能放的都跳過，印出 0 0 0 0 0。"
+     }
+    ]
    }
   },
   "more": [

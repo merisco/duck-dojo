@@ -56,4 +56,7 @@ class NumArray:
 obj = NumArray([1, 3, 5])
 print(obj.sumRange(0, 2), end=" ")
 obj.update(1, 2)
-print(obj.sumRange(0, 2))
+print(obj.sumRange(0, 2), end=" ")
+# 只問一部分：[1, 2]、[0, 1]
+print(obj.sumRange(1, 2), end=" ")
+print(obj.sumRange(0, 1))

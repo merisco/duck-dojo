@@ -192,6 +192,27 @@ async def main():
             if (roadSteps('cx').st.some(x => x.fade)) out.push('cx 不該有挖空練習');
             return out; }""", fade_units)
         if bad: errs.append('挖空練習產生的題目不對: %r' % bad[:6])
+        # 填空／是非的選項（題庫與挖空練習）：兩欄排列時，375 寬（作答區 339px）每個按鈕都要一行放得下，放不下的要改成一欄（optOne）；
+        # 也確認改成一欄的真的是因為兩欄放不下（不要太早變一欄）
+        _fills = [r[4] for r in _js.loads((_pl.Path(sys.argv[2]).resolve().parent.parent/'questions.json').read_text()) if r[1] == 'fill']
+        bad = await pg.evaluate("""([us, fills]) => { const sets = fills.slice();
+            for (const l of ['cpp', 'py']) for (const k of us) for (const q of buildFade(k, l)) sets.push(norm(q).opts);
+            const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:339px;visibility:hidden';
+            document.body.appendChild(box); const out = []; let ones = 0, need = 0;
+            for (const o of sets) {
+              const one = optOne(o);
+              const g = document.createElement('div'); g.className = 'opts chips' + (one ? ' one' : '');
+              for (const x of o) { const bt = document.createElement('button'); bt.className = 'opt'; bt.textContent = String(x); g.appendChild(bt); }
+              box.replaceChildren(g);
+              const tall = [...box.querySelectorAll('.opt')].some(b => b.offsetHeight > 60);
+              if (!one && tall) out.push('兩欄放不下：' + o.join(' ／ '));
+              if (one) { ones++; box.firstChild.classList.remove('one');
+                if ([...box.querySelectorAll('.opt')].some(b => b.offsetHeight > 60)) need++; } }
+            box.remove();
+            if (sets.length < 200) out.push('選項組太少 ' + sets.length);
+            if (ones && need < ones * 0.6) out.push('改成一欄的 ' + ones + ' 組裡只有 ' + need + ' 組兩欄真的放不下');
+            return out; }""", [fade_units, _fills])
+        if bad: errs.append('填空選項排列不對: %r' % bad[:4])
         # 實際走一次（C++ 雙指針）：第 1 題故意答錯（要重出、詳解要把錯的答案代進程式碼），其他答對；完成後記在 fade、不加皇冠、不進複習排程，回到關卡頁這一步打勾
         before = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         await pg.click('[data-u="two"]'); await pg.wait_for_timeout(150)
