@@ -542,7 +542,7 @@ function fadeCrop(code,l){
   const ls=code.split('\n');let a=0,z=ls.length;
   while(a<z&&(/^\s*$/.test(ls[a])||(l==='cpp'?/^(#include|using namespace)/:/^(from \S+ import|import )/).test(ls[a])))a++;
   if(l==='cpp'){const m=ls.findIndex(x=>/^int main\(/.test(x));if(m>0)z=m}
-  else{const d=ls.findIndex(x=>/^def /.test(x));if(d>=0){const m=ls.findIndex((x,i)=>i>d&&/^\S/.test(x)&&!/^(def |class |@)/.test(x));if(m>0)z=m}}
+  else{const d=ls.findIndex(x=>/^(def|class) /.test(x));if(d>=0){const m=ls.findIndex((x,i)=>i>d&&/^\S/.test(x)&&!/^(def |class |@)/.test(x));if(m>0)z=m}}
   while(z>a&&/^\s*$/.test(ls[z-1]))z--;
   return ls.slice(a,z).join('\n');
 }

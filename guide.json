@@ -1200,6 +1200,72 @@
    "out": {
     "cpp": "3",
     "py": "3"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "return 1 + max(L, R);",
+      "b": "1 + max(L, R)",
+      "w": [
+       "max(L, R)",
+       "1 + min(L, R)",
+       "L + R"
+      ],
+      "e": "自己這一層算 1，再加上左右兩邊比較深的那一邊：1 + max(L, R)。少了「+ 1」每一層都不算自己，整棵樹都是 0；寫成 1 + min(L, R) 算的是「最淺的葉子」，走 3 → 9 就停，印出 2；L + R 從空節點的 0 開始加，怎麼加都是 0。"
+     },
+     {
+      "f": "int R = maxDepth(root->right);",
+      "b": "root->right",
+      "w": [
+       "root->left",
+       "root",
+       "root->right->right"
+      ],
+      "e": "R 要問的是右子樹有多深：maxDepth(root->right)。寫成 root->left 等於左邊問兩次，20 那一側的 15、7 都沒算到，印出 2；寫成 root 自己會一直呼叫自己，停不下來（stack overflow）；root->right->right 遇到 9 這種沒有右子的節點時會去讀空指標，當掉。"
+     },
+     {
+      "f": "if (!root) return 0;",
+      "b": "0",
+      "w": [
+       "1",
+       "-1",
+       "root->val"
+      ],
+      "e": "走到空的地方（不是節點）深度是 0，這是遞迴的終點。回傳 1 會把每個空位置也當成一層，答案多 1 變成 4；回傳 -1 少算一層，印出 2；root->val 是在空指標上讀值，直接當掉。"
+     }
+    ],
+    "py": [
+     {
+      "f": "return 1 + max(L, R)",
+      "b": "1 + max(L, R)",
+      "w": [
+       "max(L, R)",
+       "1 + min(L, R)",
+       "L + R"
+      ],
+      "e": "自己這一層算 1，再加上左右兩邊比較深的那一邊：1 + max(L, R)。少了「+ 1」每一層都不算自己，整棵樹都是 0；寫成 1 + min(L, R) 算的是「最淺的葉子」，走 3 → 9 就停，印出 2；L + R 從空節點的 0 開始加，怎麼加都是 0。"
+     },
+     {
+      "f": "R = max_depth(root.right)",
+      "b": "root.right",
+      "w": [
+       "root.left",
+       "root",
+       "root.val"
+      ],
+      "e": "R 要問的是右子樹有多深：max_depth(root.right)。寫成 root.left 等於左邊問兩次，20 那一側的 15、7 都沒算到，印出 2；寫成 root 自己會一直呼叫自己，RecursionError；root.val 是數字不是節點，下一層去拿 .left 就 AttributeError。"
+     },
+     {
+      "f": "return 0",
+      "b": "0",
+      "w": [
+       "1",
+       "-1",
+       "None"
+      ],
+      "e": "走到空的地方（None）深度是 0，這是遞迴的終點。回傳 1 會把每個空位置也當成一層，答案多 1 變成 4；回傳 -1 少算一層，印出 2；回傳 None 時上一層算 max(None, None) 沒辦法比大小，TypeError。"
+     }
+    ]
    }
   },
   "more": [
@@ -1288,6 +1354,72 @@
    "out": {
     "cpp": "true false",
     "py": "True False"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "node->val, hi);",
+      "b": "node->val, hi",
+      "w": [
+       "lo, hi",
+       "lo, node->val",
+       "node->val, lo"
+      ],
+      "e": "往右走時，右邊的每個節點都要比自己大，所以下界改成 node->val、上界照舊 hi。寫成 lo, hi 會忘了「要比 5 大」，4 掛在 5 的右邊也過關，第二棵樹被誤判成 true（印出 true true）；lo, node->val 和 node->val, lo 給的範圍不對，連正確的第一棵樹也判成 false。"
+     },
+     {
+      "f": "lo, node->val) &&",
+      "b": "lo, node->val",
+      "w": [
+       "node->val, hi",
+       "node->val, lo",
+       "hi, node->val"
+      ],
+      "e": "往左走時，左邊的每個節點都要比自己小，所以上界改成 node->val、下界照舊 lo。寫成 node->val, hi 是要左子比自己大，1 在 2 的左邊就不合格；node->val, lo 和 hi, node->val 給了「下界比上界大」的不可能範圍。三個都讓第一棵正確的樹也印出 false。"
+     },
+     {
+      "f": "LONG_MIN, LONG_MAX);",
+      "b": "LONG_MIN, LONG_MAX",
+      "w": [
+       "LONG_MAX, LONG_MIN",
+       "0, 0",
+       "LONG_MIN, 0"
+      ],
+      "e": "一開始根節點什麼值都可以，所以範圍是最小到最大：LONG_MIN, LONG_MAX。反過來寫成 LONG_MAX, LONG_MIN、或 0, 0 都是空的範圍；LONG_MIN, 0 要求根小於 0，根是 2 就不合格。三個都讓兩棵樹都印出 false。"
+     }
+    ],
+    "py": [
+     {
+      "f": "R = valid(node.right, v, hi)",
+      "b": "v, hi",
+      "w": [
+       "lo, hi",
+       "lo, v",
+       "v, lo"
+      ],
+      "e": "往右走時，右邊的每個節點都要比自己大，所以下界改成 v、上界照舊 hi。寫成 lo, hi 會忘了「要比 5 大」，4 掛在 5 的右邊也過關，第二棵樹被誤判成 True（印出 True True）；lo, v 和 v, lo 給的範圍不對，連正確的第一棵樹也判成 False。"
+     },
+     {
+      "f": "L = valid(node.left, lo, v)",
+      "b": "lo, v",
+      "w": [
+       "v, hi",
+       "v, lo",
+       "hi, v"
+      ],
+      "e": "往左走時，左邊的每個節點都要比自己小，所以上界改成 v、下界照舊 lo。寫成 v, hi 是要左子比自己大，1 在 2 的左邊就不合格；v, lo 和 hi, v 給了「下界比上界大」的不可能範圍。三個都讓第一棵正確的樹也印出 False。"
+     },
+     {
+      "f": "return valid(root, -inf, inf)",
+      "b": "-inf, inf",
+      "w": [
+       "inf, -inf",
+       "0, 0",
+       "-inf, 0"
+      ],
+      "e": "一開始根節點什麼值都可以，所以範圍是負無限大到無限大：-inf, inf。反過來寫成 inf, -inf、或 0, 0 都是空的範圍；-inf, 0 要求根小於 0，根是 2 就不合格。三個都讓兩棵樹都印出 False。"
+     }
+    ]
    }
   },
   "more": [
@@ -1357,6 +1489,71 @@
    "out": {
     "cpp": "true false true",
     "py": "True False True"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "return p && p->end;",
+      "b": "p && p->end",
+      "w": [
+       "p != nullptr",
+       "p && !p->end",
+       "p == nullptr"
+      ],
+      "e": "search 要「走得到」而且「這裡有單字結尾」：p && p->end。只看 p != nullptr 就跟 startsWith 一樣，只插入 apple 也會說有 app（印出 true true true）；p && !p->end 剛好相反，apple 變 false、app 變 true；p == nullptr 是「找不到才算找到」，兩個都 false。"
+     },
+     {
+      "f": "p->ch[i] = new Node();",
+      "w": [
+       "p = new Node();",
+       "p->ch[i] = nullptr;",
+       "root = new Node();"
+      ],
+      "e": "路上沒有這個字母的分岔時，要新建一個節點「接在 p->ch[i] 上」，下一行 p = p->ch[i] 才走得過去。寫成 p = new Node() 或 root = new Node() 建了新節點卻沒接上，p->ch[i] 仍是空的；p->ch[i] = nullptr 更是什麼都沒建。三個下一步都會走到空指標，當掉。"
+     },
+     {
+      "f": "p->end = true;",
+      "b": "true",
+      "w": [
+       "false",
+       "p == root",
+       "p->ch[0]"
+      ],
+      "e": "整個單字走完，要在最後一個節點標記「這裡是一個單字的結尾」：p->end = true。寫 false、p == root（不是根所以是 false）或 p->ch[0]（空指標轉成 false）都等於沒標記，apple 明明插入過，search(\"apple\") 卻印出 false。"
+     }
+    ],
+    "py": [
+     {
+      "f": "return '$' in node",
+      "b": "'$' in node",
+      "w": [
+       "True",
+       "'$' not in node",
+       "len(node) > 0"
+      ],
+      "e": "走得到之後，還要看這個節點有沒有 '$' 結尾記號：'$' in node。回傳 True 或 len(node) > 0 只說明「走得到」，跟 starts_with 一樣，只插入 apple 也會說有 app（印出 True True True）；'$' not in node 剛好相反，apple 變 False、app 變 True。"
+     },
+     {
+      "f": "node[ch] = {}",
+      "b": "{}",
+      "w": [
+       "True",
+       "node",
+       "[]"
+      ],
+      "e": "路上沒有這個字母時，要新開一個空的 dict 當下一個節點：node[ch] = {}。寫成 node 會讓字母指回自己，所有字母都擠在根節點，search(\"app\") 被誤判成 True；寫成 True 下一步要在 True 裡找字母，TypeError；寫成 [] 下一步用字母當 list 的索引，也是 TypeError。"
+     },
+     {
+      "f": "return self._walk(w) is not None",
+      "b": "is not None",
+      "w": [
+       "is None",
+       "== {}",
+       "is True"
+      ],
+      "e": "starts_with 只要「走得到」就好：_walk 回傳的不是 None 就是 True。寫成 is None 剛好相反；== {} 是問「走到的節點是不是空的」，app 後面還有 l，所以不是；is True 永遠不成立（_walk 回傳的是 dict）。三個都讓 starts_with(\"app\") 印出 False。"
+     }
+    ]
    }
   },
   "more": [
@@ -1429,6 +1626,72 @@
    "out": {
     "cpp": "5",
     "py": "5"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "if (pq.size() > k) pq.pop();",
+      "b": "pq.size() > k",
+      "w": [
+       "pq.size() < k",
+       "pq.size() >= k",
+       "pq.size() > 1"
+      ],
+      "e": "堆積裡只留「目前最大的 k 個」，多出來（超過 k 個）才把最小的丟掉：pq.size() > k。寫成 >= k 或 > 1 只留 1 個，留下的是最大的 6；寫成 < k 每放一個就馬上丟掉，堆積最後是空的，pq.top() 讀到沒定義的值（這次印出 4）。"
+     },
+     {
+      "f": "greater<int>> pq;",
+      "b": "greater<int>",
+      "w": [
+       "less<int>",
+       "less<>",
+       "equal_to<int>"
+      ],
+      "e": "要用最小堆 greater<int>，堆頂才是「留下來的 k 個裡最小的」，pop 掉的也是最小的。寫成 less<int> 或 less<> 變成最大堆，每次丟掉的是最大的，最後留下最小的兩個 1、2，印出 2；equal_to<int> 不是「比大小」，堆積的順序整個亂掉，印出 6。"
+     },
+     {
+      "f": "return pq.top();",
+      "b": "pq.top()",
+      "w": [
+       "pq.size()",
+       "nums[k]",
+       "nums[k - 1]"
+      ],
+      "e": "留下的是最大的 k 個，其中最小的那個（堆頂）就是第 k 大：pq.top()。pq.size() 是個數 2，不是答案；nums[k]、nums[k - 1] 是原本陣列裡的第 2、第 1 個位置，nums 沒有排序過，分別是 1 和 2。"
+     }
+    ],
+    "py": [
+     {
+      "f": "if len(h) > k:",
+      "b": "len(h) > k",
+      "w": [
+       "len(h) < k",
+       "len(h) >= k",
+       "len(h) > 1"
+      ],
+      "e": "堆積裡只留「目前最大的 k 個」，多出來（超過 k 個）才把最小的丟掉：len(h) > k。寫成 >= k 或 > 1 只留 1 個，留下的是最大的 6；寫成 < k 每放一個就馬上丟掉，最後 h 是空的，h[0] 出現 IndexError。"
+     },
+     {
+      "f": "return h[0]",
+      "b": "h[0]",
+      "w": [
+       "h[-1]",
+       "h[k]",
+       "max(h)"
+      ],
+      "e": "heapq 是最小堆，h[0] 永遠是最小的；留下的是最大的 k 個，其中最小的就是第 k 大。max(h) 拿到的是最大的 6；h[-1] 只是 list 的最後一格，不保證是什麼（這次剛好是 6）；h 只有 k 個元素，h[k] 超出範圍，IndexError。"
+     },
+     {
+      "f": "heapq.heappush(h, x)",
+      "b": "x",
+      "w": [
+       "-x",
+       "k",
+       "h"
+      ],
+      "e": "把每個數 x 放進堆積：heappush(h, x)。放 -x 是「用負號做最大堆」的寫法，但這裡要的是最小堆，答案變成 -2；放 k 等於每次都放 2，印出 2；放 h 是把 list 自己塞進自己，印出 [[...], [...]] 這種怪東西。"
+     }
+    ]
    }
   },
   "more": [
@@ -1499,6 +1762,70 @@
    "out": {
     "cpp": "[] [1] [1,2] [1,2,3] [1,3] [2] [2,3] [3]",
     "py": "[[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "path.pop_back();",
+      "w": [
+       "path.clear();",
+       "res.pop_back();",
+       "path.push_back(nums[i]);"
+      ],
+      "e": "做完選擇、遞迴回來後，要把「剛剛放進去的那一個」拿出來，回到上一步的樣子：path.pop_back()。寫成 path.clear() 會把前面選好的也一起清掉，[1,3] 這種組合就消失了；res.pop_back() 是把已經存好的答案刪掉，最後只剩 []；再 push_back 一次則越疊越長，出現 [1,2,3,3,2,3] 這種錯的子集合。"
+     },
+     {
+      "f": "bt(nums, i + 1);",
+      "b": "i + 1",
+      "w": [
+       "start + 1",
+       "i",
+       "0"
+      ],
+      "e": "選了 nums[i] 之後，下一個只能從 i 的後面挑：bt(nums, i + 1)，才不會重複選、也不會出現順序顛倒的 [3,2]。寫成 start + 1 會讓 [2,2]、[3,2] 都跑出來，共 16 組；寫成 i 或 0 每次都能再選同一個，遞迴永遠停不下來。"
+     },
+     {
+      "f": "for (int i = start; i < n; i++)",
+      "b": "start",
+      "w": [
+       "0",
+       "1",
+       "start + 1"
+      ],
+      "e": "這一層要從 start 開始挑，start 前面的已經考慮過了。寫成 0 或 1 每一層都從頭挑，遞迴永遠停不下來（超過 2 秒）；寫成 start + 1 每一層都跳過一個，第一層就跳過了 1，只印出 [] [2] [3]。"
+     }
+    ],
+    "py": [
+     {
+      "f": "path.pop()",
+      "w": [
+       "path.clear()",
+       "res.pop()",
+       "path.pop(0)"
+      ],
+      "e": "做完選擇、遞迴回來後，要把「剛剛放進去的那一個」拿出來，回到上一步的樣子：path.pop()（拿最後一個）。寫成 path.pop(0) 拿掉的是最前面的，出現 [3, 3]；path.clear() 會把前面選好的也一起清掉，[1, 3] 就消失了；res.pop() 是把已經存好的答案刪掉，最後只剩 [[]]。"
+     },
+     {
+      "f": "bt(i + 1)",
+      "b": "i + 1",
+      "w": [
+       "start + 1",
+       "i",
+       "0"
+      ],
+      "e": "選了 nums[i] 之後，下一個只能從 i 的後面挑：bt(i + 1)，才不會重複選、也不會出現順序顛倒的 [3, 2]。寫成 start + 1 會讓 [2, 2]、[3, 2] 都跑出來，共 16 組；寫成 i 或 0 每次都能再選同一個，RecursionError。"
+     },
+     {
+      "f": "res.append(path[:])",
+      "b": "path[:]",
+      "w": [
+       "path",
+       "[path]",
+       "path[1:]"
+      ],
+      "e": "存答案時要存「現在這一刻的複本」path[:]，因為 path 之後還會一直被修改。直接存 path 存的是同一個 list，最後它被 pop 光了，印出 8 個 []；[path] 多包了一層，也一樣全部變空；path[1:] 把第一個元素切掉，出現 [2, 3] 這種少一個的答案。"
+     }
+    ]
    }
   },
   "more": [
@@ -1566,13 +1893,77 @@
    "lc": "number-of-islands",
    "zh": "200. 島嶼數量",
    "d": "M",
-   "inp": "4×5 的網格（1 是陸地、0 是水），見程式碼",
+   "inp": "4×5 的網格，每列是 11000、11000、00100、00011（1 是陸地、0 是水）",
    "talk": "把網格看成圖，上下左右相連。掃過每一格，遇到陸地就答案 +1，再用 DFS 把整座島標成水，避免重複計算。每格最多拜訪一次，O(行 × 列)。可以提 BFS 或併查集也能做。",
    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid dfs(vector<vector<char>>& g,\n         int r, int c) {\n    if (r < 0 || c < 0 || r >= g.size()\n        || c >= g[0].size()) return;\n    if (g[r][c] != '1') return;\n    // 標記拜訪過，之後不會再算一次\n    g[r][c] = '0';\n    // 往上下左右擴散\n    dfs(g, r + 1, c); dfs(g, r - 1, c);\n    dfs(g, r, c + 1); dfs(g, r, c - 1);\n}\n\nint numIslands(vector<vector<char>>& g) {\n    int R = g.size(), C = g[0].size();\n    int cnt = 0;\n    for (int r = 0; r < R; r++)\n        for (int c = 0; c < C; c++)\n            if (g[r][c] == '1') {\n                cnt++;\n                dfs(g, r, c);\n            }\n    return cnt;\n}\n\nint main() {\n    vector<vector<char>> g = {\n        {'1','1','0','0','0'},\n        {'1','1','0','0','0'},\n        {'0','0','1','0','0'},\n        {'0','0','0','1','1'}};\n    cout << numIslands(g) << endl;\n}",
    "py": "def num_islands(g):\n    R, C = len(g), len(g[0])\n    def dfs(r, c):\n        if not (0 <= r < R and\n                0 <= c < C):\n            return\n        if g[r][c] != '1':\n            return\n        # 標記拜訪過，之後不會再算一次\n        g[r][c] = '0'\n        # 往上下左右擴散\n        dirs = ((1, 0), (-1, 0),\n                (0, 1), (0, -1))\n        for dr, dc in dirs:\n            dfs(r + dr, c + dc)\n    cnt = 0\n    for r in range(R):\n        for c in range(C):\n            if g[r][c] == '1':\n                cnt += 1\n                dfs(r, c)\n    return cnt\n\ng = [list(\"11000\"),\n     list(\"11000\"),\n     list(\"00100\"),\n     list(\"00011\")]\nprint(num_islands(g))",
    "out": {
     "cpp": "3",
     "py": "3"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "g[r][c] = '0';",
+      "w": [
+       "g[r][c] = '1';",
+       "g[r][c] == '0';",
+       "g[0][0] = '0';"
+      ],
+      "e": "走到陸地要馬上「插旗」改成 '0'，不然鄰居又會走回來。寫成 = '1' 等於沒改；== '0' 是比較不是設定，也沒改；改成 g[0][0] 插錯地方。三個都會在兩格之間來回呼叫，停不下來（stack overflow）。"
+     },
+     {
+      "f": "if (g[r][c] != '1') return;",
+      "b": "!=",
+      "w": [
+       "==",
+       ">",
+       ">="
+      ],
+      "e": "不是陸地（'1'）就不用擴散，直接回頭：!= '1'。寫成 == 或 >= 剛好在陸地上回頭，一格都擴散不出去，每一格 1 都算成一座島，印出 7；寫成 > 是「比 '1' 大才回頭」，水也會繼續往外擴散，停不下來（stack overflow）。"
+     },
+     {
+      "f": "|| c >= g[0].size()) return;",
+      "b": "g[0].size()",
+      "w": [
+       "g.size()",
+       "g[0].size() - 1",
+       "g[0].size() + 1"
+      ],
+      "e": "欄的界線是「一列有幾格」g[0].size()（這裡 5 欄，網格不是正方形）。寫成 g.size() 用了列數 4、或 g[0].size() - 1，最右邊那一欄都被當成界外，右下角的 1 沒被同一次 DFS 淹掉，多算一座島印出 4；寫成 + 1 會讀到界外，當掉。"
+     }
+    ],
+    "py": [
+     {
+      "f": "g[r][c] = '0'",
+      "w": [
+       "g[r][c] = '1'",
+       "g[r][c] == '0'",
+       "g[0][0] = '0'"
+      ],
+      "e": "走到陸地要馬上「插旗」改成 '0'，不然鄰居又會走回來。寫成 = '1' 等於沒改；== '0' 是比較不是設定，也沒改；改成 g[0][0] 插錯地方。三個都會在兩格之間來回呼叫，RecursionError。"
+     },
+     {
+      "f": "if g[r][c] != '1':",
+      "b": "!=",
+      "w": [
+       "==",
+       ">",
+       ">="
+      ],
+      "e": "不是陸地（'1'）就不用擴散，直接回頭：!= '1'。寫成 == 或 >= 剛好在陸地上回頭，一格都擴散不出去，每一格 1 都算成一座島，印出 7；寫成 > 是「比 '1' 大才回頭」，水也會繼續往外擴散，RecursionError。"
+     },
+     {
+      "f": "0 <= c < C):",
+      "b": "C",
+      "w": [
+       "R",
+       "C - 1",
+       "C + 1"
+      ],
+      "e": "欄的界線是欄數 C（這裡 5 欄，網格不是正方形）。寫成 R 用了列數 4、或 C - 1，最右邊那一欄都被當成界外，右下角的 1 沒被同一次 DFS 淹掉，多算一座島印出 4；寫成 C + 1 會讀到界外，IndexError。"
+     }
+    ]
    }
   },
   "more": [
@@ -1667,6 +2058,70 @@
    "out": {
     "cpp": "2 3",
     "py": "2 3"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "groups--;",
+      "w": [
+       "groups++;",
+       "groups = 0;",
+       "n--;"
+      ],
+      "e": "一開始每個人自己一組，每「合併成功」一次，組數就少 1：groups--。寫成 groups++ 越合併越多，印出 4；groups = 0 一合併就歸零；n-- 改的是別的變數，groups 沒變，印出 3。第二個例子沒有任何連線、不會合併，所以這三種都還是 3。"
+     },
+     {
+      "f": "groups = n;",
+      "b": "n",
+      "w": [
+       "0",
+       "1",
+       "n - 1"
+      ],
+      "e": "合併之前每個城市自己一組，所以一開始有 n 組。從 0 開始會變成負的（-1 0）；從 1 開始、或從 n - 1 開始都少算了，分別印出 0 1、1 2。"
+     },
+     {
+      "f": "if (g[i][j] && unite(i, j))",
+      "b": "g[i][j]",
+      "w": [
+       "!g[i][j]",
+       "true",
+       "g[i][i]"
+      ],
+      "e": "只有兩個城市真的相連（g[i][j] 是 1）才合併。寫成 !g[i][j] 變成「沒相連才合併」；寫成 true 或 g[i][i]（自己和自己一定是 1）則是每一對都合併。三個都把所有城市併成一組，印出 1 1。"
+     }
+    ],
+    "py": [
+     {
+      "f": "groups -= 1",
+      "w": [
+       "groups += 1",
+       "groups = 0",
+       "n -= 1"
+      ],
+      "e": "一開始每個人自己一組，每「合併成功」一次，組數就少 1：groups -= 1。寫成 groups += 1 越合併越多，印出 4；groups = 0 一合併就歸零；n -= 1 改的是別的變數，groups 沒變，印出 3。第二個例子沒有任何連線、不會合併，所以這三種都還是 3。"
+     },
+     {
+      "f": "groups = n",
+      "b": "n",
+      "w": [
+       "0",
+       "1",
+       "n - 1"
+      ],
+      "e": "合併之前每個城市自己一組，所以一開始有 n 組。從 0 開始會變成負的（-1 0）；從 1 開始、或從 n - 1 開始都少算了，分別印出 0 1、1 2。"
+     },
+     {
+      "f": "if not g[i][j]:",
+      "b": "not g[i][j]",
+      "w": [
+       "g[i][j]",
+       "False",
+       "not g[i][i]"
+      ],
+      "e": "沒相連（g[i][j] 是 0）就跳過，只有真的相連才合併：not g[i][j]。寫成 g[i][j] 變成「相連的反而跳過」；寫成 False 或 not g[i][i]（自己和自己一定是 1）則是每一對都不跳過、全部合併。三個都把所有城市併成一組，印出 1 1。"
+     }
+    ]
    }
   },
   "more": [
@@ -1755,6 +2210,72 @@
    "out": {
     "cpp": "2 -1",
     "py": "2 -1"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "if (d + w < dist[v]) {",
+      "b": "d + w < dist[v]",
+      "w": [
+       "d + w > dist[v]",
+       "d + w < dist[u]",
+       "d + w < dist[k]"
+      ],
+      "e": "從 u 走到 v 的新路線長 d + w，比 v 目前記錄的 dist[v] 短才更新：d + w < dist[v]。寫成 > 永遠不會成立（dist 一開始是 INT_MAX）；拿去和 dist[u]（就是 d）或 dist[k]（起點是 0）比，加上 w 之後也不可能更小。三個都一條路都沒更新，印出 -1 -1。"
+     },
+     {
+      "f": "dist[k] = 0;",
+      "b": "0",
+      "w": [
+       "INT_MAX",
+       "-1",
+       "n"
+      ],
+      "e": "起點到自己的距離是 0。寫成 INT_MAX，起點自己被當成「收不到」，回傳 -1；寫成 -1，從佇列拿出來的 d = 0 比 -1 大，被當成過期紀錄跳過，什麼都沒更新，也是 -1；寫成 n 則起點自己變成最晚收到的（距離 4），印出 4 -1。"
+     },
+     {
+      "f": "if (dist[i] == INT_MAX)",
+      "b": "INT_MAX",
+      "w": [
+       "0",
+       "-1",
+       "INT_MIN"
+      ],
+      "e": "dist 一開始是 INT_MAX，到最後還是 INT_MAX 就代表「走不到」，要回傳 -1。寫成 0 會把起點（距離 0）當成走不到，兩個都 -1；寫成 -1 或 INT_MIN 永遠不成立，第二個例子的節點 1 收不到也沒被發現，印出 2147483647。"
+     }
+    ],
+    "py": [
+     {
+      "f": "if d + w < dist[v]:",
+      "b": "d + w < dist[v]",
+      "w": [
+       "d + w > dist[v]",
+       "d + w < dist[u]",
+       "d + w < dist[k]"
+      ],
+      "e": "從 u 走到 v 的新路線長 d + w，比 v 目前記錄的 dist[v] 短才更新：d + w < dist[v]。寫成 > 永遠不會成立（dist 一開始是無限大）；拿去和 dist[u]（就是 d）或 dist[k]（起點是 0）比，加上 w 之後也不可能更小。三個都一條路都沒更新，印出 -1 -1。"
+     },
+     {
+      "f": "dist[k] = 0",
+      "b": "0",
+      "w": [
+       "math.inf",
+       "-1",
+       "n"
+      ],
+      "e": "起點到自己的距離是 0。寫成 math.inf，起點自己被當成「收不到」，回傳 -1；寫成 -1，從佇列拿出來的 d = 0 比 -1 大，被當成過期紀錄跳過，什麼都沒更新，也是 -1；寫成 n 則起點自己變成最晚收到的（距離 4），印出 4 -1。"
+     },
+     {
+      "f": "return -1 if ans == math.inf else ans",
+      "b": "ans == math.inf",
+      "w": [
+       "ans == 0",
+       "ans < math.inf",
+       "ans > 0"
+      ],
+      "e": "最晚的那台如果距離還是無限大，代表有收不到的，回傳 -1：ans == math.inf。寫成 ans == 0 沒抓到收不到的，印出 2 inf；寫成 ans < math.inf 剛好相反（-1 inf）；寫成 ans > 0 連正常的 2 也變 -1，印出 -1 -1。"
+     }
+    ]
    }
   },
   "more": [
