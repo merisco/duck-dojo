@@ -26,5 +26,11 @@ a = [[1, 1, 0],
 b = [[1, 0, 0],
      [0, 1, 0],
      [0, 0, 1]]
+# 0-2、1-2、1-3、2-3 相連
+c = [[1, 0, 1, 0],
+     [0, 1, 1, 1],
+     [1, 1, 1, 1],
+     [0, 1, 1, 1]]
 print(find_circle_num(a),
-      find_circle_num(b))
+      find_circle_num(b),
+      find_circle_num(c))

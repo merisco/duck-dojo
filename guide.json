@@ -772,13 +772,13 @@
    "lc": "sliding-window-maximum",
    "zh": "239. 滑動窗口最大值",
    "d": "H",
-   "inp": "nums = [1, 3, -1, -3, 5, 3, 6, 7], k = 3",
+   "inp": "nums = [1, 3, -1, -3, 5, 3, 6, 7]、k = 3，以及遞減的 nums = [9, 8, 7, 1]、k = 2（隊頭會滑出窗口）",
    "talk": "暴力解是每個窗口都掃 k 個找最大，O(nk)。用最大堆可以做到 O(n log n)，但過期的數要延遲刪除。用單調佇列：存索引、值由大到小，新數進來先彈掉尾端比它小的，隊頭過期就彈掉，隊頭就是答案；每個索引最多進出一次，O(n) 時間、O(k) 空間。邊界測試：k = 1（答案就是原陣列）、k = n（只有一個答案）、遞減的陣列（佇列會一直變長）。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> maxSlidingWindow(\n        vector<int>& nums, int k) {\n    // 存索引，對應的值由大到小\n    deque<int> dq;\n    vector<int> ans;\n    int n = nums.size();\n    for (int i = 0; i < n; i++) {\n        int x = nums[i];\n        // 比 x 小的，再也當不了最大值\n        while (!dq.empty() &&\n               nums[dq.back()] <= x)\n            dq.pop_back();\n        dq.push_back(i);\n        // 隊頭已經滑出窗口\n        if (dq.front() <= i - k)\n            dq.pop_front();\n        // 窗口還沒滿 k 個，先不記\n        if (i < k - 1) continue;\n        ans.push_back(nums[dq.front()]);\n    }\n    return ans;\n}\n\nint main() {\n    vector<int> nums = {1, 3, -1, -3,\n                        5, 3, 6, 7};\n    vector<int> ans =\n        maxSlidingWindow(nums, 3);\n    string sep = \"\";\n    for (int x : ans) {\n        cout << sep << x;\n        sep = \" \";\n    }\n    cout << endl;\n}",
-   "py": "from collections import deque\n\ndef max_sliding_window(nums, k):\n    # 存索引，對應的值由大到小\n    dq = deque()\n    ans = []\n    for i, x in enumerate(nums):\n        # 比 x 小的，再也當不了最大值\n        while dq and nums[dq[-1]] <= x:\n            dq.pop()\n        dq.append(i)\n        # 隊頭已經滑出窗口\n        if dq[0] <= i - k:\n            dq.popleft()\n        if i >= k - 1:\n            ans.append(nums[dq[0]])\n    return ans\n\nnums = [1, 3, -1, -3, 5, 3, 6, 7]\nprint(max_sliding_window(nums, 3))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> maxSlidingWindow(\n        vector<int>& nums, int k) {\n    // 存索引，對應的值由大到小\n    deque<int> dq;\n    vector<int> ans;\n    int n = nums.size();\n    for (int i = 0; i < n; i++) {\n        int x = nums[i];\n        // 比 x 小的，再也當不了最大值\n        while (!dq.empty() &&\n               nums[dq.back()] <= x)\n            dq.pop_back();\n        dq.push_back(i);\n        // 隊頭已經滑出窗口\n        if (dq.front() <= i - k)\n            dq.pop_front();\n        // 窗口還沒滿 k 個，先不記\n        if (i < k - 1) continue;\n        ans.push_back(nums[dq.front()]);\n    }\n    return ans;\n}\n\nint main() {\n    auto show = [](vector<int> ans) {\n        string sep = \"\";\n        for (int x : ans) {\n            cout << sep << x;\n            sep = \" \";\n        }\n        cout << endl;\n    };\n    vector<int> a = {1, 3, -1, -3,\n                     5, 3, 6, 7};\n    show(maxSlidingWindow(a, 3));\n    // 遞減：隊頭會滑出窗口\n    vector<int> b = {9, 8, 7, 1};\n    show(maxSlidingWindow(b, 2));\n}",
+   "py": "from collections import deque\n\ndef max_sliding_window(nums, k):\n    # 存索引，對應的值由大到小\n    dq = deque()\n    ans = []\n    for i, x in enumerate(nums):\n        # 比 x 小的，再也當不了最大值\n        while dq and nums[dq[-1]] <= x:\n            dq.pop()\n        dq.append(i)\n        # 隊頭已經滑出窗口\n        if dq[0] <= i - k:\n            dq.popleft()\n        if i >= k - 1:\n            ans.append(nums[dq[0]])\n    return ans\n\nnums = [1, 3, -1, -3, 5, 3, 6, 7]\nprint(max_sliding_window(nums, 3))\n# 遞減：隊頭會滑出窗口\nb = [9, 8, 7, 1]\nprint(max_sliding_window(b, 2))",
    "out": {
-    "cpp": "3 3 5 5 6 7",
-    "py": "[3, 3, 5, 5, 6, 7]"
+    "cpp": "3 3 5 5 6 7\n9 8 7",
+    "py": "[3, 3, 5, 5, 6, 7]\n[9, 8, 7]"
    },
    "fade": {
     "cpp": [
@@ -790,17 +790,17 @@
        "dq.back() < i",
        "nums[dq.front()] >= x"
       ],
-      "e": "從隊尾把「值 ≤ x」的都請走：x 比它們大又比它們晚離開，它們再也當不了最大值，所以隊頭永遠是最大的。寫成 >= 會請走大的、留下小的，輸出 -1 -3 -3 -3 3 3；寫 dq.back() < i 會把佇列清空，每次答案都只是 x；看隊頭 nums[dq.front()] 也不對，輸出 -1 -3 -3 -3 5 3。"
+      "e": "從隊尾把「值 ≤ x」的都請走：x 比它們大又比它們晚離開，它們再也當不了最大值，所以隊頭永遠是最大的。寫成 >= 會請走大的、留下小的，第一行輸出 -1 -3 -3 -3 3 3；寫 dq.back() < i 會把佇列清空，每次答案都只是 x；看隊頭 nums[dq.front()] 也不對，第一行輸出 -1 -3 -3 -3 5 3。"
      },
      {
-      "f": "dq.push_back(i);",
-      "b": "i",
+      "f": "if (dq.front() <= i - k)",
+      "b": "dq.front() <= i - k",
       "w": [
-       "x",
-       "i - k",
-       "k"
+       "dq.front() < i - k",
+       "dq.back() <= i - k",
+       "dq.front() <= i"
       ],
-      "e": "佇列存的是索引 i，不是值：之後要用索引判斷有沒有滑出窗口、再用 nums[索引] 取值。放進 x、i − k 或 k 這些不是索引的數，「滑出窗口」的判斷會把它們誤判成過期、把佇列清空，接著讀空佇列的 dq.front()，程式當掉。"
+      "e": "窗口是 i − k + 1 到 i，索引 ≤ i − k 的已經滑出窗口，要從隊頭請走：dq.front() <= i - k。第一組範例剛好沒有人過期，要看第二組 [9, 8, 7, 1]、k = 2：寫成 < 會晚一步才請走，第二行輸出 9 9 8；看隊尾 dq.back() 是剛放進的 i、永遠不會過期，9 一直賴在隊頭，輸出 9 9 9；寫 dq.front() <= i 每次都把隊頭請走，佇列空了還去讀 dq.front()，程式當掉。"
      },
      {
       "f": "ans.push_back(nums[dq.front()]);",
@@ -810,7 +810,7 @@
        "nums[dq.back()]",
        "x"
       ],
-      "e": "隊頭是目前窗口最大值的索引，答案要存它的值 nums[dq.front()]。存 dq.front() 存到的是索引，輸出 1 1 4 4 6 7；存隊尾 nums[dq.back()] 或 x 都是剛進來的數，輸出 -1 -3 5 3 6 7。"
+      "e": "隊頭是目前窗口最大值的索引，答案要存它的值 nums[dq.front()]。存 dq.front() 存到的是索引，第一行輸出 1 1 4 4 6 7；存隊尾 nums[dq.back()] 或 x 都是剛進來的數，第一行輸出 -1 -3 5 3 6 7。"
      }
     ],
     "py": [
@@ -822,17 +822,17 @@
        "dq[-1] < i",
        "nums[dq[0]] >= x"
       ],
-      "e": "從隊尾把「值 ≤ x」的都請走：x 比它們大又比它們晚離開，它們再也當不了最大值，所以隊頭永遠是最大的。寫成 >= 會請走大的、留下小的，印出 [-1, -3, -3, -3, 3, 3]；寫 dq[-1] < i 會把佇列清空，每次答案都只是 x；看隊頭 nums[dq[0]] 也不對，印出 [-1, -3, -3, -3, 5, 3]。"
+      "e": "從隊尾把「值 ≤ x」的都請走：x 比它們大又比它們晚離開，它們再也當不了最大值，所以隊頭永遠是最大的。寫成 >= 會請走大的、留下小的，第一行印出 [-1, -3, -3, -3, 3, 3]；寫 dq[-1] < i 會把佇列清空，每次答案都只是 x；看隊頭 nums[dq[0]] 也不對，第一行印出 [-1, -3, -3, -3, 5, 3]。"
      },
      {
-      "f": "dq.append(i)",
-      "b": "i",
+      "f": "if dq[0] <= i - k:",
+      "b": "dq[0] <= i - k",
       "w": [
-       "x",
-       "i - k",
-       "k"
+       "dq[0] < i - k",
+       "dq[-1] <= i - k",
+       "dq[0] <= i"
       ],
-      "e": "佇列存的是索引 i，不是值：之後要用索引判斷有沒有滑出窗口、再用 nums[索引] 取值。放進 x、i − k 或 k 這些不是索引的數，「滑出窗口」的判斷會把它們誤判成過期、把佇列清空，接著讀 dq[0] 就 IndexError。"
+      "e": "窗口是 i − k + 1 到 i，索引 ≤ i − k 的已經滑出窗口，要從隊頭請走：dq[0] <= i - k。第一組範例剛好沒有人過期，要看第二組 [9, 8, 7, 1]、k = 2：寫成 < 會晚一步才請走，第二行印出 [9, 9, 8]；看隊尾 dq[-1] 是剛放進的 i、永遠不會過期，9 一直賴在隊頭，印出 [9, 9, 9]；寫 dq[0] <= i 每次都把隊頭請走，佇列空了還去讀 dq[0]，IndexError。"
      },
      {
       "f": "ans.append(nums[dq[0]])",
@@ -842,7 +842,7 @@
        "nums[dq[-1]]",
        "x"
       ],
-      "e": "隊頭是目前窗口最大值的索引，答案要存它的值 nums[dq[0]]。存 dq[0] 存到的是索引，印出 [1, 1, 4, 4, 6, 7]；存隊尾 nums[dq[-1]] 或 x 都是剛進來的數，印出 [-1, -3, 5, 3, 6, 7]。"
+      "e": "隊頭是目前窗口最大值的索引，答案要存它的值 nums[dq[0]]。存 dq[0] 存到的是索引，第一行印出 [1, 1, 4, 4, 6, 7]；存隊尾 nums[dq[-1]] 或 x 都是剛進來的數，第一行印出 [-1, -3, 5, 3, 6, 7]。"
      }
     ]
    }
@@ -2051,13 +2051,13 @@
    "lc": "number-of-provinces",
    "zh": "547. 省份數量",
    "d": "M",
-   "inp": "isConnected = [[1,1,0],[1,1,0],[0,0,1]] 與 [[1,0,0],[0,1,0],[0,0,1]]",
+   "inp": "isConnected = [[1,1,0],[1,1,0],[0,0,1]]、[[1,0,0],[0,1,0],[0,0,1]]，以及 4 座城市、0-2、1-2、1-3、2-3 相連的 [[1,0,1,0],[0,1,1,1],[1,1,1,1],[0,1,1,1]]（最後一條 2-3 早就同一組）",
    "talk": "n 座城市一開始各自一組，矩陣裡 isConnected[i][j] = 1 就合併 i、j；合併成功（原本不同組）組數就減 1，最後剩下的組數就是省份數。加上路徑壓縮後每次 find 幾乎 O(1)，要看過整個矩陣，所以是 O(n²)。也可以提另一種做法：從每個還沒走過的城市出發做 DFS，把整個省走完，省份數加一。邊界：n = 1 答案 1、全部不相連答案 n；矩陣對稱，只看 j > i 那一半就夠。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> parent;\n\n// 找根：路上的人直接改指向根\nint find(int x) {\n    if (parent[x] != x)\n        parent[x] = find(parent[x]);\n    return parent[x];\n}\n\n// 合併：已經同一組就回傳 false\nbool unite(int a, int b) {\n    int ra = find(a), rb = find(b);\n    if (ra == rb) return false;\n    parent[rb] = ra;\n    return true;\n}\n\nint findCircleNum(\n        vector<vector<int>>& g) {\n    int n = g.size();\n    parent.resize(n);\n    iota(parent.begin(),\n         parent.end(), 0);\n    // 一開始 n 組，合併成功就少一組\n    int groups = n;\n    for (int i = 0; i < n; i++)\n        for (int j = i + 1; j < n; j++)\n            if (g[i][j] && unite(i, j))\n                groups--;\n    return groups;\n}\n\nint main() {\n    vector<vector<int>> a = {\n        {1, 1, 0},\n        {1, 1, 0},\n        {0, 0, 1}};\n    vector<vector<int>> b = {\n        {1, 0, 0},\n        {0, 1, 0},\n        {0, 0, 1}};\n    cout << findCircleNum(a) << \" \"\n         << findCircleNum(b) << endl;\n}",
-   "py": "def find_circle_num(g):\n    n = len(g)\n    parent = list(range(n))\n\n    # 找根：路上的人直接改指向根\n    def find(x):\n        if parent[x] != x:\n            parent[x] = find(parent[x])\n        return parent[x]\n\n    # 一開始 n 組，合併成功就少一組\n    groups = n\n    for i in range(n):\n        for j in range(i + 1, n):\n            if not g[i][j]:\n                continue\n            ri, rj = find(i), find(j)\n            if ri != rj:\n                parent[rj] = ri\n                groups -= 1\n    return groups\n\na = [[1, 1, 0],\n     [1, 1, 0],\n     [0, 0, 1]]\nb = [[1, 0, 0],\n     [0, 1, 0],\n     [0, 0, 1]]\nprint(find_circle_num(a),\n      find_circle_num(b))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> parent;\n\n// 找根：路上的人直接改指向根\nint find(int x) {\n    if (parent[x] != x)\n        parent[x] = find(parent[x]);\n    return parent[x];\n}\n\n// 合併：已經同一組就回傳 false\nbool unite(int a, int b) {\n    int ra = find(a), rb = find(b);\n    if (ra == rb) return false;\n    parent[rb] = ra;\n    return true;\n}\n\nint findCircleNum(\n        vector<vector<int>>& g) {\n    int n = g.size();\n    parent.resize(n);\n    iota(parent.begin(),\n         parent.end(), 0);\n    // 一開始 n 組，合併成功就少一組\n    int groups = n;\n    for (int i = 0; i < n; i++)\n        for (int j = i + 1; j < n; j++)\n            if (g[i][j] && unite(i, j))\n                groups--;\n    return groups;\n}\n\nint main() {\n    vector<vector<int>> a = {\n        {1, 1, 0},\n        {1, 1, 0},\n        {0, 0, 1}};\n    vector<vector<int>> b = {\n        {1, 0, 0},\n        {0, 1, 0},\n        {0, 0, 1}};\n    // 0-2、1-2、1-3、2-3 相連\n    vector<vector<int>> c = {\n        {1, 0, 1, 0},\n        {0, 1, 1, 1},\n        {1, 1, 1, 1},\n        {0, 1, 1, 1}};\n    cout << findCircleNum(a) << \" \"\n         << findCircleNum(b) << \" \"\n         << findCircleNum(c) << endl;\n}",
+   "py": "def find_circle_num(g):\n    n = len(g)\n    parent = list(range(n))\n\n    # 找根：路上的人直接改指向根\n    def find(x):\n        if parent[x] != x:\n            parent[x] = find(parent[x])\n        return parent[x]\n\n    # 一開始 n 組，合併成功就少一組\n    groups = n\n    for i in range(n):\n        for j in range(i + 1, n):\n            if not g[i][j]:\n                continue\n            ri, rj = find(i), find(j)\n            if ri != rj:\n                parent[rj] = ri\n                groups -= 1\n    return groups\n\na = [[1, 1, 0],\n     [1, 1, 0],\n     [0, 0, 1]]\nb = [[1, 0, 0],\n     [0, 1, 0],\n     [0, 0, 1]]\n# 0-2、1-2、1-3、2-3 相連\nc = [[1, 0, 1, 0],\n     [0, 1, 1, 1],\n     [1, 1, 1, 1],\n     [0, 1, 1, 1]]\nprint(find_circle_num(a),\n      find_circle_num(b),\n      find_circle_num(c))",
    "out": {
-    "cpp": "2 3",
-    "py": "2 3"
+    "cpp": "2 3 1",
+    "py": "2 3 1"
    },
    "fade": {
     "cpp": [
@@ -2068,7 +2068,7 @@
        "groups = 0;",
        "n--;"
       ],
-      "e": "一開始每個人自己一組，每「合併成功」一次，組數就少 1：groups--。寫成 groups++ 越合併越多，印出 4；groups = 0 一合併就歸零；n-- 改的是別的變數，groups 沒變，印出 3。第二個例子沒有任何連線、不會合併，所以這三種都還是 3。"
+      "e": "一開始每個人自己一組，每「合併成功」一次，組數就少 1：groups--。寫成 groups++ 越合併越多，印出 4 3 7；groups = 0 一合併就歸零，印出 0 3 0；n-- 改的是別的變數，groups 沒變，印出 3 3 4。第二個例子沒有任何連線、不會合併，所以這三種都還是 3。"
      },
      {
       "f": "groups = n;",
@@ -2078,17 +2078,17 @@
        "1",
        "n - 1"
       ],
-      "e": "合併之前每個城市自己一組，所以一開始有 n 組。從 0 開始會變成負的（-1 0）；從 1 開始、或從 n - 1 開始都少算了，分別印出 0 1、1 2。"
+      "e": "合併之前每個城市自己一組，所以一開始有 n 組。從 0 開始會變成負的（-1 0 -3）；從 1 開始、或從 n - 1 開始都少算了，分別印出 0 1 -2、1 2 0。"
      },
      {
-      "f": "if (g[i][j] && unite(i, j))",
-      "b": "g[i][j]",
+      "f": "if (ra == rb) return false;",
+      "b": "ra == rb",
       "w": [
-       "!g[i][j]",
-       "true",
-       "g[i][i]"
+       "ra != rb",
+       "a == b",
+       "ra == b"
       ],
-      "e": "只有兩個城市真的相連（g[i][j] 是 1）才合併。寫成 !g[i][j] 變成「沒相連才合併」；寫成 true 或 g[i][i]（自己和自己一定是 1）則是每一對都合併。三個都把所有城市併成一組，印出 1 1。"
+      "e": "find 找到的兩個根 ra、rb 一樣，代表兩座城市早就同一組，這條線不能再讓組數減 1，要回傳 false。第三個例子的 2-3 就是這樣：前三條線已經把 0～3 連成一組（兩個根都是 1）。寫 a == b（i < j 永遠不相等）或 ra == b（拿根和城市編號比）都擋不住，組數多減一次，印出 2 3 0；寫成 ra != rb 變成「不同組才拒絕」，該合併的全被拒絕，印出 3 3 4。"
      }
     ],
     "py": [
@@ -2099,7 +2099,7 @@
        "groups = 0",
        "n -= 1"
       ],
-      "e": "一開始每個人自己一組，每「合併成功」一次，組數就少 1：groups -= 1。寫成 groups += 1 越合併越多，印出 4；groups = 0 一合併就歸零；n -= 1 改的是別的變數，groups 沒變，印出 3。第二個例子沒有任何連線、不會合併，所以這三種都還是 3。"
+      "e": "一開始每個人自己一組，每「合併成功」一次，組數就少 1：groups -= 1。寫成 groups += 1 越合併越多，印出 4 3 7；groups = 0 一合併就歸零，印出 0 3 0；n -= 1 改的是別的變數，groups 沒變，印出 3 3 4。第二個例子沒有任何連線、不會合併，所以這三種都還是 3。"
      },
      {
       "f": "groups = n",
@@ -2109,17 +2109,17 @@
        "1",
        "n - 1"
       ],
-      "e": "合併之前每個城市自己一組，所以一開始有 n 組。從 0 開始會變成負的（-1 0）；從 1 開始、或從 n - 1 開始都少算了，分別印出 0 1、1 2。"
+      "e": "合併之前每個城市自己一組，所以一開始有 n 組。從 0 開始會變成負的（-1 0 -3）；從 1 開始、或從 n - 1 開始都少算了，分別印出 0 1 -2、1 2 0。"
      },
      {
-      "f": "if not g[i][j]:",
-      "b": "not g[i][j]",
+      "f": "if ri != rj:",
+      "b": "ri != rj",
       "w": [
-       "g[i][j]",
-       "False",
-       "not g[i][i]"
+       "ri == rj",
+       "i != j",
+       "ri != j"
       ],
-      "e": "沒相連（g[i][j] 是 0）就跳過，只有真的相連才合併：not g[i][j]。寫成 g[i][j] 變成「相連的反而跳過」；寫成 False 或 not g[i][i]（自己和自己一定是 1）則是每一對都不跳過、全部合併。三個都把所有城市併成一組，印出 1 1。"
+      "e": "沒相連的跳過之後，還要看 find 找到的兩個根 ri、rj：不一樣才合併、組數減 1。第三個例子最後一條 2-3 相連時，前三條線早就把 0～3 併成一組（兩個根都是 1），不能再減。寫 i != j（i < j 永遠成立）或 ri != j（拿根和城市編號比）都擋不住，組數多減一次，印出 2 3 0；寫成 ri == rj 變成「同組才合併」，該合併的都沒合併，印出 3 3 4。"
      }
     ]
    }

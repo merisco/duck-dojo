@@ -25,14 +25,18 @@ vector<int> maxSlidingWindow(
 }
 
 int main() {
-    vector<int> nums = {1, 3, -1, -3,
-                        5, 3, 6, 7};
-    vector<int> ans =
-        maxSlidingWindow(nums, 3);
-    string sep = "";
-    for (int x : ans) {
-        cout << sep << x;
-        sep = " ";
-    }
-    cout << endl;
+    auto show = [](vector<int> ans) {
+        string sep = "";
+        for (int x : ans) {
+            cout << sep << x;
+            sep = " ";
+        }
+        cout << endl;
+    };
+    vector<int> a = {1, 3, -1, -3,
+                     5, 3, 6, 7};
+    show(maxSlidingWindow(a, 3));
+    // 遞減：隊頭會滑出窗口
+    vector<int> b = {9, 8, 7, 1};
+    show(maxSlidingWindow(b, 2));
 }

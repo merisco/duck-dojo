@@ -18,3 +18,6 @@ def max_sliding_window(nums, k):
 
 nums = [1, 3, -1, -3, 5, 3, 6, 7]
 print(max_sliding_window(nums, 3))
+# 遞減：隊頭會滑出窗口
+b = [9, 8, 7, 1]
+print(max_sliding_window(b, 2))

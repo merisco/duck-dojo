@@ -134,7 +134,7 @@ async def main():
         if not await pg.query_selector('#gS.on'): errs.append('mq guide not shown on first lesson')
         else:
             gt = await pg.text_content('#gB')
-            if 'nums[dq[-1]] <= x' not in gt or 'dq.popleft()' not in gt or '239' not in gt or '[3, 3, 5, 5, 6, 7]' not in gt: errs.append('mq guide missing template or demo')
+            if 'nums[dq[-1]] <= x' not in gt or 'dq.popleft()' not in gt or '239' not in gt or '[3, 3, 5, 5, 6, 7]' not in gt or '[9, 8, 7]' not in gt: errs.append('mq guide missing template or demo (incl. 隊頭滑出窗口的第二組輸入)')
             await pg.click('#gStart'); await pg.wait_for_timeout(200)
         n = await lesson('mq', [1])
         if not n: errs.append('mq: lesson had no ord question')
@@ -256,7 +256,7 @@ async def main():
         if not await pg.query_selector('#gS.on'): errs.append('uf guide not shown on first lesson')
         else:
             gt = await pg.text_content('#gB')
-            if 'parent[x] = find(parent[x])' not in gt or 'parent[rb] = ra' not in gt or '按大小合併' not in gt or 'size[ra] += size[rb]' not in gt or '547' not in gt or '2 3' not in gt: errs.append('uf guide missing template, tpl2 or demo')
+            if 'parent[x] = find(parent[x])' not in gt or 'parent[rb] = ra' not in gt or '按大小合併' not in gt or 'size[ra] += size[rb]' not in gt or '547' not in gt or '2 3 1' not in gt: errs.append('uf guide missing template, tpl2 or demo (incl. 已經同一組的第三組輸入)')
             await pg.click('#gStart'); await pg.wait_for_timeout(200)
         n = await lesson('uf', [1])
         if not n: errs.append('uf: lesson had no ord question')
