@@ -2346,6 +2346,72 @@
    "out": {
     "cpp": "[1,6] [8,10] [15,18]",
     "py": "[[1, 6], [8, 10], [15, 18]]"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "x[0] <= res.back()[1]) {",
+      "b": "x[0] <= res.back()[1]",
+      "w": [
+       "x[0] <= res.back()[0]",
+       "x[1] <= res.back()[1]",
+       "x[0] >= res.back()[1]"
+      ],
+      "e": "排序後，新區間的起點 x[0] 只要不超過上一段的終點 res.back()[1]，兩段就重疊（[2,6] 的 2 ≤ [1,3] 的 3）。比成上一段的起點 res.back()[0]（2 ≤ 1 不成立）或拿終點 x[1] 來比（6 ≤ 3 不成立），[1,3]、[2,6] 都不會合併，印出原本的 4 段；寫成 >= 則是不重疊的才合併，印出 [1,3] [2,18]。"
+     },
+     {
+      "f": "end = max(end, x[1]);",
+      "b": "max(end, x[1])",
+      "w": [
+       "min(end, x[1])",
+       "x[0]",
+       "end + x[1]"
+      ],
+      "e": "重疊時終點要取兩段裡比較遠的那個：max(end, x[1])，[1,3] 碰到 [2,6] 變 [1,6]。寫成 min 會留下比較近的 3，[2,6] 被吞掉，印出 [1,3] [8,10] [15,18]；寫成 x[0] 把終點改成新區間的起點，變 [1,2]；end + x[1] 是把兩個終點相加，3 + 6 = 9 之後越加越大，四段全部黏成 [1,37]。"
+     },
+     {
+      "f": "if (!res.empty() &&",
+      "b": "!res.empty()",
+      "w": [
+       "res.empty()",
+       "res.size() > 1",
+       "true"
+      ],
+      "e": "第一個區間進來時 res 還是空的，沒有「上一段」可以比，要先確認 !res.empty()。寫成 res.empty() 或 true，一開始就去讀空 vector 的 back()，執行時當掉（runtime error）；res.size() > 1 讓第二段 [2,6] 進來時也不檢查，直接放進去，印出沒合併的 [1,3] [2,6] [8,10] [15,18]。"
+     }
+    ],
+    "py": [
+     {
+      "f": "s <= res[-1][1]:",
+      "b": "s <= res[-1][1]",
+      "w": [
+       "s <= res[-1][0]",
+       "e <= res[-1][1]",
+       "s >= res[-1][1]"
+      ],
+      "e": "排序後，新區間的起點 s 只要不超過上一段的終點 res[-1][1]，兩段就重疊（[2,6] 的 2 ≤ [1,3] 的 3）。比成上一段的起點 res[-1][0]（2 ≤ 1 不成立）或拿終點 e 來比（6 ≤ 3 不成立），[1,3]、[2,6] 都不會合併，印出原本的 4 段；寫成 >= 則是不重疊的才合併，印出 [[1, 3], [2, 18]]。"
+     },
+     {
+      "f": "last[1] = max(last[1], e)",
+      "b": "max(last[1], e)",
+      "w": [
+       "min(last[1], e)",
+       "s",
+       "last[1] + e"
+      ],
+      "e": "重疊時終點要取兩段裡比較遠的那個：max(last[1], e)，[1,3] 碰到 [2,6] 變 [1,6]。寫成 min 會留下比較近的 3，[2,6] 被吞掉，印出 [[1, 3], [8, 10], [15, 18]]；寫成 s 把終點改成新區間的起點，變 [1, 2]；last[1] + e 是把兩個終點相加，3 + 6 = 9 之後越加越大，四段全部黏成 [[1, 37]]。"
+     },
+     {
+      "f": "if res and",
+      "b": "res",
+      "w": [
+       "not res",
+       "True",
+       "len(res) > 1"
+      ],
+      "e": "第一個區間進來時 res 還是空串列，沒有「上一段」可以比，所以先寫 res（不是空的才往下比）。寫成 not res 或 True，一開始就去讀 res[-1]，IndexError；len(res) > 1 讓第二段 [2, 6] 進來時也不檢查，直接放進去，印出沒合併的 [[1, 3], [2, 6], [8, 10], [15, 18]]。"
+     }
+    ]
    }
   },
   "more": [
@@ -2412,6 +2478,72 @@
    "out": {
     "cpp": "6",
     "py": "6"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "cur = max(x, cur + x);",
+      "b": "max(x, cur + x)",
+      "w": [
+       "cur + x",
+       "max(cur, cur + x)",
+       "max(x, cur)"
+      ],
+      "e": "每一格只有兩個選擇：接在前面那段後面（cur + x），或從自己重新開始（x），取大的：max(x, cur + x)。只寫 cur + x 永遠不重新開始，從 -2 一路加下去，最好只到 2；max(cur, cur + x) 等於「遇到負數就跳過」，不再是連續的一段，加出 10；max(x, cur) 只是在找最大的單一數字，印出 4。"
+     },
+     {
+      "f": "best = max(best, cur);",
+      "b": "max(best, cur)",
+      "w": [
+       "cur",
+       "max(best, x)",
+       "min(best, cur)"
+      ],
+      "e": "best 記的是「到目前為止看過最好的一段」，每一步都要和 cur 比：max(best, cur)。直接寫 cur 會被最後幾格拖累，cur 最後是 5；max(best, x) 只比單一數字，得到 4；min 會越比越小，留下開頭的 -2。答案是 [4, -1, 2, 1] 的 6。"
+     },
+     {
+      "f": "return best;",
+      "b": "best",
+      "w": [
+       "cur",
+       "nums[n - 1]",
+       "nums[0]"
+      ],
+      "e": "回傳的是整趟看過最好的 best，不是最後的 cur：cur 只是「以最後一格結尾」的最好結果，這裡是 5。nums[n - 1] 是最後一個數 4、nums[0] 是第一個數 -2，都只是單一格，不是最大的連續和 6。"
+     }
+    ],
+    "py": [
+     {
+      "f": "cur = max(x, cur + x)",
+      "b": "max(x, cur + x)",
+      "w": [
+       "cur + x",
+       "max(cur, cur + x)",
+       "max(x, cur)"
+      ],
+      "e": "每一格只有兩個選擇：接在前面那段後面（cur + x），或從自己重新開始（x），取大的：max(x, cur + x)。只寫 cur + x 永遠不重新開始，從 -2 一路加下去，最好只到 2；max(cur, cur + x) 等於「遇到負數就跳過」，不再是連續的一段，加出 10；max(x, cur) 只是在找最大的單一數字，印出 4。"
+     },
+     {
+      "f": "best = max(best, cur)",
+      "b": "max(best, cur)",
+      "w": [
+       "cur",
+       "max(best, x)",
+       "min(best, cur)"
+      ],
+      "e": "best 記的是「到目前為止看過最好的一段」，每一步都要和 cur 比：max(best, cur)。直接寫 cur 會被最後幾格拖累，cur 最後是 5；max(best, x) 只比單一數字，得到 4；min 會越比越小，留下開頭的 -2。答案是 [4, -1, 2, 1] 的 6。"
+     },
+     {
+      "f": "    return best",
+      "b": "best",
+      "w": [
+       "cur",
+       "max(nums)",
+       "nums[0]"
+      ],
+      "e": "回傳的是整趟看過最好的 best，不是最後的 cur：cur 只是「以最後一格結尾」的最好結果，這裡是 5。max(nums) 是最大的單一數字 4、nums[0] 是第一個數 -2，都不是最大的連續和 6。"
+     }
+    ]
    }
   },
   "more": [
@@ -2476,6 +2608,72 @@
    "out": {
     "cpp": "12",
     "py": "12"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "int cur = max(prev1, prev2 + x);",
+      "b": "max(prev1, prev2 + x)",
+      "w": [
+       "prev1 + x",
+       "max(prev2, prev1 + x)",
+       "max(prev1, prev2)"
+      ],
+      "e": "到這一家有兩種選擇：不偷（維持 prev1），或偷這家（隔壁不能偷，所以是 prev2 + x），取大的：max(prev1, prev2 + x)。prev1 + x 等於每家都偷、連隔壁也偷，加出 2+7+9+3+1 = 22；max(prev2, prev1 + x) 也是把 x 加在隔壁的結果上，一樣 22；max(prev1, prev2) 從來沒有把 x 加進去，一直是 0。"
+     },
+     {
+      "f": "prev2 = prev1;",
+      "b": "prev1",
+      "w": [
+       "cur",
+       "0",
+       "x"
+      ],
+      "e": "往下一家走時，兩個變數一起往前挪一格：舊的 prev1 變成新的 prev2，cur 變成新的 prev1。寫成 prev2 = cur，兩個變數變成同一個值，等於可以偷隔壁，得到 22；寫成 0，prev2 永遠是 0，只會挑出最大的一家 9；寫成 x 拿的是上一家的金額而不是累計，得到 16。"
+     },
+     {
+      "f": "return prev1;",
+      "b": "prev1",
+      "w": [
+       "prev2",
+       "cur",
+       "nums.back()"
+      ],
+      "e": "迴圈跑完，prev1 就是「看到最後一家為止」的最好結果 12（偷 2、9、1）。prev2 少看了最後一家，是 11；cur 是在 for 迴圈裡宣告的，出了迴圈就不存在，編譯失敗；nums.back() 只是最後一家的 1。"
+     }
+    ],
+    "py": [
+     {
+      "f": "cur = max(prev1, prev2 + x)",
+      "b": "max(prev1, prev2 + x)",
+      "w": [
+       "prev1 + x",
+       "max(prev2, prev1 + x)",
+       "max(prev1, prev2)"
+      ],
+      "e": "到這一家有兩種選擇：不偷（維持 prev1），或偷這家（隔壁不能偷，所以是 prev2 + x），取大的：max(prev1, prev2 + x)。prev1 + x 等於每家都偷、連隔壁也偷，加出 2+7+9+3+1 = 22；max(prev2, prev1 + x) 也是把 x 加在隔壁的結果上，一樣 22；max(prev1, prev2) 從來沒有把 x 加進去，一直是 0。"
+     },
+     {
+      "f": "prev2, prev1 = prev1, cur",
+      "b": "prev1, cur",
+      "w": [
+       "cur, prev1",
+       "cur, cur",
+       "prev1, prev1"
+      ],
+      "e": "Python 可以一行同時更新：右邊先全部算好，再一起放進左邊，所以 prev2 拿到舊的 prev1、prev1 拿到 cur。寫成 cur, prev1 時 prev1 永遠留在 0，印出 0；prev1, prev1 也是 prev1 一直不變，印出 0；cur, cur 讓兩個變數一樣，等於可以偷隔壁，得到 22。"
+     },
+     {
+      "f": "    return prev1",
+      "b": "prev1",
+      "w": [
+       "prev2",
+       "nums[-1]",
+       "max(nums)"
+      ],
+      "e": "迴圈跑完，prev1 就是「看到最後一家為止」的最好結果 12（偷 2、9、1）。prev2 少看了最後一家，是 11；nums[-1] 只是最後一家的 1；max(nums) 是最有錢的單一家 9，但只偷一家不是最多。"
+     }
+    ]
    }
   },
   "more": [
@@ -2543,13 +2741,79 @@
    "lc": "longest-common-subsequence",
    "zh": "1143. 最長公共子序列",
    "d": "M",
-   "inp": "text1 = \"abcde\", text2 = \"ace\"",
+   "inp": "text1 = \"abcde\", text2 = \"ace\"（共同的是 \"ace\"，答案 3），以及 \"aab\"、\"abb\"（共同的是 \"ab\"，答案 2）",
    "talk": "定義 dp[i][j] = text1 前 i 個字和 text2 前 j 個字的答案。字元相同就從左上 +1，不同就取上面或左邊較大的。O(m × n) 時間；面試官常追問能不能壓成一列，空間 O(n)。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint lcs(string a, string b) {\n    int m = a.size(), n = b.size();\n    vector<vector<int>> dp(\n        m + 1, vector<int>(n + 1, 0));\n    for (int i = 1; i <= m; i++)\n        for (int j = 1; j <= n; j++) {\n            // 左上、上面、左邊\n            int diag = dp[i - 1][j - 1];\n            int up = dp[i - 1][j];\n            int left = dp[i][j - 1];\n            if (a[i - 1] == b[j - 1])\n                dp[i][j] = diag + 1;\n            else\n                dp[i][j] = max(up, left);\n        }\n    return dp[m][n];\n}\n\nint main() {\n    cout << lcs(\"abcde\", \"ace\") << endl;\n}",
-   "py": "def lcs(a, b):\n    m, n = len(a), len(b)\n    dp = [[0] * (n + 1)\n          for _ in range(m + 1)]\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            # 左上、上面、左邊\n            diag = dp[i - 1][j - 1]\n            up = dp[i - 1][j]\n            left = dp[i][j - 1]\n            if a[i - 1] == b[j - 1]:\n                dp[i][j] = diag + 1\n            else:\n                dp[i][j] = max(up, left)\n    return dp[m][n]\n\nprint(lcs(\"abcde\", \"ace\"))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint lcs(string a, string b) {\n    int m = a.size(), n = b.size();\n    vector<vector<int>> dp(\n        m + 1, vector<int>(n + 1, 0));\n    for (int i = 1; i <= m; i++)\n        for (int j = 1; j <= n; j++) {\n            // 左上、上面、左邊\n            int diag = dp[i - 1][j - 1];\n            int up = dp[i - 1][j];\n            int left = dp[i][j - 1];\n            if (a[i - 1] == b[j - 1])\n                dp[i][j] = diag + 1;\n            else\n                dp[i][j] = max(up, left);\n        }\n    return dp[m][n];\n}\n\nint main() {\n    cout << lcs(\"abcde\", \"ace\") << \" \"\n         << lcs(\"aab\", \"abb\") << endl;\n}",
+   "py": "def lcs(a, b):\n    m, n = len(a), len(b)\n    dp = [[0] * (n + 1)\n          for _ in range(m + 1)]\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            # 左上、上面、左邊\n            diag = dp[i - 1][j - 1]\n            up = dp[i - 1][j]\n            left = dp[i][j - 1]\n            if a[i - 1] == b[j - 1]:\n                dp[i][j] = diag + 1\n            else:\n                dp[i][j] = max(up, left)\n    return dp[m][n]\n\nprint(lcs(\"abcde\", \"ace\"),\n      lcs(\"aab\", \"abb\"))",
    "out": {
-    "cpp": "3",
-    "py": "3"
+    "cpp": "3 2",
+    "py": "3 2"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "dp[i][j] = diag + 1;",
+      "b": "diag + 1",
+      "w": [
+       "up + 1",
+       "max(up, left) + 1",
+       "diag"
+      ],
+      "e": "兩個字元一樣時，這個字元可以成為共同的一員，接在「兩邊都還沒用到它」的左上角後面：diag + 1。up + 1 是接在「a 少一個字」的結果後面，但 b 的這個字元可能已經被用過，\"aab\"、\"abb\" 會把同一個字元算兩次，印出 3 3；max(up, left) + 1 也一樣重複算，印出 3 4；只寫 diag 忘了加 1，什麼都沒算到，印出 0 0。"
+     },
+     {
+      "f": "dp[i][j] = max(up, left);",
+      "b": "max(up, left)",
+      "w": [
+       "diag",
+       "up + left",
+       "min(up, left)"
+      ],
+      "e": "字元不一樣時，至少要丟掉其中一邊的這個字元，取比較好的：max(up, left)。寫成 diag 會把已經算到的結果丟掉，印出 1 2；up + left 是把兩邊相加，同一段共同子序列被算了兩次，印出 4 3；min 取比較差的那邊，印出 1 1。"
+     },
+     {
+      "f": "int diag = dp[i - 1][j - 1];",
+      "b": "dp[i - 1][j - 1]",
+      "w": [
+       "dp[i][j]",
+       "dp[i - 1][j]",
+       "dp[i][j - 1]"
+      ],
+      "e": "「左上」是兩個字串都少看一個字元的 dp[i - 1][j - 1]。寫成 dp[i][j] 讀到的是這格自己（還是 0），每格最多只有 1，印出 1 1；寫成上面 dp[i - 1][j] 或左邊 dp[i][j - 1]，同一個字元會被重複配對，\"aab\"、\"abb\" 從 2 變成 3，印出 3 3。"
+     }
+    ],
+    "py": [
+     {
+      "f": "dp[i][j] = diag + 1",
+      "b": "diag + 1",
+      "w": [
+       "up + 1",
+       "max(up, left) + 1",
+       "diag"
+      ],
+      "e": "兩個字元一樣時，這個字元可以成為共同的一員，接在「兩邊都還沒用到它」的左上角後面：diag + 1。up + 1 是接在「a 少一個字」的結果後面，但 b 的這個字元可能已經被用過，\"aab\"、\"abb\" 會把同一個字元算兩次，印出 3 3；max(up, left) + 1 也一樣重複算，印出 3 4；只寫 diag 忘了加 1，什麼都沒算到，印出 0 0。"
+     },
+     {
+      "f": "dp[i][j] = max(up, left)",
+      "b": "max(up, left)",
+      "w": [
+       "diag",
+       "up + left",
+       "min(up, left)"
+      ],
+      "e": "字元不一樣時，至少要丟掉其中一邊的這個字元，取比較好的：max(up, left)。寫成 diag 會把已經算到的結果丟掉，印出 1 2；up + left 是把兩邊相加，同一段共同子序列被算了兩次，印出 4 3；min 取比較差的那邊，印出 1 1。"
+     },
+     {
+      "f": "diag = dp[i - 1][j - 1]",
+      "b": "dp[i - 1][j - 1]",
+      "w": [
+       "dp[i][j]",
+       "dp[i - 1][j]",
+       "dp[i][j - 1]"
+      ],
+      "e": "「左上」是兩個字串都少看一個字元的 dp[i - 1][j - 1]。寫成 dp[i][j] 讀到的是這格自己（還是 0），每格最多只有 1，印出 1 1；寫成上面 dp[i - 1][j] 或左邊 dp[i][j - 1]，同一個字元會被重複配對，\"aab\"、\"abb\" 從 2 變成 3，印出 3 3。"
+     }
+    ]
    }
   },
   "more": [
@@ -2638,13 +2902,79 @@
    "lc": "partition-equal-subset-sum",
    "zh": "416. 分割等和子集",
    "d": "M",
-   "inp": "nums = [1,5,11,5]（可以分成 [1,5,5] 和 [11]），以及 nums = [1,2,3,5]（分不出來）",
+   "inp": "nums = [1,5,11,5]（可以分成 [1,5,5] 和 [11]）、nums = [1,2,3,5]（分不出來），以及 nums = [2,6]（一半是 4，但 2 只能用一次，湊不出來）",
    "talk": "兩組的和要一樣，代表每組都是總和的一半，所以問題變成：能不能從陣列挑一些數，和剛好是 half。每個數選或不選、只能用一次，就是 0/1 背包。dp[c] 存「能不能湊出 c」，dp[0] = true；每個數 x 讓容量從 half 倒著跑到 x，dp[c] = dp[c] || dp[c − x]。總和是奇數直接回傳 false。時間 O(n × half)、空間 O(half)。",
-   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nbool canPartition(vector<int>& nums) {\n    int sum = 0;\n    for (int x : nums) sum += x;\n    // 總和是奇數，不可能分成一樣的兩半\n    if (sum % 2 == 1) return false;\n    int half = sum / 2;\n    // dp[c]：能不能挑一些數，和剛好是 c\n    vector<bool> dp(half + 1, false);\n    // 什麼都不挑，和是 0\n    dp[0] = true;\n    for (int x : nums)\n        // 倒著跑：每個數只能用一次\n        for (int c = half; c >= x; c--)\n            dp[c] = dp[c] || dp[c - x];\n    return dp[half];\n}\n\nint main() {\n    vector<int> a = {1, 5, 11, 5};\n    vector<int> b = {1, 2, 3, 5};\n    cout << boolalpha\n         << canPartition(a) << \" \"\n         << canPartition(b) << endl;\n}",
-   "py": "def can_partition(nums):\n    total = sum(nums)\n    # 總和是奇數，不可能分成一樣的兩半\n    if total % 2 == 1:\n        return False\n    half = total // 2\n    # dp[c]：能不能挑一些數，和剛好是 c\n    dp = [False] * (half + 1)\n    # 什麼都不挑，和是 0\n    dp[0] = True\n    for x in nums:\n        # 倒著跑：每個數只能用一次\n        for c in range(half, x - 1, -1):\n            dp[c] = dp[c] or dp[c - x]\n    return dp[half]\n\nprint(can_partition([1, 5, 11, 5]),\n      can_partition([1, 2, 3, 5]))",
+   "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nbool canPartition(vector<int>& nums) {\n    int sum = 0;\n    for (int x : nums) sum += x;\n    // 總和是奇數，不可能分成一樣的兩半\n    if (sum % 2 == 1) return false;\n    int half = sum / 2;\n    // dp[c]：能不能挑一些數，和剛好是 c\n    vector<bool> dp(half + 1, false);\n    // 什麼都不挑，和是 0\n    dp[0] = true;\n    for (int x : nums)\n        // 倒著跑：每個數只能用一次\n        for (int c = half; c >= x; c--)\n            dp[c] = dp[c] || dp[c - x];\n    return dp[half];\n}\n\nint main() {\n    vector<int> a = {1, 5, 11, 5};\n    vector<int> b = {1, 2, 3, 5};\n    vector<int> c = {2, 6};\n    cout << boolalpha\n         << canPartition(a) << \" \"\n         << canPartition(b) << \" \"\n         << canPartition(c) << endl;\n}",
+   "py": "def can_partition(nums):\n    total = sum(nums)\n    # 總和是奇數，不可能分成一樣的兩半\n    if total % 2 == 1:\n        return False\n    half = total // 2\n    # dp[c]：能不能挑一些數，和剛好是 c\n    dp = [False] * (half + 1)\n    # 什麼都不挑，和是 0\n    dp[0] = True\n    for x in nums:\n        # 倒著跑：每個數只能用一次\n        for c in range(half, x - 1, -1):\n            dp[c] = dp[c] or dp[c - x]\n    return dp[half]\n\nprint(can_partition([1, 5, 11, 5]),\n      can_partition([1, 2, 3, 5]),\n      can_partition([2, 6]))",
    "out": {
-    "cpp": "true false",
-    "py": "True False"
+    "cpp": "true false false",
+    "py": "True False False"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "for (int c = half; c >= x; c--)",
+      "b": "c = half; c >= x; c--",
+      "w": [
+       "c = x; c <= half; c++",
+       "c = half; c > x; c--",
+       "c = half; c >= 0; c--"
+      ],
+      "e": "容量要從 half 倒著跑到 x：算 dp[c] 時用到的 dp[c - x] 還是「這個數還沒用過」的舊值，每個數只會用一次。正著跑（c = x 往上）時 dp[c - x] 可能剛被這個數更新過，[2, 6] 的 2 被用兩次湊出 4，第三個答案錯成 true（印出 true false true）；c > x 少跑了 c = x 那格，什麼都湊不出來，全部 false；跑到 c = 0 會讀到 dp[負數]，越界當掉（AddressSanitizer）。"
+     },
+     {
+      "f": "dp[c] = dp[c] || dp[c - x];",
+      "b": "dp[c] || dp[c - x]",
+      "w": [
+       "dp[c] && dp[c - x]",
+       "dp[c] || dp[x]",
+       "dp[c] || dp[c - 1]"
+      ],
+      "e": "dp[c] 能湊出來有兩種情況：本來就湊得出來（dp[c]，不用 x），或用了 x、剩下的 c − x 湊得出來（dp[c - x]），所以是「或」||。寫成 &&、或 dp[x]、dp[c - 1]，都沒辦法從 dp[0] = true 一路傳到 half，三組全部印出 false。"
+     },
+     {
+      "f": "if (sum % 2 == 1) return false;",
+      "b": "sum % 2 == 1",
+      "w": [
+       "sum % 2 == 0",
+       "sum % 3 == 1",
+       "sum < 0"
+      ],
+      "e": "總和是奇數時沒辦法平分，直接回傳 false。條件寫反成 sum % 2 == 0，能平分的 [1,5,11,5] 一開始就被擋掉，奇數的 [1,2,3,5] 卻往下算，11 / 2 = 5 湊得出來，印出 false true false；sum % 3 == 1 也擋錯，結果一樣；sum < 0 永遠不成立，[1,2,3,5] 一樣被算成 true，印出 true true false。"
+     }
+    ],
+    "py": [
+     {
+      "f": "for c in range(half, x - 1, -1):",
+      "b": "half, x - 1, -1",
+      "w": [
+       "x, half + 1",
+       "half, x, -1",
+       "half, x - 1, 1"
+      ],
+      "e": "容量要從 half 倒著跑到 x：range(half, x - 1, -1) 會跑 half、half − 1……到 x，算 dp[c] 時用到的 dp[c - x] 還是「這個數還沒用過」的舊值。正著跑 range(x, half + 1) 時 dp[c - x] 可能剛被這個數更新過，[2, 6] 的 2 被用兩次湊出 4，印出 True False True；range(half, x, -1) 停在 x 之前，漏掉 c = x 那格，全部 False；步長寫成 1 從大數往上走，一次都不會跑，全部 False。"
+     },
+     {
+      "f": "dp[c] = dp[c] or dp[c - x]",
+      "b": "dp[c] or dp[c - x]",
+      "w": [
+       "dp[c] and dp[c - x]",
+       "dp[c] or dp[x]",
+       "dp[c] or dp[c - 1]"
+      ],
+      "e": "dp[c] 能湊出來有兩種情況：本來就湊得出來（dp[c]，不用 x），或用了 x、剩下的 c − x 湊得出來（dp[c - x]），所以用 or。寫成 and、或 dp[x]、dp[c - 1]，都沒辦法從 dp[0] = True 一路傳到 half，三組全部印出 False。"
+     },
+     {
+      "f": "if total % 2 == 1:",
+      "b": "total % 2 == 1",
+      "w": [
+       "total % 2 == 0",
+       "total % 3 == 1",
+       "total < 0"
+      ],
+      "e": "總和是奇數時沒辦法平分，直接回傳 False。條件寫反成 total % 2 == 0，能平分的 [1,5,11,5] 一開始就被擋掉，奇數的 [1,2,3,5] 卻往下算，11 // 2 = 5 湊得出來，印出 False True False；total % 3 == 1 也擋錯，結果一樣；total < 0 永遠不成立，[1,2,3,5] 一樣被算成 True，印出 True True False。"
+     }
+    ]
    }
   },
   "more": [
@@ -2714,6 +3044,72 @@
    "out": {
     "cpp": "4",
     "py": "4"
+   },
+   "fade": {
+    "cpp": [
+     {
+      "f": "ans ^= x;",
+      "b": "^=",
+      "w": [
+       "|=",
+       "&=",
+       "+="
+      ],
+      "e": "XOR（^）的特性：一樣的數 XOR 兩次會互相抵消（a ^ a = 0），所以出現兩次的 1、2 都消失，只剩 4。|=（OR）只會把位元打開、不會抵消，4 | 1 | 2 = 7；&=（AND）從 0 開始怎麼做都是 0；+= 只是全部加起來，得到 10。"
+     },
+     {
+      "f": "int ans = 0;",
+      "b": "0",
+      "w": [
+       "1",
+       "-1",
+       "nums[0]"
+      ],
+      "e": "起點要是 0，因為 0 ^ x = x，不會影響結果。從 1 開始最後會多 XOR 一個 1，4 ^ 1 = 5；-1 的每個位元都是 1，XOR 完把 4 的每個位元都翻過來，得到 -5；從 nums[0] = 4 開始，4 被 XOR 了兩次互相抵消，印出 0。"
+     },
+     {
+      "f": "return ans;",
+      "b": "ans",
+      "w": [
+       "x",
+       "ans & 1",
+       "nums.size()"
+      ],
+      "e": "迴圈跑完，ans 裡就是只出現一次的那個數 4。x 是 for 迴圈裡的變數，出了迴圈就不存在，編譯失敗；ans & 1 只留最低位元，4 的最低位元是 0；nums.size() 是陣列長度 5。"
+     }
+    ],
+    "py": [
+     {
+      "f": "ans ^= x",
+      "b": "^=",
+      "w": [
+       "|=",
+       "&=",
+       "+="
+      ],
+      "e": "XOR（^）的特性：一樣的數 XOR 兩次會互相抵消（a ^ a = 0），所以出現兩次的 1、2 都消失，只剩 4。|=（OR）只會把位元打開、不會抵消，4 | 1 | 2 = 7；&=（AND）從 0 開始怎麼做都是 0；+= 只是全部加起來，得到 10。"
+     },
+     {
+      "f": "ans = 0",
+      "b": "0",
+      "w": [
+       "1",
+       "-1",
+       "nums[0]"
+      ],
+      "e": "起點要是 0，因為 0 ^ x = x，不會影響結果。從 1 開始最後會多 XOR 一個 1，4 ^ 1 = 5；-1 的每個位元都是 1，XOR 完把 4 的每個位元都翻過來，得到 -5；從 nums[0] = 4 開始，4 被 XOR 了兩次互相抵消，印出 0。"
+     },
+     {
+      "f": "    return ans",
+      "b": "ans",
+      "w": [
+       "x",
+       "nums[1]",
+       "len(nums)"
+      ],
+      "e": "迴圈跑完，ans 裡就是只出現一次的那個數 4。Python 的 x 在迴圈結束後還在，但它是最後一個數 2，不是答案；nums[1] 是 1；len(nums) 是陣列長度 5。"
+     }
+    ]
    }
   },
   "more": [

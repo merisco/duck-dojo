@@ -21,7 +21,9 @@ bool canPartition(vector<int>& nums) {
 int main() {
     vector<int> a = {1, 5, 11, 5};
     vector<int> b = {1, 2, 3, 5};
+    vector<int> c = {2, 6};
     cout << boolalpha
          << canPartition(a) << " "
-         << canPartition(b) << endl;
+         << canPartition(b) << " "
+         << canPartition(c) << endl;
 }

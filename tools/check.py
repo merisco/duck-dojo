@@ -337,7 +337,7 @@ async def main():
         if not await pg.query_selector('#gS.on'): errs.append('knap guide not shown on first lesson')
         else:
             gt = await pg.text_content('#gB')
-            if 'for c in range(W, w[i] - 1, -1):' not in gt or '完全背包' not in gt or 'dp[x] += dp[x - c]' not in gt or '416' not in gt or 'True False' not in gt: errs.append('knap guide missing template, tpl2 or demo')
+            if 'for c in range(W, w[i] - 1, -1):' not in gt or '完全背包' not in gt or 'dp[x] += dp[x - c]' not in gt or '416' not in gt or 'True False False' not in gt: errs.append('knap guide missing template, tpl2 or demo')
             await pg.click('#gStart'); await pg.wait_for_timeout(200)
         n = await lesson('knap', [1])
         if not n: errs.append('knap: lesson had no ord question')

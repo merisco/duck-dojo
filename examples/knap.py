@@ -15,4 +15,5 @@ def can_partition(nums):
     return dp[half]
 
 print(can_partition([1, 5, 11, 5]),
-      can_partition([1, 2, 3, 5]))
+      can_partition([1, 2, 3, 5]),
+      can_partition([2, 6]))

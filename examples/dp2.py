@@ -14,4 +14,5 @@ def lcs(a, b):
                 dp[i][j] = max(up, left)
     return dp[m][n]
 
-print(lcs("abcde", "ace"))
+print(lcs("abcde", "ace"),
+      lcs("aab", "abb"))

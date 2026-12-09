@@ -20,5 +20,6 @@ int lcs(string a, string b) {
 }
 
 int main() {
-    cout << lcs("abcde", "ace") << endl;
+    cout << lcs("abcde", "ace") << " "
+         << lcs("aab", "abb") << endl;
 }
