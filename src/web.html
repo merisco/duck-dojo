@@ -534,8 +534,12 @@ function buildLesson(unit){
   }
   return qs.filter(Boolean);
 }
+/* 辨識模式題的錯誤選項：先從「已學過」的關卡挑（上過課或看過教學），沒學過的關卡名稱只會被一眼排除、練不到選解法；
+   已學過的不到 3 個（剛開始學）才用課程順序上離正解最近的關卡補滿 */
 function recQ(r){
-  const wrong=shuffle(CU.filter(u=>u[0]!==r[1]&&!(r[4]||[]).includes(u[0])&&avail(u[0]))).slice(0,3).map(u=>u[1]);
+  const seen=k=>(S.crowns[k]||0)>0||!!(S.guide||{})[k],i0=UI[r[1]]??0,far=u=>Math.abs((UI[u[0]]??0)-i0);
+  const cand=shuffle(CU.filter(u=>u[0]!==r[1]&&!(r[4]||[]).includes(u[0])&&avail(u[0])));
+  const wrong=cand.filter(u=>seen(u[0])).concat(cand.filter(u=>!seen(u[0])).sort((a,b)=>far(a)-far(b))).slice(0,3).map(u=>u[1]);
   return {rec:true,id:'r:'+r[0],u:r[1],q:'「'+r[0]+'」最適合用哪個模式？',d:r[2],o:[UN[r[1]],...wrong],e:'用「'+UN[r[1]]+'」：'+r[3]};
 }
 function startLesson(unit,skipGuide,sec){
