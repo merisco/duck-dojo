@@ -1885,9 +1885,41 @@
   },
   "cpp": "void dfs(vector<vector<char>>& g,\n         int r, int c) {\n    if (r < 0 || c < 0 || r >= g.size()\n        || c >= g[0].size()) return;\n    if (g[r][c] != '1') return;\n    // 標記拜訪過\n    g[r][c] = '0';\n    dfs(g, r + 1, c); dfs(g, r - 1, c);\n    dfs(g, r, c + 1); dfs(g, r, c - 1);\n}",
   "py": "def dfs(r, c):\n    if not (0 <= r < R and 0 <= c < C):\n        return\n    if g[r][c] != '1':\n        return\n    g[r][c] = '0'          # 標記拜訪過\n    dirs = ((1, 0), (-1, 0),\n            (0, 1), (0, -1))\n    for dr, dc in dirs:\n        dfs(r + dr, c + dc)",
+  "tpl2": {
+   "t": "進階：BFS 最少步數（網格）",
+   "note": "問「最少幾步」而且每一步代價都一樣時用 BFS：從起點一圈一圈往外擴，第 1 圈是走 1 步到得了的格子、第 2 圈是走 2 步的……第一次碰到終點時是第幾圈，答案就是幾。DFS 一路走到底，第一次碰到終點不一定最短。三個重點：dist 記每格走了幾步（-1 代表還沒去過，同時當作「拜訪過」）；放進佇列的時候就標記，不要等拿出來才標記，不然同一格會被排隊好幾次；佇列空了還沒碰到終點就回傳 -1。",
+   "ex": [
+    "grid = [[0,0,0],[1,1,0],[0,0,0]]（1 是牆），從左上走到右下",
+    "第 0 步：起點 (0,0)",
+    "第 1 步：(0,1)（下面的 (1,0) 是牆）",
+    "第 2 步：(0,2)",
+    "第 3 步：(1,2)",
+    "第 4 步：(2,2) 是終點，答案是 4",
+    "實際執行：這張圖回傳 4；[[0,1],[1,0]] 被牆擋住回傳 -1；3 × 3 全是空地也是 4（往右 2 步、往下 2 步）"
+   ],
+   "cpp": "// 0 = 空地、1 = 牆\n// 回傳左上走到右下的最少步數\nint bfs(vector<vector<int>>& g) {\n    int R = g.size(), C = g[0].size();\n    if (g[0][0] == 1) return -1;\n    vector<vector<int>> dist(R,\n        vector<int>(C, -1));\n    // 能走：在格子裡、不是牆、還沒去過\n    auto ok = [&](int r, int c) {\n        return r >= 0 && c >= 0\n            && r < R && c < C\n            && g[r][c] == 0\n            && dist[r][c] == -1;\n    };\n    int dirs[4][2] = {{1, 0}, {-1, 0},\n                      {0, 1}, {0, -1}};\n    queue<pair<int, int>> q;\n    q.push({0, 0});\n    dist[0][0] = 0;\n    while (!q.empty()) {\n        auto [r, c] = q.front(); q.pop();\n        int d = dist[r][c];\n        if (r == R - 1 && c == C - 1)\n            return d;\n        for (auto [dr, dc] : dirs) {\n            int nr = r + dr, nc = c + dc;\n            if (!ok(nr, nc)) continue;\n            // 放進佇列時就標記\n            dist[nr][nc] = d + 1;\n            q.push({nr, nc});\n        }\n    }\n    return -1;\n}",
+   "py": "def bfs(g):\n    # 0 = 空地、1 = 牆\n    R, C = len(g), len(g[0])\n    if g[0][0] == 1:\n        return -1\n    dist = [[-1] * C for _ in range(R)]\n    dist[0][0] = 0\n    q = deque([(0, 0)])\n    while q:\n        r, c = q.popleft()\n        d = dist[r][c]\n        if (r, c) == (R - 1, C - 1):\n            return d\n        for dr, dc in ((1, 0), (-1, 0),\n                       (0, 1), (0, -1)):\n            nr, nc = r + dr, c + dc\n            if not (0 <= nr < R\n                    and 0 <= nc < C):\n                continue\n            # 牆，或已經排過隊\n            if g[nr][nc] == 1:\n                continue\n            if dist[nr][nc] != -1:\n                continue\n            # 放進佇列時就標記\n            dist[nr][nc] = d + 1\n            q.append((nr, nc))\n    return -1"
+  },
+  "tpl3": {
+   "t": "進階：拓撲排序（排出修課順序）",
+   "note": "「修 b 之前要先修 a」這種依賴關係畫成有向圖 a → b，拓撲排序就是排出一個「每門課都排在它的先修課後面」的順序。Kahn 演算法：入度 indeg[v] 是 v 還有幾門先修課沒修；先把入度 0 的課放進佇列，每拿出一門課，就把它指向的課入度 −1，減到 0 就放進佇列。最後排出來的少於 n 門，代表有環（a 要先修 b、b 又要先修 a），永遠修不完。",
+   "ex": [
+    "4 門課，先修關係 0→1、0→2、1→3、2→3",
+    "入度是 [0, 1, 1, 2]，只有 0 沒有先修課 → 佇列 [0]",
+    "修 0：1、2 的入度都變 0 → 佇列 [1, 2]",
+    "修 1：3 的入度 2 → 1，還不能修",
+    "修 2：3 的入度變 0 → 佇列 [3]",
+    "修 3：順序 0 1 2 3，4 門都排到，修得完",
+    "換成 0→1、1→0：兩門入度都是 1，佇列一開始就是空的，排出 0 門 < 2 → 有環，修不完（實際執行確認）"
+   ],
+   "cpp": "// {a, b}：先修 a 才能修 b\nvector<int> topo(int n,\n        vector<vector<int>>& edges) {\n    vector<vector<int>> adj(n);\n    vector<int> indeg(n, 0);\n    for (auto& e : edges) {\n        adj[e[0]].push_back(e[1]);\n        indeg[e[1]]++;\n    }\n    queue<int> q;\n    // 沒有先修課的先放進去\n    for (int i = 0; i < n; i++)\n        if (indeg[i] == 0) q.push(i);\n    vector<int> order;\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        order.push_back(u);\n        for (int v : adj[u]) {\n            indeg[v]--;\n            // 先修課都修完了才放進去\n            if (indeg[v] == 0) q.push(v);\n        }\n    }\n    // order.size() < n → 有環，修不完\n    return order;\n}",
+   "py": "def topo(n, edges):\n    # (a, b)：先修 a 才能修 b\n    adj = [[] for _ in range(n)]\n    indeg = [0] * n\n    for a, b in edges:\n        adj[a].append(b)\n        indeg[b] += 1\n    # 沒有先修課的先放進去\n    q = deque(i for i in range(n)\n              if indeg[i] == 0)\n    order = []\n    while q:\n        u = q.popleft()\n        order.append(u)\n        for v in adj[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                q.append(v)\n    # len(order) < n → 有環，修不完\n    return order"
+  },
   "pit": [
    "忘了標記拜訪過，會無限遞迴",
-   "邊界檢查要放在讀 g[r][c] 之前"
+   "邊界檢查要放在讀 g[r][c] 之前",
+   "BFS 要在放進佇列時就標記拜訪過；等拿出來才標記，同一格會被重複排隊好幾次",
+   "拓撲排序做完要檢查排出來的是不是 n 個，少了代表有環、修不完"
   ],
   "demo": {
    "lc": "number-of-islands",

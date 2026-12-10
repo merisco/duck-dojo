@@ -12,6 +12,7 @@ run(['python3', 'tools/check_ord.py'])
 run(['python3', 'tools/check_sql.py'])
 run(['python3', 'tools/check_xl.py'])
 run(['python3', 'tools/check_fade.py'])
+run(['python3', 'tools/check_tpl.py'])
 json.loads((root/'guide.json').read_text())
 h = (root/'dist/web.html').read_text()
 s = re.findall(r'<script>\n\{([\s\S]*?)</script>', h)[-1]
@@ -142,6 +143,27 @@ async def main():
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         await pg.click('#check'); await pg.wait_for_timeout(200)
         if await pg.query_selector('[data-u="bs"].lock'): errs.append('bs should unlock after an mq lesson')
+        # 交錯練習：已學過其他關卡時，關卡課固定混入 2 題別關的題目（不在第一題、彼此不相鄰）、2 題辨識模式（至少 1 題考別關）；
+        # 只學過一關的人不能混入別關。用 buildLesson 直接抽 30 次檢查組成
+        bad = await pg.evaluate("""() => { const out = [];
+            for (let t = 0; t < 30; t++) { const qs = buildLesson('mq');
+              const oi = qs.map((q, i) => (!q.rec && q[0] !== 'mq') ? i : -1).filter(i => i >= 0);
+              const rc = qs.filter(q => q.rec), seen = new Set(qs.map(q => q.id));
+              if (oi.length !== 2 || oi[0] === 0 || oi[1] - oi[0] < 2 || rc.length !== 2 || !rc.some(q => q.u !== 'mq') || !rc.some(q => q.u === 'mq')
+                  || qs.length !== 8 || seen.size !== qs.length || qs.some(q => !q.rec && !(q[0] === 'mq' || openU(q[0]))))
+                out.push(qs.map(q => q.rec ? 'rec:' + q.u : q[0]).join(',')); }
+            return out; }""")
+        _keep = await pg.evaluate("localStorage.getItem('duck-dojo-v1')")
+        await pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1')); s.crowns = {cx: 1}; s.srs = {}; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }")
+        await pg.reload(); await pg.wait_for_timeout(400)
+        bad += await pg.evaluate("""() => { const out = [];
+            for (let t = 0; t < 10; t++) { const solo = buildLesson('cx');
+              if (solo.some(q => q.rec ? q.u !== 'cx' : q[0] !== 'cx')) out.push('只學過一關卻混入別關：' + solo.map(q => q.rec ? 'rec:' + q.u : q[0]).join(',')); }
+            return out; }""")
+        await pg.evaluate("(v) => localStorage.setItem('duck-dojo-v1', v)", _keep)
+        await pg.reload(); await pg.wait_for_timeout(400)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+        if bad: errs.append('交錯練習的課程組成不對: ' + ' | '.join(bad[:3]))
         # 辨識模式「滑動窗口最大值」：滑動窗口、堆積其實也解得出來，不能當錯誤選項
         import re as _re, json as _js, pathlib as _pl
         _row = _js.loads(_re.search(r'^\["滑動窗口最大值",.*\],?$', _pl.Path(sys.argv[2]).read_text(), _re.M).group(0).rstrip(','))
@@ -263,6 +285,10 @@ async def main():
             if errs:
                 await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
             await pg.click('#check'); await pg.wait_for_timeout(200)
+        # 圖論教學（目前是 Python）：兩個進階段落 BFS 最少步數（tpl2）與拓撲排序（tpl3）都要顯示，而且是 Python 版程式碼
+        gt = await pg.evaluate("() => { openGuide('graph', 'view'); const t = document.getElementById('gB').textContent; closeGuide(); return t; }")
+        if 'BFS 最少步數' not in gt or '拓撲排序（排出修課順序）' not in gt or 'dist[nr][nc] = d + 1' not in gt or 'indeg[v] -= 1' not in gt or 'r, c = q.popleft()' not in gt:
+            errs.append('graph guide missing BFS 最少步數 (tpl2) or 拓撲排序 (tpl3) section in Python')
         # 併查集關卡（原本是「準備中」）：上完圖論的使用者（Python），目前關卡要變成併查集、區間要等它（最短路徑還是準備中，不擋）；
         # 第一次點先看教學（find／union 模板、按大小合併、547 範例），再走完一堂含排程式碼題的課，上完後區間解鎖
         await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.crowns = s.crowns || {};

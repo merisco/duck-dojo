@@ -501,17 +501,27 @@ function buildLesson(unit){
   let qs;
   const byDue=(a,b)=>S.srs[a.id].due<S.srs[b.id].due?-1:1;
   if(unit){
+    /* 交錯練習：已學過其他關卡時，每堂課固定混入 2 題別關的題目（先用到期的複習題，不夠就挑其他已學關卡最不熟、
+       還沒熟練（stage < 2）的題，盡量來自不同關卡；不挑排程式碼題），平均插在本關題目中間；辨識模式題也多出一題考別關 */
+    const others=CU.filter(([k])=>k!==unit&&openU(k)).map(x=>x[0]);
+    const st=q=>(S.srs[q.id]||{}).stage??-1;
     const reviews=dueList().filter(q=>q[0]!==unit).slice(0,2);
+    if(others.length&&reviews.length<2){
+      const cand=shuffle(QL().filter(q=>others.includes(q[0])&&q[1]!=='ord'&&!reviews.includes(q)&&st(q)<2)).sort((a,b)=>st(a)-st(b));
+      for(const q of cand)if(reviews.length<2&&!reviews.some(x=>x[0]===q[0]))reviews.push(q);
+      for(const q of cand)if(reviews.length<2&&!reviews.includes(q))reviews.push(q);
+    }
     const pool=QL().filter(q=>q[0]===unit);
     const dueU=pool.filter(q=>isDue(q.id)).sort(byDue);
     const fresh=shuffle(pool.filter(q=>!S.srs[q.id])).sort((a,b)=>(a[7]||1)-(b[7]||1));
     const later=shuffle(pool.filter(q=>S.srs[q.id]&&!isDue(q.id))).sort(byDue);
     const main=[...dueU,...fresh,...later],ord=main.find(q=>q[1]==='ord');
     /* 有排程式碼題的關卡，每堂課放一題，排在模板題後面（先看範例 → 挖空 → 排序） */
-    qs=ord?main.filter(q=>q!==ord).slice(0,5-reviews.length).concat([ord],reviews):main.slice(0,6-reviews.length).concat(reviews);
-    const done=CU.filter(([k])=>openU(k)).map(x=>x[0]);
-    const recPool=REC.filter(r=>r[1]===unit||done.includes(r[1]));
-    if(recPool.length) qs.push(recQ(shuffle(recPool)[0]));
+    qs=ord?main.filter(q=>q!==ord).slice(0,5-reviews.length).concat([ord]):main.slice(0,6-reviews.length);
+    reviews.forEach((q,i)=>qs.splice(Math.min(qs.length,2+i*2),0,q));
+    const recCur=REC.filter(r=>r[1]===unit),recOther=REC.filter(r=>others.includes(r[1]));
+    if(recOther.length){const q=recQ(shuffle(recOther)[0]);qs.splice(1+Math.floor(Math.random()*qs.length),0,q)}
+    if(recCur.length) qs.push(recQ(shuffle(recCur)[0]));
   }else{
     const open=CU.filter(([k])=>openU(k)).map(x=>x[0]);
     qs=dueList().slice(0,6);
@@ -700,7 +710,8 @@ function guideHtml(u){
   <ol class="steps" id="gSteps">${shown.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
   ${gStep<g.ex.s.length-1?`<button class="nextstep" id="gNext">下一步（${gStep+1}/${g.ex.s.length}）</button>`:''}
   ${H(LANGS[lang].name+' 模板')}<pre>${codeHtml(g[lang]??g.cpp,lang)}</pre>`;
-  if(g.tpl2){const t=g.tpl2;o+=`${H(esc(t.t))}<p>${esc(t.note)}</p>${t.ex?`<p style="margin:0 0 4px;font-weight:700">${esc(t.ex[0])}</p><ol class="steps">${t.ex.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}<pre>${codeHtml(t[lang]??t.cpp,lang)}</pre>`}
+  /* 進階段落：tpl2，需要第二個進階段落時用 tpl3（例如圖論的 BFS 最少步數＋拓撲排序） */
+  for(const t of [g.tpl2,g.tpl3].filter(Boolean)){o+=`${H(esc(t.t))}<p>${esc(t.note)}</p>${t.ex?`<p style="margin:0 0 4px;font-weight:700">${esc(t.ex[0])}</p><ol class="steps">${t.ex.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}<pre>${codeHtml(t[lang]??t.cpp,lang)}</pre>`}
   o+=`${H('常見錯誤')}<ul class="pit">${g.pit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   /* Excel 範例沒有 LeetCode 題號（d.lc），只顯示標題；talkT 可以換掉「面試時這樣講」 */
   if(g.demo){const d=g.demo;o+=`${H('完整範例：'+(d.lc?'LeetCode ':'')+esc(d.zh))}
