@@ -26,7 +26,8 @@ class Solution:
 sol = Solution()
 tests = [("sadbutsad", "sad"),
          ("leetcode", "leeto"),
-         ("abababc", "ababc")]
+         ("abababc", "ababc"),
+         ("abba", "aba")]
 for s, p in tests:
     print(sol.strStr(s, p), end=" ")
 print()

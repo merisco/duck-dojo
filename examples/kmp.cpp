@@ -35,7 +35,8 @@ int main() {
     vector<pair<string, string>> tests
         = {{"sadbutsad", "sad"},
            {"leetcode", "leeto"},
-           {"abababc", "ababc"}};
+           {"abababc", "ababc"},
+           {"abba", "aba"}};
     for (auto& [s, p] : tests)
         cout << sol.strStr(s, p) << " ";
     cout << endl;

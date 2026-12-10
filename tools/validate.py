@@ -32,6 +32,10 @@ for i, q in enumerate(qs):
         if not (isinstance(opts, list) and 2 <= len(opts) <= 4 and all(isinstance(o,str) and o.strip() for o in opts)):
             err.append(f'{tag}: 選項要 2~4 個非空字串')
         elif len(set(opts)) != len(opts): err.append(f'{tag}: 選項重複')
+        # 選擇題正解明顯比錯誤選項長（自帶說明），一眼就猜得到：把錯誤選項寫得一樣具體（改選項不會改到題目 ID）
+        elif t == 'mc' and len(opts) >= 3:
+            r, mx = len(opts[0]), max(len(o) for o in opts[1:])
+            if r > 1.5 * mx and r - mx >= 8: err.append(f'{tag}: 正解（{r} 字）比最長的錯誤選項（{mx} 字）長太多，一眼就猜得到；把錯誤選項寫得一樣具體')
     if t == 'fill' and code.count('___') != 1: err.append(f'{tag}: 填空題程式碼要剛好一個 ___')
     if t != 'fill' and '___' in code: err.append(f'{tag}: 非填空題不該有 ___')
     if len(q) >= 8 and q[7] not in (1,2,3): err.append(f'{tag}: 難度要是 1/2/3')
