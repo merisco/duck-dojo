@@ -68,6 +68,30 @@ HARNESS = {
  ('bst', 'py'): ('class TreeNode:\n    def __init__(self, val):\n        self.val, self.left, self.right = val, None, None\n{code}\n'
                  'def ino(n):\n    return ino(n.left) + [n.val] + ino(n.right) if n else []\n'
                  'r = None\nfor x in [5, 3, 8, 1, 4]:\n    r = insert(r, x)\nprint(ino(r), r.val, r.left.right.val, insert(None, 7).val)\n', '[1, 3, 4, 5, 8] 5 4 7'),
+ # 雙指針：[2, 7, 11, 15] 找 9 → 0 1；[1, 2, 3, 4, 6] 找 6 → 1 3（要先縮右邊再縮左邊）；[1, 2] 找 5 → 空的（先移指針再檢查「剛好」會回傳錯的位置）
+ ('two', 'cpp'): (CPP_HEAD + 'vector<int> f(vector<int> nums, int target) {\n{code}\n}\n'
+                  'void p(vector<int> v) { cout << "["; for (int x : v) cout << x << " "; cout << "] "; }\n'
+                  'int main() { p(f({2, 7, 11, 15}, 9)); p(f({1, 2, 3, 4, 6}, 6)); p(f({1, 2}, 5)); cout << endl; }\n', '[0 1 ] [1 3 ] []'),
+ ('two', 'py'): ('def f(nums, target):\n{code4}\nprint(f([2, 7, 11, 15], 9), f([1, 2, 3, 4, 6], 6), f([1, 2], 5))\n', '[0, 1] [1, 3] []'),
+ # 滑動窗口：最長不重複子字串，"abba" 要靠 while 縮左邊；best 放在 while 前面會多算
+ ('win', 'cpp'): (CPP_HEAD + 'int f(string s) {\n{code}\n}\n'
+                  'int main() { cout << f("abcabcbb") << f("bbbbb") << f("pwwkew") << f("") << f("abba") << f("dvdf") << endl; }\n', '313023'),
+ ('win', 'py'): ('from collections import defaultdict\ndef f(s):\n{code4}\nprint(f("abcabcbb"), f("bbbbb"), f("pwwkew"), f(""), f("abba"), f("dvdf"))\n', '3 1 3 0 2 3'),
+ # 單調堆疊：每天要等幾天才會更暖；[5, 5, 4] 一樣溫度不算更暖
+ ('stack', 'cpp'): (CPP_HEAD + 'vector<int> f(vector<int> t) {\n    int n = t.size();\n    vector<int> ans(n, 0);\n    stack<int> st;\n{code4}\n    return ans;\n}\n'
+                    'void p(vector<int> v) { for (int x : v) cout << x << " "; cout << "| "; }\n'
+                    'int main() { p(f({73, 74, 75, 71, 69, 72, 76, 73})); p(f({30, 60, 90})); p(f({5, 5, 4})); cout << endl; }\n', '1 1 4 2 1 1 0 0 | 1 1 0 | 0 0 0 |'),
+ ('stack', 'py'): ('def f(t):\n    n = len(t)\n{code4}\nprint(f([73, 74, 75, 71, 69, 72, 76, 73]), f([30, 60, 90]), f([5, 5, 4]))\n', '[1, 1, 4, 2, 1, 1, 0, 0] [1, 1, 0] [0, 0, 0]'),
+ # 二元樹最大深度：[3, 9, 20, null, null, 15, 7] → 3、只有根 → 1、空樹 → 0、往左歪的 4 層 → 4
+ ('tree', 'cpp'): (CPP_HEAD + 'struct TreeNode { int val; TreeNode *left, *right; TreeNode(int v) : val(v), left(nullptr), right(nullptr) {} };\n{code}\n'
+                   'TreeNode* N(int v, TreeNode* l = nullptr, TreeNode* r = nullptr) { TreeNode* t = new TreeNode(v); t->left = l; t->right = r; return t; }\n'
+                   'int main() { cout << depth(N(3, N(9), N(20, N(15), N(7)))) << depth(N(1)) << depth(nullptr) << depth(N(1, N(2, N(3, N(4))))) << endl; }\n', '3104'),
+ ('tree', 'py'): ('class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val, self.left, self.right = val, left, right\n{code}\n'
+                  'N = TreeNode\nprint(depth(N(3, N(9), N(20, N(15), N(7)))), depth(N(1)), depth(None), depth(N(1, N(2, N(3, N(4))))))\n', '3 1 0 4'),
+ # 一維 DP：爬樓梯 n = 1, 2, 3, 5, 10 → 1 2 3 8 89
+ ('dp1', 'cpp'): (CPP_HEAD + 'int f(int n) {\n{code}\n}\n'
+                  'int main() { cout << f(1) << " " << f(2) << " " << f(3) << " " << f(5) << " " << f(10) << endl; }\n', '1 2 3 8 89'),
+ ('dp1', 'py'): ('def f(n):\n{code4}\nprint(f(1), f(2), f(3), f(5), f(10))\n', '1 2 3 8 89'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),

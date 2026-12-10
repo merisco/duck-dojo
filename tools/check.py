@@ -164,6 +164,34 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(400)
         if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
         if bad: errs.append('交錯練習的課程組成不對: ' + ' | '.join(bad[:3]))
+        # 辨識模式的錯誤選項：只學過 3 關（2 關上過課、1 關只看過教學）時，錯誤選項要是已學過的關卡（全部都要用上），
+        # 不夠才用課程順序上離正解最近的沒學過關卡補；實際上一堂雙指針的課（buildLesson）抽 30 次，再對已學過關卡的每一列 REC 直接檢查
+        await pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1')); s.crowns = {cx: 1, hash: 1}; s.guide = {two: 1}; s.srs = {}; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }")
+        await pg.reload(); await pg.wait_for_timeout(400)
+        import re as _re, json as _js, pathlib as _pl
+        # 頁面的 const／let 在區塊裡拿不到：課程順序、關卡名稱、REC 從原始碼讀出來傳進去
+        _src = _pl.Path(sys.argv[2]).read_text()
+        _U = dict(_re.findall(r"\['(\w+)','([^']+)'\]", _src[_src.index('const U=['):_src.index('const UN=')]))
+        _order = [k for sec in _re.findall(r"\[\'[^']+\',\[([^\]]+)\]\]", _re.search(r"algo:\{name:'[^']+',sec:(.*)\}", _src).group(1)) for k in _re.findall(r"'(\w+)'", sec)]
+        _rec = [_js.loads(m.group(1)) for m in _re.finditer(r'^(\[".*\])(,|\];)$', _src[_src.index('const REC=['):_src.index('const PB=[')], _re.M)]
+        bad = await pg.evaluate("""([UNm, ORD, RECS]) => { const out = [], learned = ['cx', 'hash', 'two'], ku = Object.fromEntries(ORD.map(k => [UNm[k], k])), UIx = Object.fromEntries(ORD.map((k, i) => [k, i]));
+            const chk = (q) => { const r = RECS.find(x => 'r:' + x[0] === q.id), ex = r[4] || [], wrong = q.o.slice(1).map(n => ku[n]);
+              if (q.o[0] !== UNm[q.u] || wrong.length !== 3 || new Set(wrong).size !== 3 || wrong.some(u => !u || u === q.u || ex.includes(u))) return '選項不對：' + q.o.join('/');
+              const lw = ORD.filter(u => learned.includes(u) && u !== q.u && !ex.includes(u) && avail(u));
+              if (lw.some(u => !wrong.includes(u)) && wrong.some(u => !learned.includes(u))) return '沒用上已學過的關卡：' + q.o.join('/');
+              const d = u => Math.abs(UIx[u] - UIx[q.u]), un = wrong.filter(u => !learned.includes(u));
+              const pool = ORD.filter(u => !learned.includes(u) && u !== q.u && !ex.includes(u) && avail(u)).map(d).sort((a, b) => a - b);
+              if (un.length && un.some(u => d(u) > pool[un.length - 1])) return '補的沒學過關卡離正解太遠：' + q.o.join('/') + '（' + q.u + '）';
+              return ''; };
+            let n = 0;
+            for (let t = 0; t < 30; t++) for (const q of buildLesson('two').filter(q => q.rec)) { n++; const m = chk(q); if (m) out.push(m); }
+            for (const r of RECS.filter(r => learned.includes(r[1]))) for (let t = 0; t < 10; t++) { n++; const m = chk(recQ(r)); if (m) out.push(m); }
+            if (n < 60) out.push('檢查到的辨識模式題太少：' + n);
+            return out; }""", [_U, _order, _rec])
+        await pg.evaluate("(v) => localStorage.setItem('duck-dojo-v1', v)", _keep)
+        await pg.reload(); await pg.wait_for_timeout(400)
+        if await pg.query_selector('#uS.on'): await pg.click('#repX'); await pg.wait_for_timeout(100)
+        if bad: errs.append('辨識模式錯誤選項沒有優先用已學過的關卡: ' + ' | '.join(sorted(set(bad))[:3]))
         # 辨識模式「滑動窗口最大值」：滑動窗口、堆積其實也解得出來，不能當錯誤選項
         import re as _re, json as _js, pathlib as _pl
         _row = _js.loads(_re.search(r'^\["滑動窗口最大值",.*\],?$', _pl.Path(sys.argv[2]).read_text(), _re.M).group(0).rstrip(','))
