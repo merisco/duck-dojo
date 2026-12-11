@@ -92,6 +92,41 @@ HARNESS = {
  ('dp1', 'cpp'): (CPP_HEAD + 'int f(int n) {\n{code}\n}\n'
                   'int main() { cout << f(1) << " " << f(2) << " " << f(3) << " " << f(5) << " " << f(10) << endl; }\n', '1 2 3 8 89'),
  ('dp1', 'py'): ('def f(n):\n{code4}\nprint(f(1), f(2), f(3), f(5), f(10))\n', '1 2 3 8 89'),
+ # 雜湊表：兩數之和；[3, 2, 4] 找 6 → 1 2（先登記自己再查會回傳 0 0）、[3, 3] 找 6 → 0 1、找不到 → 空的
+ ('hash', 'cpp'): (CPP_HEAD + 'vector<int> f(vector<int> nums, int target) {\n{code}\n}\n'
+                   'void p(vector<int> v) { cout << "["; for (int x : v) cout << x << " "; cout << "] "; }\n'
+                   'int main() { p(f({2, 7, 11, 15}, 9)); p(f({3, 2, 4}, 6)); p(f({3, 3}, 6)); p(f({1, 2}, 7)); cout << endl; }\n', '[0 1 ] [1 2 ] [0 1 ] []'),
+ ('hash', 'py'): ('def f(nums, target):\n{code4}\nprint(f([2, 7, 11, 15], 9), f([3, 2, 4], 6), f([3, 3], 6), f([1, 2], 7))\n', '[0, 1] [1, 2] [0, 1] []'),
+ # 字典樹：C++ 排 insert（search 已寫好）、Python 排 search（insert 已寫好）；插入 apple、app 後查 app ap apple b appl
+ ('trie', 'cpp'): (CPP_HEAD + 'struct Node {\n    Node* child[26] = {};\n    bool end = false;\n};\n{code}\n'
+                   'bool search(Node* root, string w) { Node* node = root; for (char c : w) { node = node->child[c - \'a\']; if (!node) return false; } return node->end; }\n'
+                   'int main() { Node* r = new Node(); insert(r, "apple"); insert(r, "app");\n'
+                   '    for (string w : {"app", "ap", "apple", "b", "appl"}) cout << search(r, w); cout << endl; }\n', '10100'),
+ ('trie', 'py'): ('root = {}\ndef insert(w):\n    node = root\n    for ch in w:\n        node = node.setdefault(ch, {})\n    node["$"] = True\n{code}\n'
+                  'insert("apple")\ninsert("app")\nprint(*[search(w) for w in ["app", "ap", "apple", "b", "appl", ""]])\n', 'True False True False False False'),
+ # 堆積：第 k 大；[3, 2, 1, 5, 6, 4] k=2 → 5、[3, 2, 3, 1, 2, 4, 5, 5, 6] k=4 → 4、[1] k=1 → 1
+ ('heap', 'cpp'): (CPP_HEAD + 'int f(vector<int> nums, int k) {\n{code}\n}\n'
+                   'int main() { cout << f({3, 2, 1, 5, 6, 4}, 2) << " " << f({3, 2, 3, 1, 2, 4, 5, 5, 6}, 4) << " " << f({1}, 1) << endl; }\n', '5 4 1'),
+ ('heap', 'py'): ('import heapq\ndef f(nums, k):\n{code4}\nprint(f([3, 2, 1, 5, 6, 4], 2), f([3, 2, 3, 1, 2, 4, 5, 5, 6], 4), f([1], 1))\n', '5 4 1'),
+ # 區間：合併重疊區間；碰到邊也算重疊、被包住的區間終點要取 max、沒排序的輸入
+ ('iv', 'cpp'): (CPP_HEAD + 'vector<vector<int>> f(vector<vector<int>> iv) {\n{code}\nreturn res;\n}\n'
+                 'void p(vector<vector<int>> v) { for (auto& x : v) cout << "[" << x[0] << "," << x[1] << "]"; cout << " "; }\n'
+                 'int main() { p(f({{1, 3}, {2, 6}, {8, 10}, {15, 18}})); p(f({{1, 4}, {4, 5}})); p(f({{1, 4}, {2, 3}})); p(f({{4, 5}, {1, 2}})); cout << endl; }\n',
+                 '[1,6][8,10][15,18] [1,5] [1,4] [1,2][4,5]'),
+ ('iv', 'py'): ('def f(iv):\n{code4}\nprint(f([[1, 3], [2, 6], [8, 10], [15, 18]]), f([[1, 4], [4, 5]]), f([[1, 4], [2, 3]]), f([[4, 5], [1, 2]]))\n',
+                '[[1, 6], [8, 10], [15, 18]] [[1, 5]] [[1, 4]] [[1, 2], [4, 5]]'),
+ # 貪心：最大子陣列和；[5, 4, -1, 7, 8] 先更新 best 會得到 15、全負數要回傳 -1
+ ('greedy', 'cpp'): (CPP_HEAD + 'int f(vector<int> nums) {\n{code}\n}\n'
+                     'int main() { cout << f({-2, 1, -3, 4, -1, 2, 1, -5, 4}) << " " << f({1}) << " " << f({5, 4, -1, 7, 8}) << " " << f({-3, -1, -2}) << endl; }\n', '6 1 23 -1'),
+ ('greedy', 'py'): ('def f(nums):\n{code4}\nprint(f([-2, 1, -3, 4, -1, 2, 1, -5, 4]), f([1]), f([5, 4, -1, 7, 8]), f([-3, -1, -2]))\n', '6 1 23 -1'),
+ # 二維 DP：最長公共子序列
+ ('dp2', 'cpp'): (CPP_HEAD + 'int f(string a, string b) {\n    int m = a.size(), n = b.size();\n{code4}\n}\n'
+                  'int main() { cout << f("abcde", "ace") << f("abc", "def") << f("abc", "abc") << f("bl", "yby") << f("", "a") << endl; }\n', '30310'),
+ ('dp2', 'py'): ('def f(a, b):\n    m, n = len(a), len(b)\n{code4}\nprint(f("abcde", "ace"), f("abc", "def"), f("abc", "abc"), f("bl", "yby"), f("", "a"))\n', '3 0 3 1 0'),
+ # 位元運算：兩數二進位有幾位不一樣
+ ('bit', 'cpp'): (CPP_HEAD + 'int f(int x, int y) {\n{code}\n}\n'
+                  'int main() { cout << f(1, 4) << f(3, 1) << f(0, 0) << f(7, 0) << f(255, 0) << endl; }\n', '21038'),
+ ('bit', 'py'): ('def f(x, y):\n{code4}\nprint(f(1, 4), f(3, 1), f(0, 0), f(7, 0), f(255, 0))\n', '2 1 0 3 8'),
  ('bs', 'cpp'): (CPP_HEAD + 'int f(vector<int>& nums, int target) {\n{code}\n}\n'
                  'int main() { vector<int> a = {1, 3, 3, 5}; cout << f(a, 3) << " " << f(a, 4) << " " << f(a, 9) << endl; }\n', '1 3 4'),
  ('bs', 'py'): ('def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3), f([1, 3, 3, 5], 4), f([1, 3, 3, 5], 9))\n', '1 3 4'),
