@@ -24,23 +24,36 @@ function streak(s) {
   return n;
 }
 
-async function schedule(s) {
-  const ids = [0, 1, 2, 3, 4, 5, 6, 7].map(i => "duck-" + i);
-  try { await Notification.removePending(ids); } catch (e) {}
+// 每日提醒：提醒時間通知一次；remindAt 在 21:00 以前、且沒關掉 remind2 時，2 小時後還沒上課再補一次（語氣比較急）
+function remindTimes(s) {
   const h = s && typeof s.remindAt === "number" ? s.remindAt : 21;
-  if (h < 0) return;
+  if (h < 0) return [];
+  const h2 = s && s.remind2 === false ? -1 : h + 2 <= 23 ? h + 2 : -1;
+  return h2 < 0 ? [h] : [h, h2];
+}
+async function schedule(s) {
+  const ids = [0, 1, 2, 3, 4, 5, 6, 7].map(i => "duck-" + i), ids2 = ids.map(x => x.replace("duck-", "duck-r"));
+  try { await Notification.removePending(ids.concat(ids2)); } catch (e) {}
+  const hs = remindTimes(s);
+  if (!hs.length) return;
   const now = new Date(), st = streak(s);
   for (let i = 0; i < 8; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h, 0, 0);
-    if (d <= now) continue;
-    if (i === 0 && s && s.days && s.days[ds(d)]) continue;
-    const n = new Notification();
-    n.identifier = ids[i];
-    n.title = "小鴨刷題";
-    n.body = i === 0 && st > 0 ? "連續 " + st + " 天了，今天的 3 分鐘還沒做！" : i === 0 ? "今天的 3 分鐘小課在等你 🦆" : "今天也來一堂 3 分鐘的小課吧 🦆";
-    n.openURL = URLScheme.forRunningScript();
-    n.setTriggerDate(d);
-    try { await n.schedule(); } catch (e) {}
+    for (let k = 0; k < hs.length; k++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hs[k], 0, 0);
+      if (d <= now) continue;
+      if (i === 0 && s && s.days && s.days[ds(d)]) continue;
+      const n = new Notification();
+      n.identifier = (k ? ids2 : ids)[i];
+      n.title = "小鴨刷題";
+      if (k === 0) n.body = i === 0 && st > 0 ? "連續 " + st + " 天了，今天的 3 分鐘還沒做！" : i === 0 ? "今天的 3 分鐘小課在等你 🦆" : "今天也來一堂 3 分鐘的小課吧 🦆";
+      else {
+        const left = 24 - hs[k], soon = left <= 3 ? "今天只剩 " + left + " 小時了！" : "剛剛的提醒還沒處理喔！";
+        n.body = i === 0 && st > 0 ? "🔥 連續 " + st + " 天快斷了！" + soon + "現在花 3 分鐘保住它" : "⏰ " + soon + "今天還沒上課，3 分鐘就好，快來！";
+      }
+      n.openURL = URLScheme.forRunningScript();
+      n.setTriggerDate(d);
+      try { await n.schedule(); } catch (e) {}
+    }
   }
 }
 
