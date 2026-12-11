@@ -20,6 +20,29 @@ pathlib.Path('/tmp/_duck_page.js').write_text('{' + s)
 run(['node', '--check', '/tmp/_duck_page.js'])
 run(['node', '-e', "new Function('module','return (async()=>{'+require('fs').readFileSync('core.js','utf8')+'})()')({exports:{}})"])
 run(['node', 'tools/mock_scriptable.js'])
+# 題目 ID（由單元｜題目｜程式碼｜語言算出）改了，使用者那題的複習進度就會失效：
+# 上一版（origin/main）的每個 ID 現在都要還在，或寫進 src/web.html 的 MOVED（舊 ID → 新 ID）
+def _hid(s):
+    x = 5381
+    for c in s: x = ((x * 33) & 0xffffffff) ^ ord(c)
+    d, o = '0123456789abcdefghijklmnopqrstuvwxyz', ''
+    while True:
+        o = d[x % 36] + o; x //= 36
+        if not x: break
+    return 'h' + o
+_qid = lambda q: _hid(q[0] + '|' + q[2] + '|' + q[3] + ('|' + q[6] if q[6] else ''))
+_ids = {_qid(q) for q in json.loads((root/'questions.json').read_text())}
+_mv = re.search(r'const MOVED=\{([^}]*)\}', (root/'src/web.html').read_text())
+MOVED = dict(re.findall(r"(\w+):'(\w+)'", _mv.group(1))) if _mv else {}
+_bad = [f'{a} → {b}' for a, b in MOVED.items() if b not in _ids or a in _ids]
+if _bad: print('❌ MOVED 的新 ID 要是現有題目、舊 ID 不能還是現有題目：', _bad); sys.exit(1)
+_prev = subprocess.run(['git', 'show', 'origin/main:questions.json'], cwd=root, capture_output=True, text=True)
+if _prev.returncode == 0:
+    _lost = [q[0] + '：' + q[2] for q in json.loads(_prev.stdout) if _qid(q) not in _ids and _qid(q) not in MOVED]
+    if _lost: print('❌ 這些題目的 ID 變了（改到題目文字或程式碼），使用者的複習進度會不見；請在 src/web.html 的 MOVED 加「舊 ID → 新 ID」：\n  ' + '\n  '.join(_lost)); sys.exit(1)
+    print(f'題目 ID：上一版的題目都還在，MOVED 搬移 {len(MOVED)} 題')
+else:
+    print('⚠️ 讀不到 origin/main 的 questions.json，略過題目 ID 檢查')
 # 瀏覽器實測（有 Chrome + Playwright 才跑）：上一堂完整的課、打開教學與詳解，不能有任何 JS 錯誤
 smoke = r'''
 import asyncio, sys
@@ -29,6 +52,24 @@ async def main():
         b = await p.chromium.launch(executable_path=sys.argv[1])
         pg = await b.new_page(viewport={'width': 375, 'height': 760})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        # 改過程式碼的題目：舊 ID 的複習進度打開後要搬到新 ID（MOVED）
+        _mv = __import__('re').search(r"const MOVED=\{([^}]*)\}", (__import__('pathlib').Path(sys.argv[2]).resolve().parent.parent/'src/web.html').read_text())
+        _pairs = __import__('re').findall(r"(\w+):'(\w+)'", _mv.group(1)) if _mv else []
+        if _pairs:
+            (oa, ob), (oc, od) = _pairs[0], _pairs[-1]
+            pg3 = await b.new_page(viewport={'width': 375, 'height': 760}); pg3.on('pageerror', lambda e: errs.append(str(e)))
+            await pg3.goto('file://' + sys.argv[2]); await pg3.wait_for_timeout(200)
+            await pg3.evaluate("""([a, c, d]) => { const s = {days: {'2026-01-01': 1}, crowns: {cx: 1}, xp: 50,
+                srs: {[a]: {stage: 3, due: '2030-01-01'}, [c]: {stage: 1, due: '2030-01-01'}, [d]: {stage: 4, due: '2031-01-01'}},
+                seen: {[a]: 5}, wrong: {[a]: 2}}; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""", [oa, oc, od])
+            await pg3.reload(); await pg3.wait_for_timeout(400)
+            st3 = await pg3.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+            if oa in st3['srs'] or (st3['srs'].get(ob) or {}).get('stage') != 3 or st3['seen'].get(ob) != 5 or st3['wrong'].get(ob) != 2:
+                errs.append(f'舊 ID 的進度沒有搬到新 ID：{st3["srs"]} {st3["seen"]} {st3["wrong"]}')
+            if (st3['srs'].get(od) or {}).get('stage') != 4 or oc in st3['srs']:
+                errs.append('新 ID 已有紀錄時應保留新的、刪掉舊的')
+            await pg3.close()
+            print(f'MOVED 搬移實測 OK（{len(_pairs)} 組）')
         await pg.goto('file://' + sys.argv[2]); await pg.wait_for_timeout(600)
         async def lesson(tag, why):
             """走完一堂課：選擇／填空／是非點選項；排程式碼題第一次故意排錯（走答錯流程），重出時排對。"""
@@ -757,7 +798,8 @@ async def main():
         # 375 寬手機上程式碼框要不要左右捲動：逐行量測（等寬字型＋中文字），超出框寬的列出來。
         # SQL／Excel 教學一定要放得下（長說明移到上一行、「往下拉 →」後面換行、長運算式拆行），否則失敗；
         # 演算法教學：ALGO_FIT 裡的關卡（已整理過：行尾註解移到上一行、長行拆開）也一定要放得下；
-        # 演算法教學全部關卡都已整理好；題目程式碼框（pre.qc）會用 fitPre 自動縮小字體（最小 10.5px），縮到底還太寬的只列出不擋（改題目程式碼會改到題目 ID、讓複習進度失效）。
+        # 演算法教學全部關卡都已整理好；題目程式碼框（pre.qc，含詳解裡填回正解的版本）會用 fitPre 自動縮小字體（最小 10.5px），縮到底還太寬也算失敗：
+        # 請拆行，改到既有題目的程式碼時在 src/web.html 的 MOVED 加「舊 ID → 新 ID」，複習進度才不會不見。
         ALGO_FIT = {'cx', 'hash', 'two', 'win', 'prefix', 'stack', 'mq', 'bs', 'll', 'tree', 'bst', 'trie', 'heap', 'bt', 'graph', 'uf', 'dijk', 'iv', 'greedy', 'dp1', 'dp2', 'knap', 'bit', 'seg', 'kmp', 'bitdp'}
         import json as _j, pathlib as _p
         _root = _p.Path(sys.argv[2]).resolve().parent.parent
@@ -788,13 +830,13 @@ async def main():
             if want not in (await pg2.text_content('#langT')): errs.append(f'量測前切換課程失敗：{course} {lang}'); break
             L = lang if course == 'algo' else course
             units = [u for u in G if (u[:3] == 'sql' if course == 'sql' else u[:2] == 'xl' if course == 'xl' else u[:3] != 'sql' and u[:2] != 'xl')]
-            codes = [q[3] for q in QS if q[3] and q[6] == L]
+            codes = [c for q in QS if q[3] and q[6] == L for c in ([q[3], q[3].replace('___', str(q[4][0]))] if q[1] == 'fill' else [q[3]])]
             for u, box, lines in await pg2.evaluate(MEASURE, [units, codes]):
                 if u == '__shrunk__': shrunk_total += lines; continue
-                (hard if u != '題目' and (course != 'algo' or u in ALGO_FIT) else soft).append(f'{L} {u}「{box}」：' + ' ／ '.join(lines[:2]))
+                (hard if u == '題目' or course != 'algo' or u in ALGO_FIT else soft).append(f'{L} {u}「{box}」：' + ' ／ '.join(lines[:2]))
         await pg2.close()
-        if hard: errs.append('SQL／Excel 教學與已整理的演算法關卡，程式碼框在 375 寬要左右捲動（請拆行）:\n  ' + '\n  '.join(hard))
-        else: print(f'375 寬程式碼框：SQL／Excel 教學與演算法 {"、".join(sorted(ALGO_FIT))} 全部放得下；題目程式碼框有 {shrunk_total} 個自動縮小字體，仍有 {len(soft)} 個需要左右捲動（只列出不擋）')
+        if hard: errs.append('教學或題目的程式碼框在 375 寬要左右捲動（請拆行；改既有題目記得加 MOVED）:\n  ' + '\n  '.join(hard))
+        else: print(f'375 寬程式碼框：SQL／Excel 教學與演算法 {"、".join(sorted(ALGO_FIT))} 全部放得下；題目程式碼框（含詳解填回正解）全部放得下，其中 {shrunk_total} 個自動縮小字體')
         for s in soft[:5]: print('  ·', s)
         await b.close()
         if errs: print('JS errors:', errs); sys.exit(1)
