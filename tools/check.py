@@ -70,6 +70,33 @@ async def main():
                 errs.append('新 ID 已有紀錄時應保留新的、刪掉舊的')
             await pg3.close()
             print(f'MOVED 搬移實測 OK（{len(_pairs)} 組）')
+        # 首頁「這 7 天」：最近 7 天經驗值加總（不算 7 天前）＋最常錯的關卡（S.wrong 加總最多），「練這關」打開該關
+        import json as _j, datetime as _dt, pathlib as _pl
+        def _h(x0):
+            x = 5381
+            for c in x0: x = ((x * 33) & 0xffffffff) ^ ord(c)
+            d, o = '0123456789abcdefghijklmnopqrstuvwxyz', ''
+            while True:
+                o = d[x % 36] + o; x //= 36
+                if not x: break
+            return 'h' + o
+        _Q = _j.loads((_pl.Path(sys.argv[2]).resolve().parent.parent/'questions.json').read_text())
+        _qi = lambda q: _h(q[0] + '|' + q[2] + '|' + q[3] + ('|' + q[6] if q[6] else ''))
+        _w = [_qi(q) for q in _Q if q[0] == 'win' and q[6] in ('', 'cpp')][:2]; _hs = [_qi(q) for q in _Q if q[0] == 'hash' and q[6] in ('', 'cpp')][:2]
+        _t = _dt.date.today(); _xd = {str(_t - _dt.timedelta(days=i)): v for i, v in [(0, 30), (3, 12), (6, 5), (7, 99)]}
+        pg4 = await b.new_page(viewport={'width': 375, 'height': 760}); pg4.on('pageerror', lambda e: errs.append(str(e)))
+        await pg4.goto('file://' + sys.argv[2]); await pg4.wait_for_timeout(200)
+        if '答錯的題目會記在這裡' not in await pg4.evaluate("document.getElementById('wk').innerText"): errs.append('新使用者的「這 7 天」應顯示說明文字')
+        await pg4.evaluate("""([xd, w]) => localStorage.setItem('duck-dojo-v1', JSON.stringify({xp: 146, xpDay: xd, days: {[Object.keys(xd)[0]]: 1},
+            crowns: {cx: 1, hash: 1, two: 1, win: 1}, wrong: w}))""", [_xd, {_w[0]: 2, _w[1]: 1, _hs[0]: 2, _hs[1]: 0}])
+        await pg4.reload(); await pg4.wait_for_timeout(400)
+        _wk = await pg4.evaluate("document.getElementById('wk').innerText")
+        if '+47 經驗值' not in _wk or '滑動窗口' not in _wk or '2 題還沒答對回來' not in _wk: errs.append('「這 7 天」內容不對：' + _wk.replace('\n', ' | '))
+        if await pg4.evaluate("document.querySelectorAll('#wk .wkb > div').length") != 7: errs.append('「這 7 天」應有 7 根長條')
+        await pg4.click('#wk [data-u="win"]'); await pg4.wait_for_timeout(200)
+        if not await pg4.query_selector('#uS.on [data-start="win"]'): errs.append('「練這關」沒有打開滑動窗口關卡')
+        await pg4.close()
+        print('首頁「這 7 天」實測 OK')
         await pg.goto('file://' + sys.argv[2]); await pg.wait_for_timeout(600)
         async def lesson(tag, why):
             """走完一堂課：選擇／填空／是非點選項；排程式碼題第一次故意排錯（走答錯流程），重出時排對。"""

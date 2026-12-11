@@ -119,6 +119,18 @@ pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;backgrou
 .pop{animation:pop .4s}
 @keyframes pop{50%{transform:scale(1.06)}}
 .foot{margin:10px 0 calc(28px + env(safe-area-inset-bottom))}
+/* 首頁底部「這 7 天」：每天經驗值長條＋最常錯的關卡 */
+.wk{background:var(--card);border-radius:18px;padding:14px 16px;margin:0 0 14px}
+.wkh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.wkh b{font-size:17px;font-weight:900}
+.wkh span{font-weight:900;color:var(--yd);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wkb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:92px;margin:10px 0 0;text-align:center;font-size:12px;color:var(--mute)}
+.wkb div{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.wkb em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+.wkb i{display:block;margin:2px auto 4px;width:100%;max-width:30px;border-radius:6px 6px 3px 3px;background:var(--y);min-height:4px}
+.wkb i.z{background:var(--lock)}.wkb .td{color:var(--ink);font-weight:900}
+.weak{display:flex;align-items:center;gap:10px;border-top:2px solid var(--line);margin-top:12px;padding-top:12px;font-size:14px;line-height:1.45}
+.weak p{flex:1;margin:0}.weak b{font-weight:900}
+.weak button{flex:none;background:var(--no);color:#fff;font-weight:900;font-size:14px;border-radius:12px;padding:7px 12px;box-shadow:0 3px 0 var(--nod)}
 .gsheet{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column}
 .gsheet.on{display:flex}
 .ghead{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;border-bottom:2px solid var(--line);max-width:560px;width:100%;margin:0 auto}
@@ -234,6 +246,7 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
   </div>
   <div class="path" id="path"></div>
   <div class="foot">
+    <section class="wk" id="wk" aria-label="這 7 天的學習"></section>
     <button class="big ghost" id="mix">錯題複習＋綜合練習</button>
     <p class="mute small" id="syncNote" style="text-align:center">進度存在這台裝置</p>
     <h2>學習資源</h2>
@@ -451,6 +464,16 @@ function say(t){$('say').textContent=t;$('say').classList.remove('pop');void $('
   /* 小鴨對話框被捲出畫面時，改在底部跳出提示 */
   const r=$('say').getBoundingClientRect(),top=$('secbar').getBoundingClientRect().bottom;
   if(r.bottom<top+4||r.top>innerHeight){const el=$('toast');el.querySelector('span').textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2800)}}
+/* 首頁「這 7 天」：最近 7 天每天的經驗值（S.xpDay）＋目前課程裡答錯最多、還沒答對回來的關卡（S.wrong > 0） */
+function weakUnit(){const m={};for(const q of QL()){const w=S.wrong[q.id]||0;if(w>0&&openU(q[0])){const r=m[q[0]]||(m[q[0]]={n:0,w:0});r.n++;r.w+=w}}
+  let best=null;for(const [k,r] of Object.entries(m))if(!best||r.w>best.w||(r.w===best.w&&r.n>best.n))best={k,...r};return best}
+function renderWeek(){
+  const t=ds(),days=[...Array(7)].map((_,i)=>shift(t,i-6)),xs=days.map(d=>(S.xpDay||{})[d]||0),mx=Math.max(...xs,1),sum=xs.reduce((a,b)=>a+b,0);
+  const wd=d=>{const [y,m,n]=d.split('-').map(Number);return '日一二三四五六'[new Date(y,m-1,n).getDay()]},wk=weakUnit();
+  $('wk').innerHTML=`<div class="wkh"><b>這 7 天</b><span>+${sum} 經驗值</span></div>
+    <div class="wkb" role="img" aria-label="最近 7 天每天的經驗值：${days.map((d,i)=>wd(d)+' '+xs[i]).join('、')}">${days.map((d,i)=>`<div class="${d===t?'td':''}"><em>${xs[i]||''}</em><i class="${xs[i]?'':'z'}" style="height:${xs[i]?Math.max(8,Math.round(xs[i]/mx*48)):4}px"></i>${d===t?'今天':wd(d)}</div>`).join('')}</div>
+    <div class="weak">${wk?`<p>最常錯：<b>${esc(UN[wk.k])}</b><br><span class="mute">${wk.n} 題還沒答對回來</span></p><button data-u="${wk.k}">練這關</button>`:`<p class="mute">${QL().some(q=>q.id in (S.wrong||{}))?'錯過的題都答對回來了，太棒了！':'答錯的題目會記在這裡，告訴你哪一關最需要多練。'}</p>`}</div>`;
+}
 function renderHome(){
   const t=ds(),done=!!S.days[t],st=streak();
   $('langT').textContent=courseLabel();
@@ -474,7 +497,7 @@ function renderHome(){
       <div class="nl">${esc(n)}</div><div class="crowns">${[0,1,2].map(j=>`<i class="${j<c?'on':''}"></i>`).join('')}</div></div>`;
   }).join('')+(()=>{const op=secOpen(si),d=(S.secDone||{})[SK(si)]||0,off=node();
     return `<div class="node" style="transform:translateX(${off}px)"><button class="nb sec ${op?'':'lock'}" data-sec-go="${si}" aria-label="第 ${si+1} 單元綜合練習${op?'':'（未解鎖）'}">${op?(d?'<svg style="color:#fff"><use href="#star"/></svg>':'<svg viewBox="0 0 24 24" style="color:#fff"><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v1a3 3 0 0 0 3 3M17 5h3v1a3 3 0 0 1-3 3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M10 14h4v3h-4zM8 18h8v3H8z" fill="currentColor"/></svg>'):'<svg><use href="#lockI"/></svg>'}</button><div class="nl">單元綜合練習</div><div class="mute small">${d?'完成 '+d+' 次':'混合這個單元的題目'}</div></div>`})()).join('');
-  updSecBar();
+  renderWeek();updSecBar();
 }
 /* 頂端橫幅：顯示目前捲到的單元 */
 function updSecBar(){
