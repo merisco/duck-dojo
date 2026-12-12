@@ -581,6 +581,8 @@ function fadeOf(k,l){const d=(GUIDE[k]||{}).demo;l=l||GL();return d&&d.fade&&d.f
 /* 手機畫面放不下整個檔案：只留函式本體（拿掉開頭的 #include／using／import，和最後的 main／測試呼叫；輸入和執行結果放在上面的說明卡） */
 function fadeCrop(code,l){
   /* SQL：拿掉建表的 CREATE／INSERT（資料表內容寫在上面的說明卡），只留查詢；和 tools/check_fade.py 的 sql_query_start 一致 */
+  /* Excel：整張小表格和公式都要看得到才能推算，不裁 */
+  if(l==='xl')return code.trimEnd();
   if(l==='sql'){let pos=0,end=0;for(const p of code.split(';\n')){if(/^\s*(CREATE|INSERT)/i.test(p))end=pos+p.length+2;pos+=p.length+2}return code.slice(end).replace(/^\s*\n/,'').trimEnd()}
   const ls=code.split('\n');let a=0,z=ls.length;
   while(a<z&&(/^\s*$/.test(ls[a])||(l==='cpp'?/^(#include|using namespace)/:/^(from \S+ import|import )/).test(ls[a])))a++;
@@ -589,11 +591,13 @@ function fadeCrop(code,l){
   while(z>a&&/^\s*$/.test(ls[z-1]))z--;
   return ls.slice(a,z).join('\n');
 }
+/* Excel 的計算結果只列主公式（demo.chk 第一列）往下拉的那幾格，只給格子和值（out.xl 每行有完整公式，會直接露出答案）；和 tools/check_fade.py 的 xl_expect 一致 */
+function fadeXlOut(d){const c0=d.chk[0],ls=(d.out.xl||'').split('\n');return d.chk.map((c,i)=>c[1]===c0[1]&&c[2]===c0[2]&&ls[i]?c[0]+c[3]+' → '+ls[i].split(' → ').pop():null).filter(Boolean).join('／')}
 function buildFade(k,l){
   const f=fadeOf(k,l);if(!f)return [];
   const code=f.d[f.l],P=f.bl.map(x=>{const b=x.b||x.f,s=code.indexOf(x.f)+x.f.indexOf(b);return {s,end:s+b.length,b,w:x.w,e:x.e}});
   const mk=(ask,hide)=>{let c=code;[...P.keys()].sort((a,b)=>P[b].s-P[a].s).forEach(i=>{c=c.slice(0,P[i].s)+(i===ask?'___':hide.includes(i)?'？？？':P[i].b)+c.slice(P[i].end)});return c};
-  const desc='LeetCode '+f.d.zh+'。輸入：'+f.d.inp+'；執行結果：'+(f.d.out[f.l]||f.d.out.cpp).replace(/\n/g,'／');
+  const desc=f.l==='xl'?f.d.zh+'。'+f.d.inp+'；計算結果：'+fadeXlOut(f.d):'LeetCode '+f.d.zh+'。輸入：'+f.d.inp+'；執行結果：'+(f.d.out[f.l]||f.d.out.cpp).replace(/\n/g,'／');
   const one=(i,hide,q,r)=>({fade:true,u:k,lang:f.l,id:'f:'+k+':'+f.l+':'+r+':'+i,q,code:fadeCrop(mk(i,hide),f.l),o:[P[i].b,...P[i].w],e:P[i].e,d:desc});
   const ord=[...P.keys()].sort((a,b)=>P[a].s-P[b].s);
   return [one(0,[],'第 1 輪：完整範例挖了 1 個空，要填什麼？',1),
@@ -609,7 +613,7 @@ function startFade(k){
 }
 function norm(q){
   if(q.rec)return {kind:'辨識模式',type:'mc',q:q.q,desc:q.d,code:'',opts:q.o,ans:0,e:q.e};
-  if(q.fade)return {kind:'挖空練習 · '+UN[q.u]+' · '+LANGS[q.lang].name,type:'fill',q:q.q,desc:q.d,descT:'這段程式在做什麼',code:q.code,opts:q.o,ans:0,e:q.e};
+  if(q.fade)return {kind:'挖空練習 · '+UN[q.u]+' · '+LANGS[q.lang].name,type:'fill',q:q.q,desc:q.d,descT:q.lang==='xl'?'這個公式在算什麼':'這段程式在做什麼',code:q.code,opts:q.o,ans:0,e:q.e};
   const n=norm0(q),pb=pbOf(q[2]);if(pb&&pb.d){n.desc=pb.d;n.descT=pb.t}return n;
 }
 function norm0(q){

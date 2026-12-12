@@ -301,12 +301,15 @@ async def main():
         if len(fade_units) < 8: errs.append('挖空練習關卡太少: %r' % fade_units)
         # 演算法關卡 C++／Python 都要有；SQL 關卡用 sql（只顯示查詢，不能露出建表的 CREATE／INSERT）
         for k in fade_units:
-            want = {'sql'} if k.startswith('sql') else {'cpp', 'py'}
+            want = {'sql'} if k.startswith('sql') else {'xl'} if k.startswith('xl') else {'cpp', 'py'}
             if set(_fg[k]['demo']['fade']) != want: errs.append('%s 挖空練習的語言應該是 %r' % (k, sorted(want)))
         if not any(l == 'sql' for _, l in fade_pairs): errs.append('SQL 課程沒有挖空練習')
         # SQL 10 關都要有挖空練習（2026-12-12 前 5 關、之後補完後 5 關）
         _sql_missing = [k for k in _fg if k.startswith('sql') and k not in fade_units]
         if _sql_missing: errs.append('SQL 關卡缺少挖空練習: %r' % _sql_missing)
+        # Excel 挖空練習（2026-12-12 起，先做「公式基本功」3 關）：至少這 3 關要有
+        _xl_missing = [k for k in ('xlref', 'xlif', 'xltxt') if k not in fade_units]
+        if _xl_missing: errs.append('Excel 關卡缺少挖空練習: %r' % _xl_missing)
         bad = await pg.evaluate("""(ps) => { const out = [], c0 = ['sql', 'xl'].includes(GL()) ? GL() : 'algo';
             { for (const [k, l] of ps) { const qs = buildFade(k, l);
                 if (qs.length !== 4) { out.push(k + l + ' 題數 ' + qs.length); continue; }
@@ -315,8 +318,10 @@ async def main():
                   if (q.code.split('？？？').length - 1 !== [0, 2, 1, 0][i]) out.push(k + l + i + ' ？？？ 數量不對');
                   if (new Set(n.opts).size !== 4 || n.type !== 'fill' || !n.kind.startsWith('挖空練習')) out.push(k + l + i + ' 選項／題型不對');
                   if (/#include|int main|^print\\(/m.test(q.code)) out.push(k + l + i + ' 沒有裁掉 include／main');
-                  if (l === 'sql' && (/CREATE|INSERT/i.test(q.code) || !/^(--|SELECT|WITH)/.test(q.code))) out.push(k + l + i + ' SQL 沒有裁掉建表敘述：' + q.code.slice(0, 30)); });
-                setCourse(l === 'sql' ? 'sql' : 'algo');
+                  if (l === 'sql' && (/CREATE|INSERT/i.test(q.code) || !/^(--|SELECT|WITH)/.test(q.code))) out.push(k + l + i + ' SQL 沒有裁掉建表敘述：' + q.code.slice(0, 30));
+                  /* Excel：要看得到整張表格（第一行欄標）；說明卡的計算結果只給格子和值，不能露出完整公式（等於直接給答案） */
+                  if (l === 'xl' && (!/^\\s*\\|\\s*A/.test(q.code) || / → /.test(n.desc) === false || /=[A-Z]+\\(|=[A-Z]+\\d/.test(n.desc) || n.descT !== '這個公式在算什麼' || /LeetCode/.test(n.desc))) out.push(k + l + i + ' Excel 題目的表格或說明不對：' + n.desc.slice(0, 60)); });
+                setCourse(l === 'sql' ? 'sql' : l === 'xl' ? 'xl' : 'algo');
                 if (!roadSteps(k).st.some(x => x.fade)) out.push(k + ' 路線沒有挖空練習'); } }
             setCourse('algo');
             if (roadSteps('cx').st.some(x => x.fade)) out.push('cx 不該有挖空練習');
@@ -402,6 +407,42 @@ async def main():
             if not (st.get('fade') or {}).get('sqlsel:sql'): errs.append('SQL 挖空練習完成沒有存檔')
             road = await pg.evaluate("[...document.querySelectorAll('#uS.on #uP .road li')].map(l=>l.className+'|'+l.innerText)")
             if not any(r.startswith('ok|') and '挖空練習' in r for r in road): errs.append('SQL 挖空練習完成後關卡頁沒有打勾: %r' % road)
+            if await pg.query_selector('#uS.on'): await pg.click('#uS', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(100)
+        # Excel 課程的挖空練習：切到 Excel，第一關「儲存格參照與 $」關卡頁要有這一步；題目顯示整張表格＋公式，
+        # 第 1 題故意答錯（詳解要把錯的答案代進公式），其他答對；完成後存在 fade['xlref:xl']、路線打勾
+        await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.course = 'xl'; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
+        await pg.reload(); await pg.wait_for_timeout(500)
+        await pg.click('[data-u="xlref"]'); await pg.wait_for_timeout(150)
+        if not await pg.query_selector('#uP [data-fade="xlref"]'): errs.append('Excel 第一關的關卡頁沒有「開始挖空練習」')
+        else:
+            await pg.click('#uP [data-fade="xlref"]'); await pg.wait_for_timeout(250)
+            asked, wrong_done = 0, False
+            for _ in range(12):
+                if await pg.evaluate("document.querySelector('#check').textContent") == '完成': break
+                kind = await pg.evaluate("document.querySelector('#lbody .kind').textContent")
+                code = await pg.evaluate("(document.querySelector('#lbody pre.qc') || {}).textContent || ''")
+                if not kind.startswith('挖空練習') or 'Excel' not in kind: errs.append('Excel 挖空練習題型標籤不對: %r' % kind); break
+                if '服務費' not in code or 'D3 =' not in code or not await pg.query_selector('#lbody pre.qc #blank'): errs.append('Excel 挖空練習的程式碼應該有表格、公式和空格: %r' % code[:60]); break
+                asked += 1
+                await pg.click('#lbody .opt[data-o="%s"]' % ('0' if wrong_done else '1')); await pg.wait_for_timeout(60)
+                await pg.click('#check'); await pg.wait_for_timeout(80)
+                ok = await pg.evaluate("document.querySelector('#lfoot').classList.contains('ok')")
+                if not wrong_done:
+                    if ok: errs.append('Excel 挖空練習選錯卻判對'); break
+                    wrong_done = True
+                    await pg.click('#why'); await pg.wait_for_timeout(150)
+                    if not await pg.query_selector('#gB .cmp .yo pre mark.bad') or 'D4 → 165' not in await pg.text_content('#gB'): errs.append('Excel 挖空練習答錯的詳解缺少代入公式或計算結果')
+                    await pg.click('#gBack'); await pg.wait_for_timeout(100)
+                elif not ok: errs.append('Excel 挖空練習選正解卻判錯'); break
+                await pg.click('#check'); await pg.wait_for_timeout(80)
+            else: errs.append('Excel 挖空練習沒有結束')
+            if asked != 5: errs.append('Excel 挖空練習應該是 4 題＋答錯重出 1 題，實際 %d 題' % asked)
+            await pg.click('#check'); await pg.wait_for_timeout(250)
+            st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+            if not (st.get('fade') or {}).get('xlref:xl'): errs.append('Excel 挖空練習完成沒有存檔')
+            if any(k.startswith('f:') for part in ('srs', 'seen', 'wrong') for k in (st.get(part) or {})): errs.append('Excel 挖空練習不該進複習排程／錯題統計')
+            road = await pg.evaluate("[...document.querySelectorAll('#uS.on #uP .road li')].map(l=>l.className+'|'+l.innerText)")
+            if not any(r.startswith('ok|') and '挖空練習' in r for r in road): errs.append('Excel 挖空練習完成後關卡頁沒有打勾: %r' % road)
             if await pg.query_selector('#uS.on'): await pg.click('#uS', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(100)
         await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.course = 'algo'; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
         await pg.reload(); await pg.wait_for_timeout(500)
@@ -762,7 +803,8 @@ async def main():
         if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'xlref': errs.append('xl current unit should be xlref')
         await pg.click('[data-u="xlref"]'); await pg.wait_for_timeout(150)
         xroad = await pg.evaluate("[...document.querySelectorAll('#uP .road li')].map(l=>l.innerText)")
-        if any('LeetCode' in t for t in xroad) or len(xroad) != 2: errs.append('xl road wrong: %r' % xroad)
+        # 看教學 → 挖空練習（2026-12-12 起 Excel 也有）→ 填空
+        if any('LeetCode' in t for t in xroad) or len(xroad) != 3 or not any('挖空練習' in t for t in xroad): errs.append('xl road wrong: %r' % xroad)
         await pg.click('[data-start="xlref"]'); await pg.wait_for_timeout(300)
         if not await pg.query_selector('#gS.on'): errs.append('xl guide not shown on first lesson')
         else:
