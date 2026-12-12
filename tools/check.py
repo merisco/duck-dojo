@@ -307,9 +307,17 @@ async def main():
         # SQL 10 關都要有挖空練習（2026-12-12 前 5 關、之後補完後 5 關）
         _sql_missing = [k for k in _fg if k.startswith('sql') and k not in fade_units]
         if _sql_missing: errs.append('SQL 關卡缺少挖空練習: %r' % _sql_missing)
-        # Excel 挖空練習（2026-12-12 起，先做「公式基本功」3 關）：至少這 3 關要有
-        _xl_missing = [k for k in ('xlref', 'xlif', 'xltxt') if k not in fade_units]
+        # Excel 8 關都要有挖空練習（2026-12-12 先做「公式基本功」3 關、之後補完後 5 關）
+        _xl_missing = [k for k in _fg if k.startswith('xl') and k not in fade_units]
         if _xl_missing: errs.append('Excel 關卡缺少挖空練習: %r' % _xl_missing)
+        # 有 demo.fdesc 的關卡，挖空練習的說明卡要用它（不能露出要挖的函數名稱，例如 SUMIF）
+        _fd = await pg.evaluate("""(ks) => ks.map(([k, l]) => { const f = fadeOf(k, l), q = buildFade(k, l)[0];
+            return [k, !!f && q.d.startsWith(f.d.fdesc), q.o[0], q.d.includes(q.o[0])]; })""",
+            [[k, l] for k in fade_units if _fg[k]['demo'].get('fdesc') for l in _fg[k]['demo']['fade']])
+        if len(_fd) < 3: errs.append('demo.fdesc 的關卡太少（xlcnt、xldate、xlpvt 應該都有）: %r' % _fd)
+        for k, used, ans, leak in _fd:
+            if not used: errs.append('%s 挖空練習的說明卡沒有用 demo.fdesc' % k)
+            if leak: errs.append('%s 挖空練習的說明卡露出正解「%s」' % (k, ans))
         bad = await pg.evaluate("""(ps) => { const out = [], c0 = ['sql', 'xl'].includes(GL()) ? GL() : 'algo';
             { for (const [k, l] of ps) { const qs = buildFade(k, l);
                 if (qs.length !== 4) { out.push(k + l + ' 題數 ' + qs.length); continue; }

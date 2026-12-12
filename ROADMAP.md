@@ -11,7 +11,6 @@
 標記：【大】一次執行只做這一項；【小】一次執行最多可做 3 項。使用者提出的需求優先。
 
 依學習研究排序（見下方「設計依據」）：
-- [ ] 【小】Excel 挖空練習補完後 5 關（xlcnt、xllk、xldate、xlpvt、xlarr）：工具與畫面已完成（tools/check_fade.py 會用 LibreOffice 計算，空格只能挖在 demo.chk 第一列的主公式裡），只要寫 demo.fade.xl 並用 `python3 tools/check_fade.py -v xl` 照實際結果寫「為什麼」；xlarr 的主公式是 FILTER，選項要避開 xlrun.py 不支援的寫法 — 理由：前 3 關已上線，剩下的照同一套做法補完
 - [ ] 【小】狀態壓縮 DP 教學補「延伸閱讀」（例如 OI Wiki 狀壓 DP）— 理由：這次執行無法開網頁確認連結內容，先不放沒驗證過的連結
 - [ ] 【小】Scriptable 畫面頂端與 Scriptable 本身的關閉／分享按鈕重疊的問題：首頁已改為固定頂端列，課程與教學頁仍需在實機確認
 
@@ -29,6 +28,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- 2026-12-13 【小】Excel 挖空練習補完後 5 關：xlcnt（SUMIF／條件 E2／$C$2:$C$6）、xllk（欄號 3／查 A2／$D$2:$F$4）、xldate（EDATE／B2／月數 C2）、xlpvt（SUMIFS／$C$2:$C$7／E2）、xlarr（"北區"／B2:B7／條件範圍 A2:A7），共 15 空、45 個錯誤選項，每個都用 tools/check_fade.py（LibreOffice）實際算過，「為什麼」照算出的值寫（例如沒加 $ 拉到 F3 變 210、EDATE 第二格乘 30 跳到 2029/5/30、條件範圍錯一列變 Ben、Dan）；LibreOffice 和 Excel 錯誤代碼不同的選項（VLOOKUP 欄號超出範圍 #REF!）、xlrun.py 不支援的寫法（SORT／UNIQUE 包條件、高度不同的 FILTER）都換掉。另外發現 xlcnt、xldate、xlpvt 的說明卡（demo.zh／inp）直接寫出要挖的函數名稱（「在 F2 寫 SUMIF」），等於給答案：新增 demo.fdesc（只給挖空練習用的說明），check_fade.py 擋「挖空的函數／關鍵字出現在說明卡」，check.py 瀏覽器測試確認說明卡用 fdesc 且不露出正解；Excel 8 關都要有挖空練習
 - 2026-12-12 【大】Excel 挖空練習第一步：tools/check_fade.py 接上 tools/xlrun.py，Excel 的空格只能挖在主公式（demo.chk 第一列、demo.xl 要有同一行），每個選項填回去後把主公式往下拉的每一格用 LibreOffice 實際計算，正解要和原本一樣、錯誤選項至少一格不同或出錯（也新增 `check_fade.py xl` 只檢查某些關卡，改資料時 4 秒跑完）；src/web.html：Excel 挖空題顯示整張表格＋公式（不裁），說明卡的計算結果只給「格子 → 值」不露出公式，標題改成「這個公式在算什麼」。先上「公式基本功」3 關：xlref（$B$1／B3*C3／1+）、xlif（AND／>=／"是"）、xltxt（-1／LEFT／"@"），共 9 空、27 個錯誤選項，「為什麼」照算出的結果寫（例如 B1 往下拉變 #VALUE! 和 4880、OR 讓小華小美都通過、*1 變 ming@）；引數數量不對的選項（NOT、MID、LEN）照 Excel 寫「不讓你按 Enter」。tools/check.py：Excel 關卡語言要是 xl、說明不能露出公式、前 3 關要有，並實際走一次 xlref（答錯一次看詳解、完成存檔、路線打勾）。Playwright 375×760 淺色／深色截圖 3 關第 1、2 輪與答錯回饋，頁面沒有橫向捲動
 - 2026-12-12 【小】SQL 挖空練習補完後 5 關：sqlcase（NOT LIKE／% 2 = 1／ELSE 0）、sqljoin（LEFT JOIN／ON 配對欄位／別名 a.city）、sqlsub（NOT IN／子查詢選 customerId／IS NOT NULL）、sqlwin（RANK()／PARTITION BY departmentId／DESC）、sqldate（DATEDIFF = 1／溫度 >／SELECT w1.id），共 15 空、45 個錯誤選項，每個都用 tools/check_fade.py（sqlrun.py）實際代回去，「為什麼」照跑出的結果寫（例如 ROW_NUMBER 只留 Jim、COUNT(*) 只剩 Henry、DATEDIFF >= 1 變成 2 3 4 4 4）；避開 SQLite 與 MySQL 結果不同的選項（FULL JOIN、CROSS JOIN … ON、NULLS LAST、DENSE_RANK／NTILE 輸出和正解相同的也換掉），<> 接多列子查詢的說明照 MySQL 寫「會報錯」。tools/check.py 新增：SQL 10 關都要有挖空練習（模擬拿掉 sqlwin 會報出缺少的關卡）。Playwright 375×760 淺色／深色截圖 5 關第 1、2 輪與答錯回饋，頁面沒有橫向捲動。SQL 課程 10 關的學習路線都有挖空練習了
 - 2026-12-12 【大】SQL／Excel 挖空練習第一步：SQL 前 5 關（sqlsel、sqlord、sqlnull、sqlagg、sqlgrp）開放挖空練習。guide.json 各加 demo.fade.sql 3 個空格（OR／SELECT 欄位／>=、DISTINCT／作者 = 讀者／ORDER BY、IS NULL／<>／OR、SUM／COUNT(*)／ROUND 位數、HAVING／GROUP BY 欄位／COUNT(*)），每個錯誤選項附「為什麼」，內容照 sqlrun.py 實際跑出的結果寫（例如 COUNT 變 100、COUNT(DISTINCT customer_id) 變 40）；避開 SQLite 與 MySQL 結果不同的寫法（原本想用的 MAX(class) 換成 AVG(1)、不考 100 vs 100.0）。tools/check_fade.py 支援 sql（用 sqlrun.py 執行、空格不能挖在 CREATE／INSERT）；src/web.html fadeCrop 對 SQL 只顯示查詢（拿掉建表）。tools/check.py：挖空題目檢查改成依每關實際的語言（演算法 cpp+py、SQL 只有 sql，並確認 SQL 題目不含建表敘述），再實際切到 SQL 課程走完第一關挖空練習（4 題、存檔 fade["sqlsel:sql"]、路線打勾）。Playwright 375×760 淺色／深色截圖：關卡頁路線 5 步、第 1、2 輪題目、答錯詳解、最長的聚合函數 10 行範例都放得下、沒有橫向捲動

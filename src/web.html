@@ -597,7 +597,7 @@ function buildFade(k,l){
   const f=fadeOf(k,l);if(!f)return [];
   const code=f.d[f.l],P=f.bl.map(x=>{const b=x.b||x.f,s=code.indexOf(x.f)+x.f.indexOf(b);return {s,end:s+b.length,b,w:x.w,e:x.e}});
   const mk=(ask,hide)=>{let c=code;[...P.keys()].sort((a,b)=>P[b].s-P[a].s).forEach(i=>{c=c.slice(0,P[i].s)+(i===ask?'___':hide.includes(i)?'？？？':P[i].b)+c.slice(P[i].end)});return c};
-  const desc=f.l==='xl'?f.d.zh+'。'+f.d.inp+'；計算結果：'+fadeXlOut(f.d):'LeetCode '+f.d.zh+'。輸入：'+f.d.inp+'；執行結果：'+(f.d.out[f.l]||f.d.out.cpp).replace(/\n/g,'／');
+  const desc=f.l==='xl'?(f.d.fdesc||f.d.zh+'。'+f.d.inp)+'；計算結果：'+fadeXlOut(f.d):(f.d.fdesc||'LeetCode '+f.d.zh+'。輸入：'+f.d.inp)+'；執行結果：'+(f.d.out[f.l]||f.d.out.cpp).replace(/\n/g,'／');
   const one=(i,hide,q,r)=>({fade:true,u:k,lang:f.l,id:'f:'+k+':'+f.l+':'+r+':'+i,q,code:fadeCrop(mk(i,hide),f.l),o:[P[i].b,...P[i].w],e:P[i].e,d:desc});
   const ord=[...P.keys()].sort((a,b)=>P[a].s-P[b].s);
   return [one(0,[],'第 1 輪：完整範例挖了 1 個空，要填什麼？',1),

@@ -10,6 +10,7 @@
 - Excel（demo.fade.xl）：空格只能挖在 demo.xl 的主公式行（demo.chk 第一列的 [前綴, 格子, 公式, …]，demo.xl 要有一行「格子 公式」和它一樣）的公式裡；
   選項填回去後重新讀出主公式，demo.chk 裡用主公式的每一列（例如往下拉到 D4、D5）都用 tools/xlrun.py（LibreOffice）實際計算：
   正解要和原本的結果一樣，錯誤選項至少要有一格算出不同的值或出錯（公式打不進去也算）
+- 說明卡（demo.fdesc，沒有就用 demo.zh＋inp）不能出現挖空的函數／關鍵字名稱（例如 SUMIF），不然等於直接給答案
 - -v 會印出每個錯誤選項代回去的結果，寫「為什麼」時照實寫
 """
 import json, re, pathlib, subprocess, sys, tempfile, hashlib, os
@@ -107,6 +108,9 @@ for u, g in G.items():
                 if not mspan: errs.append(f'{tag}: demo.xl 要有一行和 demo.chk 第一列一樣的主公式'); continue
                 if not (mspan[0] <= s and s + len(b) <= mspan[1]): errs.append(f'{tag}: Excel 的空格要挖在主公式（{d["chk"][0][1]} 那一行的公式）裡'); continue
             spans.append((s, s + len(b)))
+            desc = d.get('fdesc') or (d.get('zh', '') + ' ' + d.get('inp', ''))
+            if re.fullmatch(r'[A-Z_]{3,}(\(\))?', b) and re.search(r'(?<![A-Za-z])' + re.escape(b.rstrip('()')) + r'(?![A-Za-z])', desc):
+                errs.append(f'{tag}: 挖空的函數／關鍵字「{b}」出現在題目上方的說明卡（demo.zh／inp），等於直接給答案；請在 demo.fdesc 寫一段不提到它的說明')
             count += 1
             for opt in [b] + w:
                 jobs.append((u, lang, i, opt, code[:s] + opt + code[s + len(b):], opt == b, d['out'].get(lang, d['out'].get('cpp'))))
