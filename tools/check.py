@@ -295,26 +295,36 @@ async def main():
             if bad: errs.append('辨識模式「%s」答案不是二元搜尋樹，或出現了也算對的錯誤選項' % _nm)
         # 挖空練習（逐步放手路線第二步）：有 demo.fade 的關卡，C++／Python 都要產生 4 題（第 1 輪 1 空、第 2 輪 3 空依序填），
         # 每題的程式碼剛好一個 ___、還沒輪到的空是 ？？？（依序 0、2、1、0 個），選項 4 個不同；沒有資料的關卡（時間複雜度）路線上不出現這一步
-        fade_units = [k for k, v in _js.loads((_pl.Path(sys.argv[2]).resolve().parent.parent/'guide.json').read_text()).items() if (v.get('demo') or {}).get('fade')]
+        _fg = _js.loads((_pl.Path(sys.argv[2]).resolve().parent.parent/'guide.json').read_text())
+        fade_units = [k for k, v in _fg.items() if (v.get('demo') or {}).get('fade')]
+        fade_pairs = [[k, l] for k in fade_units for l in _fg[k]['demo']['fade']]
         if len(fade_units) < 8: errs.append('挖空練習關卡太少: %r' % fade_units)
-        bad = await pg.evaluate("""(us) => { const out = [];
-            for (const l of ['cpp', 'py']) {
-              for (const k of us) { const qs = buildFade(k, l);
+        # 演算法關卡 C++／Python 都要有；SQL 關卡用 sql（只顯示查詢，不能露出建表的 CREATE／INSERT）
+        for k in fade_units:
+            want = {'sql'} if k.startswith('sql') else {'cpp', 'py'}
+            if set(_fg[k]['demo']['fade']) != want: errs.append('%s 挖空練習的語言應該是 %r' % (k, sorted(want)))
+        if not any(l == 'sql' for _, l in fade_pairs): errs.append('SQL 課程沒有挖空練習')
+        bad = await pg.evaluate("""(ps) => { const out = [], c0 = ['sql', 'xl'].includes(GL()) ? GL() : 'algo';
+            { for (const [k, l] of ps) { const qs = buildFade(k, l);
                 if (qs.length !== 4) { out.push(k + l + ' 題數 ' + qs.length); continue; }
                 qs.forEach((q, i) => { const n = norm(q);
                   if (q.code.split('___').length !== 2) out.push(k + l + i + ' 沒有剛好一個 ___');
                   if (q.code.split('？？？').length - 1 !== [0, 2, 1, 0][i]) out.push(k + l + i + ' ？？？ 數量不對');
                   if (new Set(n.opts).size !== 4 || n.type !== 'fill' || !n.kind.startsWith('挖空練習')) out.push(k + l + i + ' 選項／題型不對');
-                  if (/#include|int main|^print\\(/m.test(q.code)) out.push(k + l + i + ' 沒有裁掉 include／main'); });
+                  if (/#include|int main|^print\\(/m.test(q.code)) out.push(k + l + i + ' 沒有裁掉 include／main');
+                  if (l === 'sql' && (/CREATE|INSERT/i.test(q.code) || !/^(--|SELECT|WITH)/.test(q.code))) out.push(k + l + i + ' SQL 沒有裁掉建表敘述：' + q.code.slice(0, 30)); });
+                setCourse(l === 'sql' ? 'sql' : 'algo');
                 if (!roadSteps(k).st.some(x => x.fade)) out.push(k + ' 路線沒有挖空練習'); } }
+            setCourse('algo');
             if (roadSteps('cx').st.some(x => x.fade)) out.push('cx 不該有挖空練習');
-            return out; }""", fade_units)
+            setCourse(c0);
+            return out; }""", fade_pairs)
         if bad: errs.append('挖空練習產生的題目不對: %r' % bad[:6])
         # 填空／是非的選項（題庫與挖空練習）：兩欄排列時，375 寬（作答區 339px）每個按鈕都要一行放得下，放不下的要改成一欄（optOne）；
         # 也確認改成一欄的真的是因為兩欄放不下（不要太早變一欄）
         _fills = [r[4] for r in _js.loads((_pl.Path(sys.argv[2]).resolve().parent.parent/'questions.json').read_text()) if r[1] == 'fill']
         bad = await pg.evaluate("""([us, fills]) => { const sets = fills.slice();
-            for (const l of ['cpp', 'py']) for (const k of us) for (const q of buildFade(k, l)) sets.push(norm(q).opts);
+            for (const [k, l] of us) for (const q of buildFade(k, l)) sets.push(norm(q).opts);
             const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:339px;visibility:hidden';
             document.body.appendChild(box); const out = []; let ones = 0, need = 0;
             for (const o of sets) {
@@ -329,7 +339,7 @@ async def main():
             box.remove();
             if (sets.length < 200) out.push('選項組太少 ' + sets.length);
             if (ones && need < ones * 0.6) out.push('改成一欄的 ' + ones + ' 組裡只有 ' + need + ' 組兩欄真的放不下');
-            return out; }""", [fade_units, _fills])
+            return out; }""", [fade_pairs, _fills])
         if bad: errs.append('填空選項排列不對: %r' % bad[:4])
         # 實際走一次（C++ 雙指針）：第 1 題故意答錯（要重出、詳解要把錯的答案代進程式碼），其他答對；完成後記在 fade、不加皇冠、不進複習排程，回到關卡頁這一步打勾
         before = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
@@ -364,6 +374,34 @@ async def main():
             road = await pg.evaluate("[...document.querySelectorAll('#uS.on #uP .road li')].map(l=>l.className+'|'+l.innerText)")
             if not any(r.startswith('ok|') and '挖空練習' in r and '再練一次' in r for r in road): errs.append('完成後關卡頁的挖空練習沒有打勾: %r' % road)
             if await pg.query_selector('#uS.on'): await pg.click('#uS', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(100)
+        # SQL 課程的挖空練習：切到 SQL，第一關「SELECT 與 WHERE」的關卡頁要有這一步；題目只顯示查詢（不含建表），全部答對後存在 fade['sqlsel:sql']、路線打勾
+        await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.course = 'sql'; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
+        await pg.reload(); await pg.wait_for_timeout(500)
+        await pg.click('[data-u="sqlsel"]'); await pg.wait_for_timeout(150)
+        if not await pg.query_selector('#uP [data-fade="sqlsel"]'): errs.append('SQL 第一關的關卡頁沒有「開始挖空練習」')
+        else:
+            await pg.click('#uP [data-fade="sqlsel"]'); await pg.wait_for_timeout(250)
+            asked = 0
+            for _ in range(8):
+                if await pg.evaluate("document.querySelector('#check').textContent") == '完成': break
+                kind = await pg.evaluate("document.querySelector('#lbody .kind').textContent")
+                code = await pg.evaluate("(document.querySelector('#lbody pre.qc') || {}).textContent || ''")
+                if not kind.startswith('挖空練習') or 'SQL' not in kind: errs.append('SQL 挖空練習題型標籤不對: %r' % kind); break
+                if 'CREATE' in code or 'INSERT' in code or 'SELECT' not in code or not await pg.query_selector('#lbody pre.qc #blank'): errs.append('SQL 挖空練習的程式碼應該只有查詢、而且有空格: %r' % code[:60]); break
+                asked += 1
+                await pg.click('#lbody .opt[data-o="0"]'); await pg.wait_for_timeout(60)
+                await pg.click('#check'); await pg.wait_for_timeout(80)
+                if not await pg.evaluate("document.querySelector('#lfoot').classList.contains('ok')"): errs.append('SQL 挖空練習選正解卻判錯'); break
+                await pg.click('#check'); await pg.wait_for_timeout(80)
+            if asked != 4: errs.append('SQL 挖空練習應該是 4 題，實際 %d 題' % asked)
+            await pg.click('#check'); await pg.wait_for_timeout(250)
+            st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+            if not (st.get('fade') or {}).get('sqlsel:sql'): errs.append('SQL 挖空練習完成沒有存檔')
+            road = await pg.evaluate("[...document.querySelectorAll('#uS.on #uP .road li')].map(l=>l.className+'|'+l.innerText)")
+            if not any(r.startswith('ok|') and '挖空練習' in r for r in road): errs.append('SQL 挖空練習完成後關卡頁沒有打勾: %r' % road)
+            if await pg.query_selector('#uS.on'): await pg.click('#uS', position={'x': 10, 'y': 10}); await pg.wait_for_timeout(100)
+        await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('duck-dojo-v1') || '{}'); s.course = 'algo'; localStorage.setItem('duck-dojo-v1', JSON.stringify(s)); }""")
+        await pg.reload(); await pg.wait_for_timeout(500)
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         # 已解鎖到後面關卡的使用者：二分搜尋（C++）與圖論（Python）的課要各出現一題排程式碼題並走完

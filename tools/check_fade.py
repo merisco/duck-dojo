@@ -4,13 +4,16 @@
 每個空格 {"f": 在完整範例裡只出現一次的一段文字, "b": f 裡面要挖掉的部分（省略就是整段 f）,
           "w": [3 個錯誤選項], "e": 為什麼（答完顯示）}
 - 第 1 個空格是第 1 輪「挖 1 空」用的，3 個空格一起是第 2 輪「挖 3 空」
-- 正解填回去：C++ 用 g++（ASan/UBSan）編譯執行、Python 用 python3 執行，輸出要和 demo.out 一字不差
+- 正解填回去：C++ 用 g++（ASan/UBSan）編譯執行、Python 用 python3 執行、SQL 用 tools/sqlrun.py（SQLite＋MySQL 函數），輸出要和 demo.out 一字不差
+- SQL 的空格只能挖在查詢裡（建表 CREATE／INSERT 之後），手機上只顯示查詢；錯誤選項在 MySQL 也要是錯的（SQLite 與 MySQL 行為不同的寫法不要拿來當選項）
 - 每個錯誤選項代回去：一定要編譯失敗、執行錯誤、跑不完（2 秒）或輸出和正解不同；輸出一樣就失敗（等於有兩個正解）
 - -v 會印出每個錯誤選項代回去的結果，寫「為什麼」時照實寫
 """
 import json, pathlib, subprocess, sys, tempfile, hashlib, os
 from concurrent.futures import ThreadPoolExecutor
 root = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(root/'tools'))
+from sqlrun import run_sql
 G = json.loads((root/'guide.json').read_text())
 V = '-v' in sys.argv
 tmp = pathlib.Path(tempfile.mkdtemp(prefix='duck_fade_'))
@@ -18,6 +21,9 @@ errs = []
 
 def run(lang, code):
     """回傳 (狀態, 輸出)：狀態 ok／compile／runtime／timeout"""
+    if lang == 'sql':
+        try: return 'ok', (run_sql(code) or '').strip()
+        except Exception as ex: return 'runtime', str(ex)[:160]
     h = hashlib.sha1((lang + code).encode()).hexdigest()[:16]
     d = tmp/h; d.mkdir(exist_ok=True)
     try:
@@ -37,6 +43,14 @@ def run(lang, code):
         return 'runtime', (r.stdout.strip() + ' ｜ ' if r.stdout.strip() else '') + msg.strip()[:160]
     return 'ok', r.stdout.strip()
 
+def sql_query_start(code):
+    """建表敘述（CREATE／INSERT …;）結束之後的位置；手機上的挖空練習只顯示這之後的查詢（和 src/web.html 的 fadeCrop 一致）"""
+    pos, end = 0, 0
+    for part in code.split(';\n'):
+        if part.lstrip().upper().startswith(('CREATE', 'INSERT')): end = pos + len(part) + 2
+        pos += len(part) + 2
+    return end
+
 jobs = []  # (unit, lang, idx, option, code, is_right)
 count = 0
 for u, g in G.items():
@@ -45,7 +59,7 @@ for u, g in G.items():
     if not fd: continue
     for lang, blanks in fd.items():
         code = d.get(lang)
-        if lang not in ('cpp', 'py') or not code: errs.append(f'{u}.{lang}: 沒有這個語言的完整範例'); continue
+        if lang not in ('cpp', 'py', 'sql') or not code: errs.append(f'{u}.{lang}: 沒有這個語言的完整範例'); continue
         if len(blanks) != 3: errs.append(f'{u}.{lang}: 要剛好 3 個空格（第 1 輪用第 1 個，第 2 輪 3 個一起）'); continue
         spans = []
         for i, bl in enumerate(blanks):
@@ -57,7 +71,9 @@ for u, g in G.items():
             if not e or len(e) < 15: errs.append(f'{tag}: 缺少「為什麼」'); continue
             if '\n' in b or any('\n' in x for x in w): errs.append(f'{tag}: 空格不能跨行'); continue
             if '___' in code or '？？？' in code: errs.append(f'{tag}: 範例裡不能本來就有 ___ 或 ？？？'); continue
-            s = code.index(f) + f.index(b); spans.append((s, s + len(b)))
+            s = code.index(f) + f.index(b)
+            if lang == 'sql' and s < sql_query_start(code): errs.append(f'{tag}: SQL 的空格要挖在查詢裡，不能挖在建表的 CREATE／INSERT'); continue
+            spans.append((s, s + len(b)))
             count += 1
             for opt in [b] + w:
                 jobs.append((u, lang, i, opt, code[:s] + opt + code[s + len(b):], opt == b, d['out'].get(lang, d['out'].get('cpp'))))

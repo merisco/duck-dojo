@@ -3540,6 +3540,40 @@
    "sql": "CREATE TABLE World (\n  name TEXT,\n  continent TEXT,\n  area INT,\n  population INT,\n  gdp INT\n);\nINSERT INTO World VALUES\n  -- name, continent, area,\n  -- population, gdp\n  ('Afghanistan', 'Asia', 652230,\n   25500100, 20343000000),\n  ('Albania', 'Europe', 28748,\n   2831741, 12960000000),\n  ('Algeria', 'Africa', 2381741,\n   37100000, 188681000000),\n  ('Andorra', 'Europe', 468,\n   78115, 3712000000),\n  ('Angola', 'Africa', 1246700,\n   20609294, 100990000000);\n\n-- 面積至少 300 萬，或人口至少 2500 萬\nSELECT name, population, area\nFROM World\nWHERE area >= 3000000\n   OR population >= 25000000;",
    "out": {
     "sql": "name | population | area\nAfghanistan | 25500100 | 652230\nAlgeria | 37100000 | 2381741"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "   OR population",
+      "b": "OR",
+      "w": [
+       "AND",
+       "OR NOT",
+       ","
+      ],
+      "e": "題目說「面積夠大，或人口夠多」，兩個條件成立一個就算大國，所以用 OR。寫成 AND 要兩個都成立，這 5 國沒有一國同時做到，結果是空的；OR NOT 會變成「面積夠大，或人口不到 2500 萬」，反而印出 Albania、Andorra、Angola 三個小國；只放逗號是語法錯誤，WHERE 的條件之間一定要用 AND／OR 接起來。"
+     },
+     {
+      "f": "SELECT name, population, area",
+      "b": "name, population, area",
+      "w": [
+       "*",
+       "name",
+       "population, area"
+      ],
+      "e": "題目要的是 name、population、area 這三欄，SELECT 就只列這三欄。寫 * 會把 continent、gdp 也印出來，欄位對不上就算錯；只寫 name 或只寫 population, area 都少了欄位。實務上也盡量不要用 SELECT *，只拿需要的欄。"
+     },
+     {
+      "f": "population >= 25000000",
+      "b": ">=",
+      "w": [
+       "<=",
+       "=",
+       "<>"
+      ],
+      "e": "題目寫「至少 2500 萬」，剛好等於也算，所以用 >=。寫成 <= 意思反過來，變成印出人口少的 Albania、Andorra、Angola；= 要剛好等於 25000000，沒有任何國家符合，結果是空的；<> 是「不等於」，5 國全部都被印出來。"
+     }
+    ]
    }
   },
   "more": [
@@ -3626,6 +3660,40 @@
    "sql": "CREATE TABLE Views (\n  article_id INT,\n  author_id INT,\n  viewer_id INT,\n  view_date DATE\n);\nINSERT INTO Views VALUES\n  (1, 3, 5, '2019-08-01'),\n  (1, 3, 6, '2019-08-02'),\n  (2, 7, 7, '2019-08-01'),\n  (2, 7, 6, '2019-08-02'),\n  (4, 7, 1, '2019-07-22'),\n  (3, 4, 4, '2019-07-21'),\n  (3, 4, 4, '2019-07-21');\n\n-- 看自己的文章：作者 = 讀者\n-- DISTINCT 去重複，再由小到大排\nSELECT DISTINCT author_id AS id\nFROM Views\nWHERE author_id = viewer_id\nORDER BY id;",
    "out": {
     "sql": "id\n4\n7"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "SELECT DISTINCT author_id",
+      "b": "DISTINCT",
+      "w": [
+       "ALL",
+       "UNIQUE",
+       "TOP 1"
+      ],
+      "e": "同一位作者可能看自己的文章好幾次，像 4 號作者同一篇看了兩次，所以要用 DISTINCT 把重複的 id 拿掉。寫 ALL 等於什麼都不去，會印出 4、4、7；UNIQUE 是建表時的限制條件，不能放在 SELECT 後面，語法錯誤；TOP 1 是 SQL Server 的寫法，MySQL 不認得，也是語法錯誤。"
+     },
+     {
+      "f": "WHERE author_id = viewer_id",
+      "b": "author_id = viewer_id",
+      "w": [
+       "author_id <> viewer_id",
+       "article_id = author_id",
+       "viewer_id IS NOT NULL"
+      ],
+      "e": "「作者看了自己的文章」就是同一列裡作者 = 讀者：author_id = viewer_id。寫成 <> 變成「看別人文章的作者」，印出 3、7；article_id = author_id 拿文章編號和作者比，沒有意義，結果是空的；viewer_id IS NOT NULL 等於沒篩選，所有作者 3、4、7 都跑出來。"
+     },
+     {
+      "f": "ORDER BY id;",
+      "b": "id",
+      "w": [
+       "id DESC",
+       "DESC id",
+       "id LIMIT 1"
+      ],
+      "e": "題目要 id 由小到大，ORDER BY id 預設就是由小到大（ASC），印出 4、7。加 DESC 會變成由大到小 7、4；DESC 要寫在欄位後面，寫成 DESC id 是語法錯誤；後面接 LIMIT 1 只留第一列，7 就不見了。"
+     }
+    ]
    }
   },
   "more": [
@@ -3712,6 +3780,40 @@
    "sql": "CREATE TABLE Customer (\n  id INT,\n  name VARCHAR(25),\n  referee_id INT\n);\nINSERT INTO Customer VALUES\n  (1, 'Will', NULL),\n  (2, 'Jane', NULL),\n  (3, 'Alex', 2),\n  (4, 'Bill', NULL),\n  (5, 'Zack', 1),\n  (6, 'Mark', 2);\n\n-- 「不是 2 號推薦」要包含「沒有推薦人」\n-- NULL <> 2 不是 TRUE\n-- 所以要另外用 IS NULL 撈回來\nSELECT name\nFROM Customer\nWHERE referee_id <> 2\n   OR referee_id IS NULL;",
    "out": {
     "sql": "name\nWill\nJane\nBill\nZack"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "OR referee_id IS NULL;",
+      "b": "IS NULL",
+      "w": [
+       "= NULL",
+       "<> NULL",
+       "IS NOT NULL"
+      ],
+      "e": "判斷空值一定要用 IS NULL。寫 = NULL 或 <> NULL 時，NULL 和任何值比較的結果都是 UNKNOWN（不是 TRUE），WHERE 會把那幾列丟掉，三位沒有推薦人的客戶全部消失，只剩 Zack；IS NOT NULL 剛好反過來，撈回來的是有推薦人的 Alex、Zack、Mark，連 2 號推薦的人都混進來了。"
+     },
+     {
+      "f": "WHERE referee_id <> 2",
+      "b": "<>",
+      "w": [
+       "=",
+       ">",
+       ">="
+      ],
+      "e": "「推薦人不是 2 號」用 <>（不等於）。寫 = 剛好相反，把 2 號推薦的 Alex、Mark 撈進來；>= 2 也一樣把 Alex、Mark 撈進來；> 2 會把 1 號推薦的 Zack 漏掉，只剩三位沒有推薦人的客戶。"
+     },
+     {
+      "f": "   OR referee_id",
+      "b": "OR",
+      "w": [
+       "AND",
+       "AND NOT",
+       ","
+      ],
+      "e": "「不是 2 號推薦」和「沒有推薦人」兩種人都要，所以中間用 OR，成立一個就算。寫 AND 要求「推薦人不是 2 號而且推薦人是空的」，NULL <> 2 不是 TRUE，所以一個人都不符合，結果是空的；AND NOT 變成「推薦人不是 2 號而且不是空的」，只剩 Zack；只放逗號是語法錯誤。"
+     }
+    ]
    }
   },
   "more": [
@@ -3795,6 +3897,40 @@
    "sql": "CREATE TABLE Delivery (\n  delivery_id INT,\n  customer_id INT,\n  order_date DATE,\n  customer_pref_delivery_date DATE\n);\nINSERT INTO Delivery VALUES\n  (1, 1, '2019-08-01', '2019-08-02'),\n  (2, 5, '2019-08-02', '2019-08-02'),\n  (3, 1, '2019-08-11', '2019-08-11'),\n  (4, 3, '2019-08-24', '2019-08-26'),\n  (5, 4, '2019-08-21', '2019-08-22'),\n  (6, 2, '2019-08-11', '2019-08-13');\n\n-- 當天送達：下單日 = 希望送達日\n-- 成立算 1、不成立算 0\n-- SUM 起來就是即時訂單數\n-- 寫 100.0 避免整數除法\nSELECT ROUND(100.0\n  * SUM(order_date\n        = customer_pref_delivery_date)\n  / COUNT(*), 2)\n  AS immediate_percentage\nFROM Delivery;",
    "out": {
     "sql": "immediate_percentage\n33.33"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "  * SUM(order_date",
+      "b": "SUM",
+      "w": [
+       "COUNT",
+       "MAX",
+       "AVG"
+      ],
+      "e": "order_date = customer_pref_delivery_date 成立時是 1、不成立是 0，用 SUM 加起來就是「當天送達」有幾筆（這裡 2 筆），2 / 6 = 33.33%。寫 COUNT 會算「有幾列不是 NULL」，0 也被算進去，變成 6 / 6 = 100；MAX 只拿到最大的 1，變成 16.67；AVG 已經是比例了，再除一次總數變成 5.56。"
+     },
+     {
+      "f": "  / COUNT(*), 2)",
+      "b": "COUNT(*)",
+      "w": [
+       "COUNT(DISTINCT customer_id)",
+       "COUNT(*) * 100",
+       "SUM(*)"
+      ],
+      "e": "百分比的分母是「全部訂單數」，用 COUNT(*) 數所有列，這裡是 6。寫 COUNT(DISTINCT customer_id) 數的是客戶數 5（1 號客戶下了兩單），變成 40；COUNT(*) * 100 會在除完之後再乘一次 100，變成 3333.33；SUM 一定要放欄位或算式，SUM(*) 是語法錯誤。"
+     },
+     {
+      "f": "COUNT(*), 2)",
+      "b": "2",
+      "w": [
+       "0",
+       "1",
+       "4"
+      ],
+      "e": "題目要求四捨五入到小數點後 2 位，ROUND 的第二個參數就寫 2，得到 33.33。寫 0 只留整數 33、寫 1 留一位 33.3、寫 4 留四位 33.3333，數字都對不上題目要的格式。"
+     }
+    ]
    }
   },
   "more": [
@@ -3876,6 +4012,40 @@
    "sql": "CREATE TABLE Courses (\n  student TEXT,\n  class TEXT\n);\nINSERT INTO Courses VALUES\n  ('A', 'Math'), ('B', 'English'),\n  ('C', 'Math'), ('D', 'Biology'),\n  ('E', 'Math'), ('F', 'Computer'),\n  ('G', 'Math'), ('H', 'Math'),\n  ('I', 'Math'), ('A', 'English');\n\n-- 依 class 分組，每班一列\n-- HAVING 在分組後篩「組」：\n-- 只留學生至少 5 位的班\nSELECT class\nFROM Courses\nGROUP BY class\nHAVING COUNT(*) >= 5;",
    "out": {
     "sql": "class\nMath"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "HAVING COUNT(*)",
+      "b": "HAVING",
+      "w": [
+       "WHERE",
+       "ORDER BY",
+       "AND"
+      ],
+      "e": "WHERE 在分組之前篩「列」，HAVING 在分組之後篩「組」；「人數至少 5」要先分好組才算得出來，所以用 HAVING。寫 WHERE 不但位置不對（WHERE 要寫在 GROUP BY 前面），WHERE 裡也不能放 COUNT 這類聚合函數，是錯誤；ORDER BY 只會排順序、不會刪掉任何一組，四堂課全部印出來；AND 會被當成 GROUP BY 的一部分，聚合函數不能放在 GROUP BY 裡，也是錯誤。"
+     },
+     {
+      "f": "GROUP BY class",
+      "b": "class",
+      "w": [
+       "student",
+       "class, student",
+       "COUNT(*)"
+      ],
+      "e": "題目問的是「每一堂課」有幾位學生，所以依 class 分組，一堂課一組。依 student 分組，每位學生最多 2 列，沒有一組到 5 列，結果是空的（MySQL 預設甚至會直接報錯，因為 SELECT 的 class 沒有寫在 GROUP BY 裡）；class, student 分得太細，每組只有 1 列，也是空的；GROUP BY 裡不能放 COUNT(*) 這類聚合函數，是錯誤。"
+     },
+     {
+      "f": "COUNT(*) >= 5",
+      "b": "COUNT(*)",
+      "w": [
+       "COUNT(DISTINCT class)",
+       "AVG(1)",
+       "SUM(student)"
+      ],
+      "e": "COUNT(*) 數的是這一組有幾列，也就是這堂課有幾位學生：Math 有 6 位。COUNT(DISTINCT class) 在每一組裡都只有 1 種課名，永遠是 1；AVG(1) 每列都是 1，平均也永遠是 1；SUM(student) 把學生名字當數字加，文字會被當成 0，加起來是 0。三個都不會到 5，結果是空的。"
+     }
+    ]
    }
   },
   "more": [

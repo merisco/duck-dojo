@@ -11,6 +11,8 @@
 標記：【大】一次執行只做這一項；【小】一次執行最多可做 3 項。使用者提出的需求優先。
 
 依學習研究排序（見下方「設計依據」）：
+- [ ] 【小】SQL 挖空練習補完後 5 關：sqlcase、sqljoin、sqlsub、sqlwin、sqldate（每關 3 空，tools/check_fade.py 已支援 SQL，照前 5 關的做法加 demo.fade.sql）— 理由：2026-12-12 先開放前 5 關，SQL 課程的學習路線還差一半沒有「看懂 → 自己寫」中間這一步
+- [ ] 【大】Excel 挖空練習：tools/check_fade.py 接 tools/xlrun.py，讓 Excel 完整範例的公式挖空後能實際計算比對（錯誤選項要算出不同的值或出錯），再分批加 demo.fade.xl；src/web.html 的 fadeCrop 要決定 Excel 範例在手機上顯示哪幾行 — 理由：演算法與 SQL 都有挖空練習了，Excel 10 關是唯一缺這一步的課程
 - [ ] 【小】狀態壓縮 DP 教學補「延伸閱讀」（例如 OI Wiki 狀壓 DP）— 理由：這次執行無法開網頁確認連結內容，先不放沒驗證過的連結
 - [ ] 【小】Scriptable 畫面頂端與 Scriptable 本身的關閉／分享按鈕重疊的問題：首頁已改為固定頂端列，課程與教學頁仍需在實機確認
 
@@ -28,6 +30,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- 2026-12-12 【大】SQL／Excel 挖空練習第一步：SQL 前 5 關（sqlsel、sqlord、sqlnull、sqlagg、sqlgrp）開放挖空練習。guide.json 各加 demo.fade.sql 3 個空格（OR／SELECT 欄位／>=、DISTINCT／作者 = 讀者／ORDER BY、IS NULL／<>／OR、SUM／COUNT(*)／ROUND 位數、HAVING／GROUP BY 欄位／COUNT(*)），每個錯誤選項附「為什麼」，內容照 sqlrun.py 實際跑出的結果寫（例如 COUNT 變 100、COUNT(DISTINCT customer_id) 變 40）；避開 SQLite 與 MySQL 結果不同的寫法（原本想用的 MAX(class) 換成 AVG(1)、不考 100 vs 100.0）。tools/check_fade.py 支援 sql（用 sqlrun.py 執行、空格不能挖在 CREATE／INSERT）；src/web.html fadeCrop 對 SQL 只顯示查詢（拿掉建表）。tools/check.py：挖空題目檢查改成依每關實際的語言（演算法 cpp+py、SQL 只有 sql，並確認 SQL 題目不含建表敘述），再實際切到 SQL 課程走完第一關挖空練習（4 題、存檔 fade["sqlsel:sql"]、路線打勾）。Playwright 375×760 淺色／深色截圖：關卡頁路線 5 步、第 1、2 輪題目、答錯詳解、最長的聚合函數 10 行範例都放得下、沒有橫向捲動
 - 2026-12-11 一個【小】：每日提醒補一次：提醒時間在 21:00（含）以前時，2 小時後還沒上課再發一則語氣比較急的通知（有連勝時寫「連續 N 天快斷了！今天只剩 1 小時了」）；設定在首頁底部「還沒上課再提醒一次」（2 小時後／不用，存在 S.remind2，沒設定＝開啟；提醒 22:00 以後或不提醒時選單變灰並說明）。補提醒用獨立 ID duck-r0～r7，每次排程前一起清掉；上過課的那天不排。tools/mock_scriptable.js 改用固定時間實測 7 種情境（今天沒上課 21＋23、上過課今天不排、22:30 只剩 23:00、關掉、22:00 不補、不提醒、舊使用者預設），並做過故意改壞規則確認測試會失敗；Playwright 375×760 淺色／深色截圖確認設定列
 - 2026-12-11 一個【小】：首頁底部（綜合練習按鈕上方）新增「這 7 天」卡片：最近 7 天每天的經驗值長條（S.xpDay，今天標「今天」、沒上課的日子是灰色短條）與加總；下方顯示目前課程裡「最常錯」的關卡（只算已上過課的關卡，S.wrong 次數加總最多、同分比題數），附「練這關」直接打開關卡頁；沒有錯題時顯示說明或「都答對回來了」。只讀既有欄位，不新增 state。Playwright 375×760 淺色／深色截圖確認版面與數字（135 = 15+10+55+20+35、滑動窗口 4 次 > 雜湊表 3 次）；tools/check.py 新增實測：新使用者顯示說明、7 根長條、7 天前的經驗值不算、最常錯關卡與題數、點「練這關」打開該關
 - 2026-12-11 兩個【小】：(1) 題目程式碼框拆行＋複習進度搬移：src/web.html 加 MOVED（舊 ID → 新 ID）與 migrateIds()，打開 app（含雲端同步載入後）把 srs／seen／wrong 從舊 ID 搬到新 ID（新 ID 已有紀錄就保留新的），再把 7 題在 375 寬縮到 10.5px 仍要左右滑的程式碼拆行：堆疊 Valid Parentheses、二元樹 depth C++／Python（先算 l、r）、字典樹 insert、堆積最小堆宣告（原本只有詳解填回 greater 時超出）、二維 DP 宣告、圖論 Python 四個方向（新發現，先存 dirs）。7 題填回正解後用 g++ -std=c++17 -Wall／python3 實際執行，輸出和詳解的例子一致（"([)]" 為 false、深度 3、插入 cat、最小堆 top 1、表格 3×2、(2,2) 的四個鄰居）。tools/check.py 新增：MOVED 新 ID 必須存在、origin/main 的每個題目 ID 都要還在或寫進 MOVED（拿掉一組 MOVED 實測會擋下）、瀏覽器實測舊 ID 進度搬到新 ID；題目程式碼框（含填回正解的版本）在 375 寬要左右捲動改為失敗。(2) 時間複雜度關卡學習路線：實測已經顯示「看教學 → 上課：完成 3 堂課」兩步，沒有「排程式碼還在準備中」（roadSteps 對沒有該題型的步驟標 na 並隱藏），淺色／深色截圖確認，直接移到已完成
