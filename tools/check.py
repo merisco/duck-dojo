@@ -304,6 +304,9 @@ async def main():
             want = {'sql'} if k.startswith('sql') else {'cpp', 'py'}
             if set(_fg[k]['demo']['fade']) != want: errs.append('%s 挖空練習的語言應該是 %r' % (k, sorted(want)))
         if not any(l == 'sql' for _, l in fade_pairs): errs.append('SQL 課程沒有挖空練習')
+        # SQL 10 關都要有挖空練習（2026-12-12 前 5 關、之後補完後 5 關）
+        _sql_missing = [k for k in _fg if k.startswith('sql') and k not in fade_units]
+        if _sql_missing: errs.append('SQL 關卡缺少挖空練習: %r' % _sql_missing)
         bad = await pg.evaluate("""(ps) => { const out = [], c0 = ['sql', 'xl'].includes(GL()) ? GL() : 'algo';
             { for (const [k, l] of ps) { const qs = buildFade(k, l);
                 if (qs.length !== 4) { out.push(k + l + ' 題數 ' + qs.length); continue; }

@@ -4648,6 +4648,40 @@
    "sql": "CREATE TABLE Employees (\n  employee_id INT,\n  name TEXT,\n  salary INT\n);\nINSERT INTO Employees VALUES\n  (2, 'Meir', 3000),\n  (3, 'Michael', 3800),\n  (7, 'Addilyn', 7400),\n  (8, 'Juan', 6100),\n  (9, 'Kannon', 7700);\n\n-- 單號而且名字不是 M 開頭：\n-- 獎金 = 薪水；其他人：0\nSELECT employee_id,\n  CASE\n    WHEN employee_id % 2 = 1\n     AND name NOT LIKE 'M%'\n    THEN salary\n    ELSE 0\n  END AS bonus\nFROM Employees\nORDER BY employee_id;",
    "out": {
     "sql": "employee_id | bonus\n2 | 0\n3 | 0\n7 | 7400\n8 | 0\n9 | 7700"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "AND name NOT LIKE 'M%'",
+      "b": "NOT LIKE",
+      "w": [
+       "LIKE",
+       "<>",
+       "NOT IN"
+      ],
+      "e": "題目要「名字不是 M 開頭」，LIKE 'M%' 是「M 開頭」，前面加 NOT 才是「不是 M 開頭」。寫成 LIKE 意思反過來，只剩 3 號 Michael 拿到 3800，7 號和 9 號反而變 0；<> 是「不等於」，會把 'M%' 當成普通文字比，沒有人的名字剛好叫「M%」，等於這個條件沒作用，Michael 也拿到 3800；NOT IN 後面要接括號裡的清單，寫 NOT IN 'M%' 是語法錯誤。"
+     },
+     {
+      "f": "employee_id % 2 = 1",
+      "b": "% 2 = 1",
+      "w": [
+       "% 2 = 0",
+       "/ 2 = 1",
+       "% 1 = 1"
+      ],
+      "e": "% 是「除以後的餘數」，單號除以 2 餘 1，所以 employee_id % 2 = 1 就是「單號」。寫成 % 2 = 0 變成找雙號，結果只有 8 號 Juan 拿到 6100；/ 是一般除法不是取餘數，7 / 2 是 3.5，不會等於 1，這份資料全部人都變 0；任何整數除以 1 都餘 0，% 1 = 1 永遠不成立，也是全部 0。"
+     },
+     {
+      "f": "ELSE 0",
+      "b": "0",
+      "w": [
+       "NULL",
+       "salary",
+       "1"
+      ],
+      "e": "題目說條件不成立的人獎金是 0，所以 ELSE 後面填 0。填 NULL 的話 2、3、8 號的 bonus 會顯示 NULL 而不是 0，答案就錯了（整個 ELSE 不寫也一樣會得到 NULL）；填 salary 等於每個人都領到自己的薪水，條件白寫了；填 1 是 2、3、8 號各拿 1 元。"
+     }
+    ]
    }
   },
   "more": [
@@ -4858,6 +4892,40 @@
    "sql": "CREATE TABLE Person (\n  personId INT,\n  lastName TEXT,\n  firstName TEXT\n);\nCREATE TABLE Address (\n  addressId INT,\n  personId INT,\n  city TEXT,\n  state TEXT\n);\nINSERT INTO Person VALUES\n  (1, 'Wang', 'Allen'),\n  (2, 'Alice', 'Bob');\nINSERT INTO Address VALUES\n  (1, 2, 'New York City',\n   'New York'),\n  (2, 3, 'Leetcode',\n   'California');\n\n-- 每個人都要出現：Person 放左邊，\n-- 用 LEFT JOIN 接上 Address\nSELECT p.firstName, p.lastName,\n  a.city, a.state\nFROM Person p\nLEFT JOIN Address a\n  ON p.personId = a.personId\nORDER BY p.personId;",
    "out": {
     "sql": "firstName | lastName | city | state\nAllen | Wang | NULL | NULL\nBob | Alice | New York City | New York"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "LEFT JOIN Address a",
+      "b": "LEFT JOIN",
+      "w": [
+       "JOIN",
+       "RIGHT JOIN",
+       "NATURAL JOIN"
+      ],
+      "e": "題目要每個人都出現，沒有地址的人地址欄填 NULL，所以用 LEFT JOIN：左邊（Person）每一列都保留。只寫 JOIN 是 INNER JOIN，兩邊都配得到才留下，Allen 沒有地址就消失了，只剩 Bob；RIGHT JOIN 改成保留右邊的 Address，Allen 不見，反而多一列名字是 NULL、住 Leetcode 的地址；NATURAL JOIN 會自己用同名欄位配對，不能再寫 ON，直接報錯。"
+     },
+     {
+      "f": "ON p.personId = a.personId",
+      "b": "a.personId",
+      "w": [
+       "a.addressId",
+       "p.personId",
+       "a.state"
+      ],
+      "e": "ON 寫的是「兩張表怎麼配對」，要用代表同一個人的欄位：Person 的 personId 對 Address 的 personId。寫成 a.addressId 變成拿地址編號去對人：Allen（1）配到地址 1 的 New York City、Bob（2）配到地址 2 的 Leetcode，全錯；寫 p.personId 等於 p.personId = p.personId 永遠成立，每個人都配到兩筆地址，變成 4 列；a.state 是州名文字，和數字永遠配不上，兩個人的地址都變 NULL。"
+     },
+     {
+      "f": "  a.city, a.state",
+      "b": "a.city",
+      "w": [
+       "p.city",
+       "a.addressId",
+       "Address.city"
+      ],
+      "e": "city 欄在 Address 表，而 Address 在 FROM 裡取了別名 a，所以寫 a.city。p 是 Person，Person 沒有 city 欄，p.city 會報錯；a.addressId 不會報錯，但輸出的欄位變成 addressId，Bob 那列印出 1 而不是城市名；表取了別名之後就要用別名，Address.city 會報「找不到這個欄位」。"
+     }
+    ]
    }
   },
   "more": [
@@ -5059,6 +5127,40 @@
    "sql": "CREATE TABLE Customers (\n  id INT,\n  name TEXT\n);\nCREATE TABLE Orders (\n  id INT,\n  customerId INT\n);\nINSERT INTO Customers VALUES\n  (1, 'Joe'), (2, 'Henry'),\n  (3, 'Sam'), (4, 'Max');\nINSERT INTO Orders VALUES\n  (1, 3), (2, 1);\n\n-- 先查「下過訂單的客戶 id」名單，\n-- 再留下 id 不在名單裡的人\nSELECT name AS Customers\nFROM Customers\nWHERE id NOT IN (\n  SELECT customerId\n  FROM Orders\n  WHERE customerId IS NOT NULL\n)\nORDER BY id;",
    "out": {
     "sql": "Customers\nHenry\nMax"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "WHERE id NOT IN (",
+      "b": "NOT IN",
+      "w": [
+       "IN",
+       "<>",
+       "NOT EXISTS"
+      ],
+      "e": "子查詢查出「下過訂單的客戶 id」名單（3 和 1），題目要的是不在名單裡的人，所以用 NOT IN。寫成 IN 意思反過來，印出下過單的 Joe 和 Sam；<> 只能和「一個值」比，子查詢卻回傳兩列，MySQL 會直接報錯「子查詢回傳不只一列」；NOT EXISTS 前面不能接欄位，id NOT EXISTS (…) 是語法錯誤，要寫成 WHERE NOT EXISTS (…) 再在子查詢裡比對 id。"
+     },
+     {
+      "f": "  SELECT customerId",
+      "b": "customerId",
+      "w": [
+       "id",
+       "name",
+       "*"
+      ],
+      "e": "名單要的是「下過訂單的客戶是誰」，在 Orders 表裡是 customerId 這欄（3、1）。寫成 id 拿到的是訂單編號 1、2，排除掉的變成 Joe 和 Henry，結果印出 Sam、Max；Orders 沒有 name 欄，SQL 會往外層找到 Customers 的 name，名單變成名字，和數字 id 永遠比不上，4 個人全部印出來；NOT IN 的子查詢只能有一欄，* 有 id 和 customerId 兩欄，直接報錯。"
+     },
+     {
+      "f": "WHERE customerId IS NOT NULL",
+      "b": "IS NOT NULL",
+      "w": [
+       "= NULL",
+       "IS NULL",
+       "<> NULL"
+      ],
+      "e": "這行是把名單裡的 NULL 拿掉，因為 NOT IN 的名單只要有一個 NULL，就一個結果都查不到；判斷是不是 NULL 一定要用 IS NULL／IS NOT NULL。寫成 = NULL 或 <> NULL，任何值和 NULL 比結果都是「不知道」，一列都不會留下，名單變成空的，4 個人全部被印出來；IS NULL 是只留 NULL，這份訂單沒有 NULL，名單一樣是空的，也印出 4 個人。"
+     }
+    ]
    }
   },
   "more": [
@@ -5286,6 +5388,40 @@
    "sql": "CREATE TABLE Employee (\n  id INT,\n  name TEXT,\n  salary INT,\n  departmentId INT\n);\nCREATE TABLE Department (\n  id INT,\n  name TEXT\n);\nINSERT INTO Employee VALUES\n  (1, 'Joe', 70000, 1),\n  (2, 'Jim', 90000, 1),\n  (3, 'Henry', 80000, 2),\n  (4, 'Sam', 60000, 2),\n  (5, 'Max', 90000, 1);\nINSERT INTO Department VALUES\n  (1, 'IT'), (2, 'Sales');\n\n-- 先在每個部門裡依薪水排名，\n-- 外層再留下第 1 名\nWITH r AS (\n  SELECT departmentId, name, salary,\n    RANK() OVER (\n      PARTITION BY departmentId\n      ORDER BY salary DESC\n    ) AS rk\n  FROM Employee\n)\nSELECT d.name AS Department,\n  r.name AS Employee,\n  r.salary AS Salary\nFROM r\nJOIN Department d\n  ON r.departmentId = d.id\nWHERE r.rk = 1\nORDER BY Department, Employee;",
    "out": {
     "sql": "Department | Employee | Salary\nIT | Jim | 90000\nIT | Max | 90000\nSales | Henry | 80000"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "RANK() OVER (",
+      "b": "RANK()",
+      "w": [
+       "ROW_NUMBER()",
+       "COUNT(*)",
+       "MAX(salary)"
+      ],
+      "e": "IT 的 Jim 和 Max 都是 90000，題目要同薪的都列出來，RANK() 遇到同分會給相同名次，兩個人都是第 1 名。ROW_NUMBER() 一定排出 1、2、3，同分也要分先後，Jim 和 Max 只會留下一個（留哪個不一定）；COUNT(*) 算的是「排到這裡為止有幾個人」，同薪的一起算，Jim、Max 都是 2，IT 一個人都沒留下，只剩 Sales 的 Henry；MAX(salary) 算出來是最高薪 90000、80000，不會等於 1，結果是空的。"
+     },
+     {
+      "f": "PARTITION BY departmentId",
+      "b": "departmentId",
+      "w": [
+       "salary",
+       "name",
+       "id"
+      ],
+      "e": "PARTITION BY 決定「在哪個範圍裡各自排名」，題目要每個部門的最高薪，所以依 departmentId 分組，每個部門各自從 1 開始排。寫成 salary、name 或 id，分出來的每一組幾乎都只有一個人（同薪的 Jim、Max 一組），每個人在自己那組都是第 1 名，5 個人全部被印出來，連 Joe（70000）和 Sam（60000）都在裡面。"
+     },
+     {
+      "f": "ORDER BY salary DESC",
+      "b": "DESC",
+      "w": [
+       "ASC",
+       "DESC, name",
+       "DESC, id"
+      ],
+      "e": "DESC 是由大到小，第 1 名才是最高薪。寫 ASC（由小到大）第 1 名變成最低薪，印出 IT 的 Joe 和 Sales 的 Sam；DESC, name 或 DESC, id 是同薪時再用名字或編號分先後，Jim 和 Max 就不再同名次，Max 變第 2 名被刷掉，只剩 Jim 和 Henry。題目要同薪都列出來，所以只照薪水排就好。"
+     }
+    ]
    }
   },
   "more": [
@@ -5378,6 +5514,40 @@
    "sql": "CREATE TABLE Weather (\n  id INT,\n  recordDate DATE,\n  temperature INT\n);\nINSERT INTO Weather VALUES\n  (1, '2015-01-01', 10),\n  (2, '2015-01-02', 25),\n  (3, '2015-01-03', 20),\n  (4, '2015-01-04', 30);\n\n-- 表接上自己：w1 是今天、\n-- w2 是剛好前一天\nSELECT w1.id\nFROM Weather w1\nJOIN Weather w2\n  ON DATEDIFF(w1.recordDate,\n     w2.recordDate) = 1\nWHERE w1.temperature\n  > w2.temperature\nORDER BY w1.id;",
    "out": {
     "sql": "id\n2\n4"
+   },
+   "fade": {
+    "sql": [
+     {
+      "f": "     w2.recordDate) = 1",
+      "b": "= 1",
+      "w": [
+       "= -1",
+       ">= 1",
+       "= 0"
+      ],
+      "e": "DATEDIFF(晚, 早) 算兩個日期差幾天，w1 剛好比 w2 晚一天就是 1，這樣 w2 才是 w1 的「前一天」。寫成 = -1 方向反了，w2 變成「隔天」，找的是比隔天熱的日子，只印出 2（1/2 的 25 度比 1/3 的 20 度熱）；>= 1 是 w1 之前的「任何一天」，1/4 比前三天都熱，id 4 會出現 3 次，還多出 3（1/3 比 1/1 熱），變成 2 3 4 4 4；= 0 是同一天和自己比，溫度不可能比自己高，結果是空的。"
+     },
+     {
+      "f": "  > w2.temperature",
+      "b": ">",
+      "w": [
+       "<",
+       "<>",
+       "="
+      ],
+      "e": "題目要「比前一天熱」，所以是今天 w1 的溫度 > 前一天 w2。寫成 < 變成找比前一天冷的日子，只印出 3（1/3 的 20 度比 1/2 的 25 度冷）；<> 是只要溫度不一樣就算，2、3、4 全部印出來；= 是和前一天一樣，這份資料沒有，結果是空的。"
+     },
+     {
+      "f": "SELECT w1.id",
+      "b": "w1.id",
+      "w": [
+       "w2.id",
+       "id",
+       "w1.recordDate"
+      ],
+      "e": "w1 代表「今天」，要輸出的是比前一天熱的那天，所以是 w1.id。寫 w2.id 印出的是前一天的 id，變成 1 和 3；表接上自己之後兩邊都有 id 欄，只寫 id 分不出是哪一個，會報「欄位名稱不明確」；w1.recordDate 不會報錯，但輸出的是日期 2015-01-02、2015-01-04，題目要的是 id。"
+     }
+    ]
    }
   },
   "more": [
