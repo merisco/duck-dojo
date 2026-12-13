@@ -369,7 +369,41 @@ const REC=[
 ["找出字串中第一個匹配項的下標","kmp","在字串 haystack 裡找字串 needle 第一次出現的位置，找不到回傳 -1。","KMP：先算 needle 的 lps 表（每一段「開頭 = 結尾」最長多長），比對時 haystack 的指針不回頭，對不上只讓 needle 退到 lps 記的位置，O(n + m)。",["two","win","hash"]],
 ["重複的子字串","kmp","判斷一個字串能不能由它的某一小段重複好幾次組成（例如 abcabc 是 abc 重複兩次）。","算整個字串的 lps 表，最後一格 L 是「開頭 = 結尾」的最長長度；L > 0 而且長度 n 能被 n − L 整除，就是長度 n − L 那段重複組成。",["two","win","hash"]],
 ["優美的排列","bitdp","把 1 到 n 排成一列，第 i 個位置（從 1 開始）的數 x 要滿足 x 能被 i 整除、或 i 能被 x 整除，問有幾種排法（n ≤ 15）。","用 mask 記哪些數已經用過，dp[mask] = 用這些數填好前 popcount(mask) 個位置的排法數；每次把還沒用的數放到下一個位置，O(2ⁿ × n)，比回溯試 n! 種快。",["bt","bit"]],
-["兩個陣列最小的異或值之和","bitdp","兩個長度 n（n ≤ 14）的陣列，把第二個陣列重新排列，讓每一組 nums1[i] XOR nums2[i] 加起來最小。","就是「n 個人分配 n 份工作」：mask 記 nums2 哪些已經配對，下一個要配的是 nums1[popcount(mask)]，dp[mask | (1 << j)] 取最小，O(2ⁿ × n)。",["bt","bit","greedy"]]];
+["兩個陣列最小的異或值之和","bitdp","兩個長度 n（n ≤ 14）的陣列，把第二個陣列重新排列，讓每一組 nums1[i] XOR nums2[i] 加起來最小。","就是「n 個人分配 n 份工作」：mask 記 nums2 哪些已經配對，下一個要配的是 nums1[popcount(mask)]，dp[mask | (1 << j)] 取最小，O(2ⁿ × n)。",["bt","bit","greedy"]],
+["大的國家","sqlsel","World 表存每個國家的面積和人口；找出面積至少 300 萬平方公里、或人口至少 2500 萬的國家，輸出名字、人口和面積。","只是「挑幾欄＋篩條件」：SELECT 要的欄位，WHERE 寫兩個條件、「或」用 OR 接起來，不用分組也不用 JOIN。"],
+["可回收且低脂的產品","sqlsel","Products 表每個產品有 low_fats、recyclable 兩欄（值是 'Y' 或 'N'）；找出既低脂又可回收的產品編號。","兩個條件都要符合：WHERE low_fats = 'Y' AND recyclable = 'Y'，就是最基本的篩選。"],
+["有趣的電影","sqlord","cinema 表存電影的 id、描述和評分；找出 id 是單數、描述不是 'boring' 的電影，依評分由高到低排列。","篩完條件後重點是「由高到低排」→ 最後加 ORDER BY rating DESC（DESC 才是由大到小）；id 單數可以寫 id % 2 = 1。",["sqlsel","sqlcase"]],
+["尋找用戶推薦人","sqlnull","Customer 表存每位客戶和推薦他的人（referee_id，沒有人推薦就是 NULL）；找出「不是被 2 號推薦」的客戶名字，沒有推薦人的也要算。","陷阱在 NULL：referee_id <> 2 遇到 NULL 的結果是「不知道」，那一列會被丟掉，要寫成 referee_id <> 2 OR referee_id IS NULL。",["sqlsel"]],
+["查找重複的電子郵箱","sqlgrp","Person 表存每個人的 email，找出出現 2 次以上的 email，每個只輸出一次。","「出現 2 次以上」＝先 GROUP BY email 把相同的放一組，再用 HAVING COUNT(*) > 1 篩組；條件是對「組」下的，所以用 HAVING 不是 WHERE。",["sqljoin","sqlsub"]],
+["超過 5 名學生的課","sqlgrp","Courses 表每一列是一筆選課紀錄（學生、課名），找出「至少有 5 位學生」的課名。","「每門課有幾個學生」→ GROUP BY class；「至少 5 位」是對每一組的條件 → HAVING COUNT(*) >= 5。",["sqlsub"]],
+["計算特殊獎金","sqlcase","Employees 表存每位員工的編號、名字和薪水；編號是單數而且名字不是 M 開頭的人，獎金等於薪水，其他人獎金是 0，依編號排序輸出。","每個人都要輸出，只是獎金依條件變 → SELECT 裡寫 CASE WHEN employee_id % 2 = 1 AND name NOT LIKE 'M%' THEN salary ELSE 0 END。"],
+["判斷三角形","sqlcase","Triangle 表每一列有三條線段的長度 x、y、z；每一列都要多一欄回答 Yes 或 No：這三條能不能圍成三角形。","每一列都保留、只是顯示的值依條件變 → CASE WHEN x + y > z AND x + z > y AND y + z > x THEN 'Yes' ELSE 'No' END。"],
+["股票的資本損益","sqlcase","Stocks 表每一列是某支股票的一次買或賣（operation 是 'Buy' 或 'Sell'）和價格；算出每支股票總共賺或賠多少（賣的錢 − 買的錢）。","依股票分組後，買要算負的、賣算正的：SUM(CASE WHEN operation = 'Buy' THEN -price ELSE price END)，把 CASE WHEN 放進 SUM 就是條件加總。",["sqlgrp","sqlagg"]],
+["組合兩個表","sqljoin","Person 表存每個人的姓名，Address 表存地址（personId、city、state）；列出每個人的姓名和城市、州，沒有地址的人 city 和 state 要顯示 NULL。","欄位分散在兩張表，而且左邊每個人都要出現 → Person LEFT JOIN Address ON 兩邊的 personId 相同；用 JOIN（INNER）會把沒地址的人丟掉。",["sqlnull"]],
+["超過經理收入的員工","sqljoin","Employee 表存每位員工的 id、名字、薪水和經理的 id（managerId，經理也是這張表裡的員工）；找出薪水比自己經理還高的員工名字。","員工和經理在同一張表：把 Employee JOIN 自己（a 當員工、b 當經理，ON a.managerId = b.id），同一列就能比 a.salary > b.salary。",["sqlsub"]],
+["員工獎金","sqljoin","Employee 表存員工，Bonus 表存部分員工的獎金；列出獎金少於 1000 的員工名字和獎金，沒有獎金紀錄的人也要列出來（顯示 NULL）。","沒有獎金紀錄的也要出現 → Employee LEFT JOIN Bonus，再寫 WHERE bonus < 1000 OR bonus IS NULL（只寫 bonus < 1000 會把 NULL 那些人丟掉）。",["sqlnull","sqlsub"]],
+["從不訂購的客戶","sqlsub","Customers 表存每位客戶的 id 和名字，Orders 表存每筆訂單是哪位客戶（customerId）下的；找出一筆訂單都沒下過的客戶名字。","找「沒有出現在另一張表」的資料：先用子查詢列出下過訂單的名單，再寫 WHERE id NOT IN (SELECT customerId FROM Orders)。",["sqljoin","sqlnull"]],
+["分數排名","sqlwin","Scores 表存每筆分數，依分數由高到低排出名次：同分同名次，而且名次之間不能有空號（例如 1、1、2，不是 1、1、3）。","每一列都保留、旁邊多一欄名次 → DENSE_RANK() OVER (ORDER BY score DESC)；同分同名次又不跳號就是 DENSE_RANK。",["sqlsub"]],
+["部門工資最高的員工","sqlwin","Employee 表存每位員工的名字、薪水和部門編號，Department 表存部門名稱；找出每個部門薪水最高的員工，同薪的人都要列出來。","每個部門各自排名 → RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC)，再在外層留下名次 = 1 的人，同薪會一起是第 1 名。",["sqljoin","sqlsub","sqlgrp"]],
+["上升的溫度","sqldate","Weather 表存每一天的日期（recordDate）和溫度；找出溫度比「前一天」高的那些日子的 id。id 不一定照日期排，要用日期判斷哪天是前一天。","要跟「前一天」比：Weather JOIN 自己，配對條件寫 DATEDIFF(w1.recordDate, w2.recordDate) = 1，再比 w1.temperature > w2.temperature；用 id - 1 會錯。",["sqljoin","sqlwin"]],
+["修復表中的名字","sqldate","Users 表存每位使用者的名字，大小寫亂七八糟（例如 aLice、bOB）；把名字改成第一個字大寫、其他小寫，依 user_id 排序輸出。","字串處理：CONCAT(UPPER(LEFT(name, 1)), LOWER(SUBSTRING(name, 2)))，第一個字轉大寫、其他轉小寫，再接起來。"],
+["無效的推文","sqldate","Tweets 表存每則推文的內容；找出內容超過 15 個字元的推文 id。","比的是「字數」→ WHERE CHAR_LENGTH(content) > 15；LENGTH 算的是位元組，遇到中文會算多。",["sqlsel"]],
+["查詢近30天活躍用戶數","sqldate","Activity 表存每個使用者每次活動的日期；算出到 2019-07-27 為止（含當天）的 30 天內，每一天有幾個不同的使用者活動。","「一段期間內」→ WHERE activity_date BETWEEN DATE_SUB('2019-07-27', INTERVAL 29 DAY) AND '2019-07-27'（含當天 30 天所以減 29），再 GROUP BY 日期、COUNT(DISTINCT user_id)。",["sqlgrp","sqlsel"]],
+["整欄價格換成台幣","xlref","B1 是匯率 30，A3 以下是一整欄美金價格；在 B3 寫一次公式往下拉，每一列都要乘上同一個匯率。","往下拉時匯率那格不能跟著跑 → =A3*$B$1，加 $ 把 B1 鎖住；沒鎖的話拉到下一列會變成乘 B2，算出 #VALUE! 或怪數字。"],
+["做一張九九乘法表","xlref","第 1 列放 1～9、A 欄也放 1～9，只在 B2 寫一個公式，往右、往下拉完就是整張乘法表。","兩個方向都要拉 → =$A2*B$1：$A 固定 A 欄、$1 固定第 1 列（混合參照），往右拉、往下拉都不會跑掉。"],
+["業績達標才發獎金","xlif","B 欄是每個人的業績（萬元），業績 100（含）以上的人在 C 欄顯示「獎金」，其他人顯示空白。","依條件顯示兩種結果 → =IF(B2>=100,\"獎金\",\"\")：條件成立顯示第二個引數，不成立顯示第三個。"],
+["分數換成 A／B／C 等級","xlif","B 欄是分數，90 分以上顯示 A、80 分以上顯示 B、其他顯示 C。","分三級以上 → =IFS(B2>=90,\"A\",B2>=80,\"B\",TRUE,\"C\")，或 IF 裡面再包 IF；條件要從高分寫到低分。",["xllk"]],
+["從 Email 取出帳號","xltxt","A 欄是 ming@abc.com 這種 Email，B 欄要取出 @ 前面的帳號（ming）。","從文字取出一段 → =LEFT(A2,FIND(\"@\",A2)-1)：FIND 找出 @ 在第幾個字，LEFT 取它前面的字。"],
+["把姓和名接成全名","xltxt","A 欄是姓、B 欄是名，C 欄要顯示完整姓名（例如 王＋小明 → 王小明）。","把文字接起來 → =A2&B2（中間要空格就寫 =A2&\" \"&B2），& 就是文字的加號。"],
+["數北區有幾筆、賣了多少","xlcnt","訂單表 A 欄是地區、C 欄是金額；在報表格子裡算出北區的訂單數和金額合計，旁邊還要算南區、東區。","依條件數筆數、加總 → =COUNTIF(A:A,\"北區\") 和 =SUMIF(A:A,\"北區\",C:C)，條件改成參照報表上的地區格，往下拉就算出每一區。",["xlpvt","xlarr"]],
+["北區而且 100 元以上有幾筆","xlcnt","訂單表 A 欄是地區、C 欄是金額；數出地區是北區、而且金額 100 元以上的訂單有幾筆。","兩個條件都要符合 → =COUNTIFS(A:A,\"北區\",C:C,\">=100\")，每多一個條件就多一組「範圍, 條件」。",["xlpvt","xlarr"]],
+["用員工編號帶出部門","xllk","人事表有員工編號、姓名、部門；在另一張出勤表輸入員工編號，旁邊要自動帶出他的部門。","拿一個值去另一張表找對應的資料 → =XLOOKUP(編號, 人事表的編號欄, 部門欄)，或 VLOOKUP(編號, 人事表範圍, 3, FALSE)。",["xlarr"]],
+["兩份名單比對誰沒報名","xllk","A 欄是全班名單，另一張表是已報名的名單；在 B 欄標出每個人有沒有報名。","拿名字去報名名單查：查得到就有、查不到會出現 #N/A 就是沒有 → XLOOKUP／VLOOKUP 外面包 IFNA，把 #N/A 換成「沒報名」。",["xlcnt","xlarr","xlif"]],
+["合約加 6 個月的到期日","xldate","A 欄是簽約日（例如 2026/1/31），B 欄要算出 6 個月後的到期日。","加幾個月 → =EDATE(A2,6)，會自動處理大小月（1/31 加 1 個月是 2/28）；直接加 180 天不一定剛好（2026/1/31 加 180 天是 7/30，不是 7/31）。"],
+["算年資滿幾年","xldate","A 欄是到職日，B 欄要顯示到今天為止滿幾年。","兩個日期之間滿幾年 → =DATEDIF(A2,TODAY(),\"y\")；兩個日期直接相減得到的是天數。"],
+["地區 × 品項的業績交叉表","xlpvt","上千筆訂單，每筆有地區、品項、金額；主管要一張「地區 × 品項」的金額表，看完還會問「那改成依月份看呢？」","大量資料要從不同角度彙總、又常換角度 → 插入樞紐分析表：地區拖到列、品項拖到欄、金額拖到值，換角度只要拖欄位，不用重寫公式。",["xlcnt"]],
+["撈出北區的所有訂單","xlarr","訂單表有地區、品項、金額；要在旁邊列出所有北區的訂單（整列資料），原始資料改了要自動跟著更新。","要的是「一整串符合條件的資料」→ =FILTER(A2:C100,A2:A100=\"北區\")，結果會自動溢出到下面的格子。"],
+["列出不重複的客戶名單","xlarr","訂單表的 B 欄是客戶名字，同一個客戶會出現很多次；要在旁邊列出每個客戶各一次，當報表的分類。","去掉重複 → =UNIQUE(B2:B100)，有新客戶出現也會自動加進清單。",["xlpvt"]]];
 /* 題目裡提到的 LeetCode 題：[題目文字中的關鍵字, 題號與中文名, 在問什麼（空字串＝用 REC 同名題的說明）]，作答時顯示「題目背景」卡片 */
 const PB=[
 ['Two Sum','1. 兩數之和',''],['有序陣列找兩數和','167. 兩數之和 II','陣列已經由小到大排好，找兩個數加起來剛好等於目標值。'],['兩數之和','1. 兩數之和',''],
@@ -397,6 +431,7 @@ const PB=[
 ['分數排名','178. 分數排名','Scores 表存每筆分數，依分數由高到低排出名次：同分同名次，而且名次之間不能有空號（例如 1、1、2，不是 1、1、3）。'],
 ['部門工資最高的員工','184. 部門工資最高的員工','Employee 表存每位員工的名字、薪水和部門編號，Department 表存部門名稱；找出每個部門薪水最高的員工，同薪的人都要列出來。'],
 ['上升的溫度','197. 上升的溫度','Weather 表存每一天的日期（recordDate）和溫度；找出溫度比「前一天」高的那些日子的 id。id 不一定照日期排，要用日期判斷哪天是前一天。'],
+['無效的推文','1683. 無效的推文','Tweets 表存每則推文的 tweet_id 和內容；字數超過門檻的推文算「無效」，要列出它們的 tweet_id（LeetCode 原題的門檻是 15 個字，這裡的題目會寫清楚門檻）。'],
 ['修復表中的名字','1667. 修復表中的名字','Users 表存每位使用者的名字，大小寫亂七八糟（例如 aLice、bOB）；把名字改成第一個字大寫、其他小寫，依 user_id 排序輸出。'],
 ['和為 K 的子陣列','560. 和為 K 的子陣列',''],
 ['滑動窗口最大值','239. 滑動窗口最大值',''],
@@ -562,11 +597,13 @@ function buildLesson(unit){
 }
 /* 辨識模式題的錯誤選項：先從「已學過」的關卡挑（上過課或看過教學），沒學過的關卡名稱只會被一眼排除、練不到選解法；
    已學過的不到 3 個（剛開始學）才用課程順序上離正解最近的關卡補滿 */
+/* 辨識模式詳解頁的「訣竅」：每門課看的線索不同 */
+const REC_TIP={algo:'先看題目的關鍵字（連續？最少步數？所有組合？）',sql:'先看要的結果長怎樣（每一列都留著？每組一列？要跨兩張表？要排名次、跟前一天比？）',xl:'先想要的結果是什麼（一個數字？從別張表帶資料？一整串清單？常換角度的報表？）'};
 function recQ(r){
   const seen=k=>(S.crowns[k]||0)>0||!!(S.guide||{})[k],i0=UI[r[1]]??0,far=u=>Math.abs((UI[u[0]]??0)-i0);
   const cand=shuffle(CU.filter(u=>u[0]!==r[1]&&!(r[4]||[]).includes(u[0])&&avail(u[0])));
   const wrong=cand.filter(u=>seen(u[0])).concat(cand.filter(u=>!seen(u[0])).sort((a,b)=>far(a)-far(b))).slice(0,3).map(u=>u[1]);
-  return {rec:true,id:'r:'+r[0],u:r[1],q:'「'+r[0]+'」最適合用哪個模式？',d:r[2],o:[UN[r[1]],...wrong],e:'用「'+UN[r[1]]+'」：'+r[3]};
+  return {rec:true,id:'r:'+r[0],u:r[1],q:'「'+r[0]+'」'+(S.course==='algo'?'最適合用哪個模式？':'最適合用哪一關學的方法？'),d:r[2],o:[UN[r[1]],...wrong],e:'用「'+UN[r[1]]+'」：'+r[3]};
 }
 function startLesson(unit,skipGuide,sec){
   if(unit&&!skipGuide&&!(S.guide||{})[unit]){S.guide=S.guide||{};S.guide[unit]=1;save();return openGuide(unit,'learn')}
@@ -782,7 +819,7 @@ function explainHead(){
   h+=`<p style="font-weight:700">${esc(n.e)}</p>`;
   const det=!raw.rec&&raw[9];if(det)h+=`<div class="talk"><b>為什麼？</b>${esc(det)}</div>`;
   h+=`<button class="why" id="rep" style="color:var(--mute)">這題怪怪的？回報給我 ›</button>`;
-  if(raw.rec)h+=`<p>辨識模式的訣竅：先看題目的關鍵字（連續？最少步數？所有組合？），再對照下面「看到這些就想到它」。還不認識「${esc(UN[raw.u])}」沒關係，下面就是它的完整教學，從生活比喻開始看。</p>`;
+  if(raw.rec)h+=`<p>辨識模式的訣竅：${REC_TIP[S.course]||REC_TIP.algo}，再對照下面「看到這些就想到它」。還不認識「${esc(UN[raw.u])}」沒關係，下面就是它的完整教學，從生活比喻開始看。</p>`;
   return h;
 }
 const REASONS=['正確答案好像是錯的','有兩個選項都對','程式碼有錯或跑不動','題目或解說看不懂','其他'];

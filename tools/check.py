@@ -98,6 +98,7 @@ async def main():
         await pg4.close()
         print('首頁「這 7 天」實測 OK')
         await pg.goto('file://' + sys.argv[2]); await pg.wait_for_timeout(600)
+        rec_seen = []  # 上課時出現過的辨識模式題：(關卡, 題目, 選項)
         async def lesson(tag, why):
             """走完一堂課：選擇／填空／是非點選項；排程式碼題第一次故意排錯（走答錯流程），重出時排對。"""
             known = {}; seen_ord = 0; done_fill = [0]
@@ -108,6 +109,8 @@ async def main():
                     errs.append('提到 LeetCode 題名的題目沒有題目背景: ' + q); return seen_ord
                 if await pg.evaluate("document.querySelector('#lbody .kind').textContent") == '辨識模式' and not await pg.query_selector('#lbody .recd'):
                     errs.append('辨識模式題沒有題目說明: ' + q); return seen_ord
+                if await pg.evaluate("document.querySelector('#lbody .kind').textContent") == '辨識模式':
+                    rec_seen.append((tag, q, await pg.evaluate("[...document.querySelectorAll('#lbody .opt')].map(b=>b.textContent.trim())")))
                 if await pg.query_selector('#lbody #ordB'):
                     seen_ord += 1
                     hint = await pg.evaluate("document.querySelector('#lbody .ordhint').textContent")
@@ -908,6 +911,24 @@ async def main():
         await pg.click('#check'); await pg.wait_for_timeout(200)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
         if (st.get('crowns') or {}).get('xlarr') != 1: errs.append('xlarr progress not saved')
+        # SQL／Excel 的辨識模式（2026-12-13 起）：上課時要真的出現，題目用「哪一關學的方法」，選項全是該課程的關卡名稱；
+        # 再對每一列 REC 直接抽 20 次 recQ：正解是自己的關卡、3 個錯誤選項不重複、都在同一門課、不含第 5 欄「其實也解得出來」的關卡
+        for _c, _pre in (('sql', 'sql'), ('xl', 'xl')):
+            _names_c = {v for k, v in _U.items() if k.startswith(_pre)}
+            _seen_c = [r for r in rec_seen if r[0].startswith(_pre)]
+            if not _seen_c: errs.append(_c + ' 課程上課時沒有出現辨識模式題')
+            for _t, _q, _o in _seen_c:
+                if not _q.endswith('最適合用哪一關學的方法？') or len(_o) != 4 or not set(_o) <= _names_c: errs.append('%s 辨識模式題目或選項不對：%s %r' % (_c, _q, _o))
+            _rows = [r for r in _rec if r[1].startswith(_pre)]
+            _units_c = sorted(k for k in _U if k.startswith(_pre))
+            if len({r[1] for r in _rows}) < len(_units_c) - 1: errs.append(_c + ' 辨識模式涵蓋的關卡太少：%r' % sorted({r[1] for r in _rows}))
+            bad = await pg.evaluate("""([c, rows, UNm, units]) => { const out = []; setCourse(c);
+                const ku = Object.fromEntries(units.map(k => [UNm[k], k]));
+                for (const r of rows) for (let t = 0; t < 20; t++) { const q = recQ(r), w = q.o.slice(1).map(n => ku[n]);
+                  if (q.o[0] !== UNm[r[1]] || q.o.length !== 4 || new Set(q.o).size !== 4 || w.some(k => !k || (r[4] || []).includes(k)) || !q.q.endsWith('最適合用哪一關學的方法？')) { out.push(r[0] + ' → ' + q.o.join('／')); break; } }
+                return out; }""", [_c, _rows, _U, _units_c])
+            if bad: errs.append(_c + ' 辨識模式選項不對：%r' % bad)
+        await pg.evaluate("setCourse('xl')")
         if errs:
             await pg.screenshot(path='/tmp/_duck_fail.png'); print('FAIL:', errs); sys.exit(1)
         for lang in ('py', 'cpp'):

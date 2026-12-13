@@ -33,6 +33,9 @@
 - Excel 教學範例（`demo.xl` 表格＋`demo.chk`：`[前綴, 公式所在格, 公式, 複製到哪一格]`）由 `tools/check_xl.py` 計算，結果要和 `out.xl` 一字不差（`python3 tools/check_xl.py --write` 產生）；Excel 範例沒有 `lc`，不會出現 LeetCode 連結與打勾步驟，`talkT` 可把「面試時這樣講」換成「工作上這樣用」。模板裡 `=… 往下拉 → =…` 的寫法也會自動驗證
 - 教學（guide.json）：SQL 關卡把模板放在 `sql` 欄位、Excel 放在 `xl` 欄位（取代 `cpp` / `py`）；`demo.out` 也用 `sql` / `xl` 當 key。SQL 範例（`demo.sql`，要含 CREATE TABLE／INSERT）由 `tools/check_sql.py` 用 SQLite 實際執行，結果必須和 `out.sql` 一字不差（格式：第一行欄名，每列用 ` | ` 分隔）；模板 `sql` 與 `tpl2.sql` 也會接在範例的建表敘述後面執行。SQL 的 `ord` 題在 `tools/check_ord.py` 用範例資料表實際執行（題目沒寫 ORDER BY 時，外框第三個欄位寫 `'不比順序'`，只比欄名和每一列）
 
+## 辨識模式
+`src/web.html` 的 `REC`：`[題名或情境, 關卡, 這題在問什麼, 為什麼用這個方法, 其實也解得出來的關卡?]`，上課時出「最適合用哪個模式／哪一關學的方法？」，錯誤選項從同一門課的關卡挑、不會挑到第 5 欄。SQL 用 LeetCode 題名（題目文字提到時一樣要有 `PB`），Excel 用工作情境（不算 LeetCode 題名）。
+
 ## 大單元
 演算法課程的大單元（`COURSES.algo.sec`）：7 個大單元，每個單元列出包含的關卡。新增關卡時要放進某個單元。每個單元最後有「單元綜合練習」，單元內每關都上過一堂後開放，混合出題。
 
