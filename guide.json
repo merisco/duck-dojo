@@ -6007,6 +6007,18 @@
     "698. 劃分為 k 個相等的子集",
     "M"
    ]
+  ],
+  "read": [
+   [
+    "USACO Guide：Bitmask DP",
+    "https://usaco.guide/gold/dp-bitmasks",
+    "英文。用「每個城市都要經過一次」的路線數講 dp[集合][最後一站]，還有 O(3ⁿ) 列舉子集合的寫法與分類好的練習題"
+   ],
+   [
+    "OI Wiki：狀壓 DP",
+    "https://en.oi-wiki.org/dp/state",
+    "簡體中文、偏競賽程式。用棋盤上放國王、一列一列轉移的例子講怎麼用二進位記狀態，附 C++ 程式和練習題"
+   ]
   ]
  }
 }

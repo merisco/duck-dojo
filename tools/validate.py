@@ -62,6 +62,13 @@ for i, q in enumerate(qs):
     hit = [n for n in _names if n in text and n not in ('子集',)]
     hit += re.findall(r'\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b', text)
     if hit: err.append(f'#{i} {text[:20]}: 提到題名 {hit}，請在 src/web.html 的 PB 加上「題目背景」')
+# 每個關卡的教學都要有「延伸閱讀」：[標題, 網址（紙本書留空）, 一句說明]（bitdp 曾漏掉）
+for _u, _g in json.loads((root/'guide.json').read_text()).items():
+    _rd = _g.get('read')
+    if not _rd: err.append(f'guide.json {_u}: 缺少「延伸閱讀」read'); continue
+    for _r in _rd:
+        if not (isinstance(_r, list) and len(_r) == 3 and _r[0] and _r[2] and (_r[1] == '' or _r[1].startswith('https://'))):
+            err.append(f'guide.json {_u}: 延伸閱讀格式要是 [標題, https 網址或空字串, 說明]：{_r}')
 print(f'{len(qs)} 題（共用 {sum(1 for q in qs if len(q)>6 and q[6]=="")}、C++ {sum(1 for q in qs if len(q)>6 and q[6]=="cpp")}、Python {sum(1 for q in qs if len(q)>6 and q[6]=="py")}）')
 for lg in ('cpp','py'):
     print(lg, '，'.join(f'{u}:{sum(1 for q in qs if q[0]==u and len(q)>6 and q[6] in ("",lg))}' for u in sorted(UNITS) if any(q[0]==u for q in qs)))
