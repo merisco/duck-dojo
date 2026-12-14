@@ -207,6 +207,36 @@ INSERT INTO Department VALUES (1,'IT'),(2,'Sales');""",
         wrong=[("""SELECT d.name AS Department, t.name AS Employee, t.salary AS Salary
 FROM (SELECT name, salary, departmentId, ROW_NUMBER() OVER (PARTITION BY departmentId ORDER BY salary DESC) AS r FROM Employee) t
 JOIN Department d ON t.departmentId = d.id WHERE t.r = 1;""", 'ROW_NUMBER 同薪只會留一個')]),
+    '部門工資前三高的所有員工': dict(
+        frag=['DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC)'],
+        q="""SELECT d.name AS Department, t.name AS Employee, t.salary AS Salary
+FROM (SELECT name, salary, departmentId, DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC) AS r FROM Employee) t
+JOIN Department d ON t.departmentId = d.id WHERE t.r <= 3;""",
+        ex=[("""CREATE TABLE Employee (id INT, name TEXT, salary INT, departmentId INT);
+CREATE TABLE Department (id INT, name TEXT);
+INSERT INTO Employee VALUES (1,'Joe',85000,1),(2,'Henry',80000,2),(3,'Sam',60000,2),(4,'Max',90000,1),(5,'Janet',69000,1),(6,'Randy',85000,1),(7,'Will',70000,1);
+INSERT INTO Department VALUES (1,'IT'),(2,'Sales');""",
+             "Department | Employee | Salary\nIT | Max | 90000\nIT | Joe | 85000\nIT | Randy | 85000\nIT | Will | 70000\nSales | Henry | 80000\nSales | Sam | 60000")],
+        any=True,
+        wrong=[("""SELECT d.name AS Department, t.name AS Employee, t.salary AS Salary
+FROM (SELECT name, salary, departmentId, RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC) AS r FROM Employee) t
+JOIN Department d ON t.departmentId = d.id WHERE t.r <= 3;""", 'RANK 跳號（1、2、2、4），第三種薪水的 Will 被漏掉')]),
+    '連續出現的數字': dict(
+        frag=['LAG(num, 1) OVER (ORDER BY id)', 'LAG(num, 2) OVER (ORDER BY id)', 'num = p1 AND num = p2'],
+        q="""SELECT DISTINCT num AS ConsecutiveNums
+FROM (SELECT num, LAG(num, 1) OVER (ORDER BY id) AS p1, LAG(num, 2) OVER (ORDER BY id) AS p2 FROM Logs) t
+WHERE num = p1 AND num = p2;""",
+        ex=[("""CREATE TABLE Logs (id INT, num INT);
+INSERT INTO Logs VALUES (1,1),(2,1),(3,1),(4,2),(5,1),(6,2),(7,2);""",
+             "ConsecutiveNums\n1"),
+            # 說明說「連續四次會被找到兩次」：加一組 3 連續出現四次，看得出少了 DISTINCT 會錯
+            ("""CREATE TABLE Logs (id INT, num INT);
+INSERT INTO Logs VALUES (1,3),(2,3),(3,3),(4,3),(5,1),(6,2),(7,2);""",
+             "ConsecutiveNums\n3")],
+        any=True,
+        wrong=[("""SELECT num AS ConsecutiveNums
+FROM (SELECT num, LAG(num, 1) OVER (ORDER BY id) AS p1, LAG(num, 2) OVER (ORDER BY id) AS p2 FROM Logs) t
+WHERE num = p1 AND num = p2;""", '少了 DISTINCT，連續四次的 3 出現兩次')]),
     '上升的溫度': dict(
         frag=['DATEDIFF(w1.recordDate, w2.recordDate) = 1', 'w1.temperature > w2.temperature'],
         q="SELECT w1.id FROM Weather w1 JOIN Weather w2 ON DATEDIFF(w1.recordDate, w2.recordDate) = 1 WHERE w1.temperature > w2.temperature;",
