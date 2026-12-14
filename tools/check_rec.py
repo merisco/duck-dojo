@@ -11,10 +11,20 @@ REC 的第 4 欄「為什麼用這個方法」常常直接寫出 SQL（例如 RO
   any   True：LeetCode 不要求順序，比對前先把每一列排序
   wrong [(錯誤寫法, 說明)]：說明裡說「這樣寫會錯」的寫法，至少一組範例的結果要和預期不同
 用 tools/sqlrun.py（SQLite＋補上的 MySQL 函數）實際執行。新增 SQL 的 REC 列時，這裡要補一筆，否則檢查失敗。
+
+Excel 的 REC（關卡 xl 開頭）在 XL_CASES 補一筆，用 tools/xlrun.py（LibreOffice）實際計算：
+  frag  題目／說明裡出現的文字：一定要原封不動出現在題目（第 3 欄）或說明裡；以 = 開頭的（說明寫出的公式）還必須是下面 f 的其中一個公式
+  t     小表格（xlrun.py 的格式：欄標一行、每列一行），用說明裡的例子（2026/1/31、ming@abc.com…）
+  f     [(格子, 公式, [往下／往右拉到哪些格子])]：照說明寫的公式；拉的時候用 Translator 依 $ 移動參照，和 Excel 一樣
+        （題目說的「另一張表」用同一張表的另一欄代替；TODAY() 換成固定的 TODAY 日期再算）
+  want  {格子: 預期顯示}：格式同 check_xl.py（日期 2026/7/31、空字串 ''、溢出結果用「、」接）
+  wrong [({格子: 錯誤公式}, 說明)]：說明裡說「這樣寫會錯」的寫法，換掉後照樣往下拉，want 至少要有一格不同
+  none  說明裡沒有公式時（例如樞紐分析表）寫原因；這時說明不能出現 =公式
 """
 import json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from sqlrun import run_sql
+from xlrun import parse, shift, calc_many
 root = pathlib.Path(__file__).resolve().parent.parent
 
 CASES = {
@@ -205,6 +215,199 @@ WHERE activity_date BETWEEN DATE_SUB('2019-07-27', INTERVAL 30 DAY) AND '2019-07
 WHERE activity_date BETWEEN DATE_SUB('2019-07-27', INTERVAL 29 DAY) AND '2019-07-27' GROUP BY activity_date;""", '少了 DISTINCT 同一人會重複算')]),
 }
 
+TODAY = 'DATE(2026,12,14)'   # 說明裡的 TODAY() 用固定日期計算，結果才不會每天不同
+ORDERS = """  | A    | B      | C
+1 | 地區 | 品項   | 金額
+2 | 北區 | tea    | 30
+3 | 南區 | coffee | 80
+4 | 北區 | cake   | 120
+5 | 東區 | tea    | 50
+6 | 北區 | coffee | 100"""
+
+XL_CASES = {
+    '整欄價格換成台幣': dict(
+        frag=['=A3*$B$1', '#VALUE!'],
+        t="""  | A    | B
+1 | 匯率 | 30
+2 | 美元 | 台幣
+3 | 10   |
+4 | 5    |
+5 | 2.5  |""",
+        f=[('B3', '=A3*$B$1', ['B4', 'B5'])],
+        want={'B3': '300', 'B4': '150', 'B5': '75'},
+        # 沒鎖：B4 變成 =A4*B2，B2 是「台幣」兩個字 → #VALUE!
+        wrong=[({'B3': '=A3*B1'}, '沒加 $ 拉到下一列會乘 B2')]),
+    '做一張九九乘法表': dict(
+        frag=['=$A2*B$1'],
+        t='  | A | B | C | D | E | F | G | H | I | J\n1 |   | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9\n' + '\n'.join(f'{i + 1} | {i}' for i in range(1, 10)),
+        f=[('B2', '=$A2*B$1', [f'{c}{r}' for c in 'BCDEFGHIJ' for r in range(2, 11) if f'{c}{r}' != 'B2'])],
+        want={f'{c}{r}': str((ord(c) - 65) * (r - 1)) for c in 'BCDEFGHIJ' for r in range(2, 11)},
+        wrong=[({'B2': '=A2*B1'}, '沒加 $ 往右、往下拉都會跑掉'), ({'B2': '=$A$2*B$1'}, 'A2 整個鎖住，每一列都乘 1')]),
+    '業績達標才發獎金': dict(
+        frag=['=IF(B2>=100,"獎金","")', '100（含）以上'],
+        t="""  | A    | B
+1 | 姓名 | 業績
+2 | 小明 | 120
+3 | 小美 | 100
+4 | 小華 | 99""",
+        f=[('C2', '=IF(B2>=100,"獎金","")', ['C3', 'C4'])],
+        want={'C2': '獎金', 'C3': '獎金', 'C4': ''}),
+    '分數換成 A／B／C 等級': dict(
+        frag=['=IFS(B2>=90,"A",B2>=80,"B",TRUE,"C")', 'IF 裡面再包 IF', '從高分寫到低分'],
+        t="""  | A    | B
+1 | 姓名 | 分數
+2 | 小明 | 95
+3 | 小美 | 85
+4 | 小華 | 70
+5 | 小強 | 90
+6 | 小玉 | 80""",
+        f=[('C2', '=IFS(B2>=90,"A",B2>=80,"B",TRUE,"C")', ['C3', 'C4', 'C5', 'C6']),
+           ('D2', '=IF(B2>=90,"A",IF(B2>=80,"B","C"))', ['D3', 'D4', 'D5', 'D6'])],
+        want={**{f'C{r}': v for r, v in zip(range(2, 7), 'ABCAB')}, **{f'D{r}': v for r, v in zip(range(2, 7), 'ABCAB')}},
+        wrong=[({'C2': '=IFS(B2>=80,"B",B2>=90,"A",TRUE,"C")'}, '從低分寫起，95 分會先符合 >=80 變成 B')]),
+    '從 Email 取出帳號': dict(
+        frag=['=LEFT(A2,FIND("@",A2)-1)', 'ming@abc.com', '（ming）'],
+        t="""  | A
+1 | Email
+2 | ming@abc.com
+3 | mei.li@x.org""",
+        f=[('B2', '=LEFT(A2,FIND("@",A2)-1)', ['B3'])],
+        want={'B2': 'ming', 'B3': 'mei.li'},
+        wrong=[({'B2': '=LEFT(A2,FIND("@",A2))'}, '少了 -1 會連 @ 一起取')]),
+    '把姓和名接成全名': dict(
+        frag=['=A2&B2', '=A2&" "&B2', '王小明'],
+        t="""  | A  | B
+1 | 姓 | 名
+2 | 王 | 小明""",
+        f=[('C2', '=A2&B2', []), ('D2', '=A2&" "&B2', [])],
+        want={'C2': '王小明', 'D2': '王 小明'}),
+    '數北區有幾筆、賣了多少': dict(
+        frag=['=COUNTIF(A:A,"北區")', '=SUMIF(A:A,"北區",C:C)', '參照報表上的地區格'],
+        # 報表放在 E 欄（北區、南區、東區），F～I 是說明的兩種寫法
+        t="""  | A    | B      | C    | D | E
+1 | 地區 | 品項   | 金額 |   | 報表
+2 | 北區 | tea    | 30   |   | 北區
+3 | 南區 | coffee | 80   |   | 南區
+4 | 北區 | cake   | 120  |   | 東區
+5 | 東區 | tea    | 50   |   |
+6 | 北區 | coffee | 100  |   |""",
+        f=[('F2', '=COUNTIF(A:A,"北區")', []), ('G2', '=SUMIF(A:A,"北區",C:C)', []),
+           ('H2', '=COUNTIF(A:A,E2)', ['H3', 'H4']), ('I2', '=SUMIF(A:A,E2,C:C)', ['I3', 'I4'])],
+        want={'F2': '3', 'G2': '250', 'H2': '3', 'H3': '1', 'H4': '1', 'I2': '250', 'I3': '80', 'I4': '50'},
+        wrong=[({'H2': '=COUNTIF(A:A,"北區")', 'I2': '=SUMIF(A:A,"北區",C:C)'}, '條件寫死「北區」往下拉，每一區都算成北區')]),
+    '北區而且 100 元以上有幾筆': dict(
+        frag=['=COUNTIFS(A:A,"北區",C:C,">=100")'],
+        t=ORDERS,
+        f=[('E2', '=COUNTIFS(A:A,"北區",C:C,">=100")', [])],
+        want={'E2': '2'},
+        wrong=[({'E2': '=COUNTIF(A:A,"北區")'}, '只有一個條件會把 30 元那筆也算進來'),
+               ({'E2': '=COUNTIFS(A:A,"北區",C:C,">100")'}, '> 會漏掉剛好 100 元')]),
+    '用員工編號帶出部門': dict(
+        frag=['XLOOKUP(編號, 人事表的編號欄, 部門欄)', 'VLOOKUP(編號, 人事表範圍, 3, FALSE)'],
+        t="""  | A    | B      | C    | D | E
+1 | 編號 | 姓名   | 部門 |   | 出勤編號
+2 | E001 | 王小明 | 業務 |   | E003
+3 | E002 | 李美   | 財務 |   | E001
+4 | E003 | 陳大   | 研發 |   |""",
+        f=[('F2', '=XLOOKUP(E2,$A$2:$A$4,$C$2:$C$4)', ['F3']), ('G2', '=VLOOKUP(E2,$A$2:$C$4,3,FALSE)', ['G3'])],
+        want={'F2': '研發', 'F3': '業務', 'G2': '研發', 'G3': '業務'}),
+    '兩份名單比對誰沒報名': dict(
+        frag=['#N/A', 'IFNA', '「沒報名」'],
+        t="""  | A    | B | C | D
+1 | 全班 |   |   | 已報名
+2 | Amy  |   |   | Cat
+3 | Ben  |   |   | Amy
+4 | Cat  |   |   |""",
+        f=[('B2', '=IFNA(XLOOKUP(A2,$D$2:$D$3,$D$2:$D$3),"沒報名")', ['B3', 'B4'])],
+        want={'B2': 'Amy', 'B3': '沒報名', 'B4': 'Cat'},
+        wrong=[({'B2': '=XLOOKUP(A2,$D$2:$D$3,$D$2:$D$3)'}, '沒包 IFNA，Ben 會顯示 #N/A')]),
+    '合約加 6 個月的到期日': dict(
+        frag=['=EDATE(A2,6)', '2026/1/31', '1/31 加 1 個月是 2/28', '2026/1/31 加 180 天是 7/30，不是 7/31'],
+        t="""  | A
+1 | 簽約日
+2 | 2026/1/31""",
+        f=[('B2', '=EDATE(A2,6)', []), ('C2', '=EDATE(A2,1)', []), ('D2', '=A2+180', [])],
+        want={'B2': '2026/7/31', 'C2': '2026/2/28', 'D2': '2026/7/30'},
+        wrong=[({'B2': '=A2+180'}, '加 180 天不是剛好 6 個月')]),
+    '算年資滿幾年': dict(
+        frag=['=DATEDIF(A2,TODAY(),"y")', '直接相減得到的是天數'],
+        # TODAY = 2026/12/14：2025/12/14 剛好滿 1 年、2025/12/15 還差一天
+        t="""  | A
+1 | 到職日
+2 | 2020/3/1
+3 | 2025/12/14
+4 | 2025/12/15""",
+        f=[('B2', '=DATEDIF(A2,TODAY(),"y")', ['B3', 'B4']), ('C2', '=TODAY()-A2', [])],
+        want={'B2': '6', 'B3': '1', 'B4': '0', 'C2': '2479'},
+        wrong=[({'B2': '=TODAY()-A2'}, '直接相減是天數')]),
+    '地區 × 品項的業績交叉表': dict(none='說明的是樞紐分析表的操作（拖欄位），沒有公式'),
+    '撈出北區的所有訂單': dict(
+        frag=['=FILTER(A2:C100,A2:A100="北區")'],
+        t=ORDERS,
+        f=[('E2', '=FILTER(A2:C100,A2:A100="北區")', [])],
+        want={'E2': '北區 tea 30、北區 cake 120、北區 coffee 100'}),
+    '列出不重複的客戶名單': dict(
+        frag=['=UNIQUE(B2:B100)', '多出一個 0', '=UNIQUE(FILTER(B2:B100,B2:B100<>""))'],
+        t="""  | A    | B
+1 | 訂單 | 客戶
+2 | 1    | Amy
+3 | 2    | Ben
+4 | 3    | Amy
+5 | 4    | Cat""",
+        # B6:B100 還沒填，UNIQUE 會把空白格當成一個值，顯示 0（Excel 也一樣）
+        f=[('D2', '=UNIQUE(B2:B100)', []), ('E2', '=UNIQUE(FILTER(B2:B100,B2:B100<>""))', [])],
+        want={'D2': 'Amy、Ben、Cat、0', 'E2': 'Amy、Ben、Cat'}),
+}
+
+def xl_sheet(c, over=None):
+    grid, _ = parse(c['t'])
+    cells = dict(grid)
+    for cell, fml, to in c['f']:
+        fml = (over or {}).get(cell, fml).replace('TODAY()', TODAY)
+        cells[cell] = fml
+        for d in to: cells[d] = shift(fml, cell, d)
+    return cells
+
+def check_xl(rec, err):
+    for name in rec:
+        if name not in XL_CASES: err.append(f'{name}：Excel 辨識模式題沒有公式檢查，請在 tools/check_rec.py 的 XL_CASES 補一筆')
+    for name in XL_CASES:
+        if name not in rec: err.append(f'{name}：XL_CASES 裡有、REC 裡找不到（改名了？）')
+    jobs = []   # (名稱, 說明, 要比的格子)；一次交給 LibreOffice 算完
+    sheets = []
+    for name, c in XL_CASES.items():
+        if name not in rec: continue
+        why = rec[name][3]; both = rec[name][2] + '\n' + why   # frag 可以在題目（第 3 欄）或說明（第 4 欄）
+        if 'none' in c:
+            if re.search(r'=[A-Z]', why): err.append(f'{name}：標成沒有公式，但說明裡有公式，請補 f／want')
+            else: print(f'✓ {name}：沒有公式（{c["none"]}）')
+            continue
+        fs = [f for _, f, _ in c['f']]
+        for f in c['frag']:
+            if f not in both: err.append(f'{name}：題目與說明裡找不到「{f}」（說明改了就要更新 XL_CASES）')
+            elif f.startswith('=') and f not in why: err.append(f'{name}：說明裡找不到公式「{f}」')
+            elif f.startswith('=') and f not in fs: err.append(f'{name}：說明寫的公式「{f}」沒有在 f 裡實際計算')
+        for m in re.finditer(r'=[A-Z]+[0-9(&$*]', why):   # 說明裡每個看起來是公式的地方，都要被某個 frag 蓋到
+            if not any(why.find(f) <= m.start() + 1 < why.find(f) + len(f) for f in c['frag'] if f in why):
+                err.append(f'{name}：說明裡的公式「{why[m.start():m.start() + 30]}…」沒有列進 frag 實際計算')
+        jobs.append((name, None)); sheets.append(xl_sheet(c))
+        for over, why_wrong in c.get('wrong', []):
+            jobs.append((name, why_wrong)); sheets.append(xl_sheet(c, over))
+    if not sheets: return
+    try: res = calc_many(sheets)
+    except Exception as ex: err.append(f'Excel 辨識模式公式計算失敗：{ex}'); return
+    ok = {}
+    for (name, why_wrong), r in zip(jobs, res):
+        want = XL_CASES[name]['want']
+        diff = [f'{k} 得到 {r.get(k)!r}、預期 {v!r}' for k, v in want.items() if r.get(k) != v]
+        if why_wrong is None:
+            ok[name] = not diff
+            if diff: err.append(f'{name}：說明的公式結果不對：' + '；'.join(diff[:5]))
+        elif ok.get(name) and not diff:
+            err.append(f'{name}：錯誤寫法（{why_wrong}）算出來和正解一樣，表格看不出差別')
+    for name, good in ok.items():
+        if good: print(f'✓ {name}：{len(XL_CASES[name]["want"])} 格、{len(XL_CASES[name].get("wrong", []))} 個錯誤寫法')
+
 def norm(out, any_order):
     if out is None: return None
     lines = out.split('\n')
@@ -213,11 +416,14 @@ def norm(out, any_order):
 def main():
     src = (root/'src/web.html').read_text()
     rec = [json.loads(m.group(1)) for m in re.finditer(r'^(\[".*\])(,|\];)$', src[src.index('const REC=['):src.index('const PB=[')], re.M)]
+    xrec = {r[0]: r for r in rec if r[1].startswith('xl')}
     rec = {r[0]: r for r in rec if r[1].startswith('sql')}
     err = []
-    for name in rec:
+    only_xl = sys.argv[1:] == ['xl']   # python3 tools/check_rec.py xl：只檢查 Excel
+    if only_xl: rec = {}
+    for name in rec if not only_xl else []:
         if name not in CASES: err.append(f'{name}：SQL 辨識模式題沒有解法檢查，請在 tools/check_rec.py 的 CASES 補一筆')
-    for name in CASES:
+    for name in CASES if not only_xl else []:
         if name not in rec: err.append(f'{name}：CASES 裡有、REC 裡找不到（改名了？）')
     for name, c in CASES.items():
         if name not in rec: continue
@@ -236,8 +442,10 @@ def main():
             if all(o == norm(w, a) for o, (_, w) in zip(outs, c['ex'])):
                 err.append(f'{name}：錯誤寫法（{why_wrong}）在所有範例都得到正確結果，範例看不出差別')
         print(f'✓ {name}：{len(c["ex"])} 組範例、{len(c.get("wrong", []))} 個錯誤寫法')
+    check_xl(xrec, err)
     if err:
-        print('❌ SQL 辨識模式解法檢查失敗：\n  ' + '\n  '.join(err)); sys.exit(1)
-    print(f'SQL 辨識模式 {len(CASES)} 題的解法都用 LeetCode 範例實際執行過')
+        print('❌ 辨識模式解法檢查失敗：\n  ' + '\n  '.join(err)); sys.exit(1)
+    if not only_xl: print(f'SQL 辨識模式 {len(CASES)} 題的解法都用 LeetCode 範例實際執行過')
+    print(f'Excel 辨識模式 {len(XL_CASES)} 題說明裡的公式都用 LibreOffice 實際算過')
 
 if __name__ == '__main__': main()
