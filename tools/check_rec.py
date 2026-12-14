@@ -67,6 +67,26 @@ INSERT INTO Customer VALUES (1,'Will',NULL),(2,'Jane',NULL),(3,'Alex',2),(4,'Bil
              "name\nWill\nJane\nBill\nZack")],
         any=True,
         wrong=[("SELECT name FROM Customer WHERE referee_id <> 2;", '只寫 <> 2 會丟掉 NULL 的人')]),
+    '排名靠前的旅行者': dict(
+        frag=['COALESCE(SUM(r.distance), 0)'],
+        q="SELECT u.name, COALESCE(SUM(r.distance), 0) AS travelled_distance FROM Users u LEFT JOIN Rides r ON u.id = r.user_id GROUP BY u.id, u.name ORDER BY travelled_distance DESC, u.name;",
+        ex=[("""CREATE TABLE Users (id INT, name TEXT);
+CREATE TABLE Rides (id INT, user_id INT, distance INT);
+INSERT INTO Users VALUES (1,'Alice'),(2,'Bob'),(3,'Alex'),(4,'Donald'),(7,'Lee'),(13,'Jonathan'),(19,'Elvis');
+INSERT INTO Rides VALUES (1,1,120),(2,2,317),(3,3,222),(4,7,100),(5,13,312),(6,19,50),(7,7,120),(8,19,400),(9,7,230);""",
+             "name | travelled_distance\nElvis | 450\nLee | 450\nBob | 317\nJonathan | 312\nAlex | 222\nAlice | 120\nDonald | 0")],
+        wrong=[("SELECT u.name, SUM(r.distance) AS travelled_distance FROM Users u LEFT JOIN Rides r ON u.id = r.user_id GROUP BY u.id, u.name ORDER BY travelled_distance DESC, u.name;", '少了 COALESCE，沒騎過的 Donald 是 NULL')]),
+    '確認率': dict(
+        frag=["AVG(c.action = 'confirmed')", "ROUND(COALESCE(AVG(c.action = 'confirmed'), 0), 2)"],
+        q="SELECT s.user_id, ROUND(COALESCE(AVG(c.action = 'confirmed'), 0), 2) AS confirmation_rate FROM Signups s LEFT JOIN Confirmations c ON s.user_id = c.user_id GROUP BY s.user_id;",
+        ex=[("""CREATE TABLE Signups (user_id INT, time_stamp TEXT);
+CREATE TABLE Confirmations (user_id INT, time_stamp TEXT, action TEXT);
+INSERT INTO Signups VALUES (3,'2020-03-21 10:16:13'),(7,'2020-01-04 13:57:59'),(2,'2020-07-29 23:09:44'),(6,'2020-12-09 10:39:37');
+INSERT INTO Confirmations VALUES (3,'2021-01-06 03:30:46','timeout'),(3,'2021-07-14 14:00:00','timeout'),(7,'2021-06-12 11:57:29','confirmed'),
+(7,'2021-06-13 12:58:28','confirmed'),(7,'2021-06-14 13:59:27','confirmed'),(2,'2021-01-22 00:00:00','confirmed'),(2,'2021-02-28 23:59:59','timeout');""",
+             "user_id | confirmation_rate\n6 | 0.0\n3 | 0.0\n7 | 1.0\n2 | 0.5")],
+        any=True,
+        wrong=[("SELECT s.user_id, ROUND(AVG(c.action = 'confirmed'), 2) AS confirmation_rate FROM Signups s LEFT JOIN Confirmations c ON s.user_id = c.user_id GROUP BY s.user_id;", '少了 COALESCE，用戶 6 是 NULL')]),
     '第二高的薪水': dict(
         frag=['SELECT MAX(salary) FROM Employee WHERE salary < (SELECT MAX(salary) FROM Employee)'],
         q="SELECT (SELECT MAX(salary) FROM Employee WHERE salary < (SELECT MAX(salary) FROM Employee)) AS SecondHighestSalary;",
