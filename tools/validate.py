@@ -63,6 +63,12 @@ for i, q in enumerate(qs):
     hit = [n for n in _names if n in text and n not in ('子集',)]
     hit += re.findall(r'\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b', text)
     if hit: err.append(f'#{i} {text[:20]}: 提到題名 {hit}，請在 src/web.html 的 PB 加上「題目背景」')
+# REC 每一列要以「,」結尾（最後一列「];」）：少了逗號 JS 會把兩列當成 [..][..] 取索引，不會報錯，那一題就默默不見了
+_recb = _web[_web.index('const REC=[') + len('const REC=['):_web.index('const PB=[')].strip().splitlines()
+for _ln in _recb:
+    _ln = _ln.strip()
+    if _ln.startswith('[') and not (_ln.endswith('],') or _ln.endswith(']];') or _ln.endswith('];')):
+        err.append(f'src/web.html REC：這一列結尾少了逗號：{_ln[:30]}…')
 # 每個關卡的教學都要有「延伸閱讀」：[標題, 網址（紙本書留空）, 一句說明]（bitdp 曾漏掉）
 for _u, _g in json.loads((root/'guide.json').read_text()).items():
     _rd = _g.get('read')

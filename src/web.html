@@ -373,6 +373,7 @@ const REC=[
 ["大的國家","sqlsel","World 表存每個國家的面積和人口；找出面積至少 300 萬平方公里、或人口至少 2500 萬的國家，輸出名字、人口和面積。","只是「挑幾欄＋篩條件」：SELECT 要的欄位，WHERE 寫兩個條件、「或」用 OR 接起來，不用分組也不用 JOIN。"],
 ["可回收且低脂的產品","sqlsel","Products 表每個產品有 low_fats、recyclable 兩欄（值是 'Y' 或 'N'）；找出既低脂又可回收的產品編號。","兩個條件都要符合：WHERE low_fats = 'Y' AND recyclable = 'Y'，就是最基本的篩選。"],
 ["有趣的電影","sqlord","cinema 表存電影的 id、描述和評分；找出 id 是單數、描述不是 'boring' 的電影，依評分由高到低排列。","篩完條件後重點是「由高到低排」→ 最後加 ORDER BY rating DESC（DESC 才是由大到小）；id 單數可以寫 id % 2 = 1。",["sqlsel","sqlcase"]],
+["文章瀏覽 I","sqlord","Views 表每一列是「某位讀者看了某位作者的某篇文章」，同一篇可能被看很多次；找出看過自己文章的作者，每位只輸出一次，依編號由小到大排。","WHERE author_id = viewer_id 挑出「自己看自己」的紀錄，同一位作者可能看了好幾次 → SELECT DISTINCT 只留一份，最後 ORDER BY id；少了 DISTINCT，4 號作者看了自己兩次就會出現兩個 4。",["sqlsel","sqlgrp"]],
 ["尋找用戶推薦人","sqlnull","Customer 表存每位客戶和推薦他的人（referee_id，沒有人推薦就是 NULL）；找出「不是被 2 號推薦」的客戶名字，沒有推薦人的也要算。","陷阱在 NULL：referee_id <> 2 遇到 NULL 的結果是「不知道」，那一列會被丟掉，要寫成 referee_id <> 2 OR referee_id IS NULL。",["sqlsel"]],
 ["第二高的薪水","sqlagg","Employee 表存每位員工的薪水；找出第二高的薪水（薪水一樣算同一名），沒有第二高就回傳 NULL。","整張表只要一個數字 → 聚合函數：SELECT MAX(salary) FROM Employee WHERE salary < (SELECT MAX(salary) FROM Employee)，比最高的小的裡面再取最大；沒有符合的列時 MAX 會回傳 NULL，剛好就是題目要的。",["sqlsub","sqlord","sqlwin"]],
 ["即時食物配送 I","sqlagg","Delivery 表存每筆外送訂單的下單日和客戶希望的送達日，兩天一樣就算「即時訂單」；算出即時訂單佔全部訂單的百分比，四捨五入到小數 2 位。","整張表算成一個比例 → ROUND(100 * AVG(order_date = customer_pref_delivery_date), 2)：條件成立算 1、不成立算 0，AVG 就是符合的比例（例如 6 筆有 2 筆即時 → 33.33）。",["sqlcase"]],
@@ -386,6 +387,7 @@ const REC=[
 ["超過經理收入的員工","sqljoin","Employee 表存每位員工的 id、名字、薪水和經理的 id（managerId，經理也是這張表裡的員工）；找出薪水比自己經理還高的員工名字。","員工和經理在同一張表：把 Employee JOIN 自己（a 當員工、b 當經理，ON a.managerId = b.id），同一列就能比 a.salary > b.salary。",["sqlsub"]],
 ["員工獎金","sqljoin","Employee 表存員工，Bonus 表存部分員工的獎金；列出獎金少於 1000 的員工名字和獎金，沒有獎金紀錄的人也要列出來（顯示 NULL）。","沒有獎金紀錄的也要出現 → Employee LEFT JOIN Bonus，再寫 WHERE bonus < 1000 OR bonus IS NULL（只寫 bonus < 1000 會把 NULL 那些人丟掉）。",["sqlnull","sqlsub"]],
 ["從不訂購的客戶","sqlsub","Customers 表存每位客戶的 id 和名字，Orders 表存每筆訂單是哪位客戶（customerId）下的；找出一筆訂單都沒下過的客戶名字。","找「沒有出現在另一張表」的資料：先用子查詢列出下過訂單的名單，再寫 WHERE id NOT IN (SELECT customerId FROM Orders)。",["sqljoin","sqlnull"]],
+["上級經理已離職的公司員工","sqlsub","Employees 表存每位員工的編號、名字、經理編號（manager_id，沒有經理是 NULL）和薪水；經理離職後他那一列會被刪掉，但下屬的 manager_id 還留著。找出薪水低於 30000、而且經理已經離職的員工編號，依編號排序。","「經理不在員工名單裡」→ 子查詢先列出現有員工：WHERE salary < 30000 AND manager_id NOT IN (SELECT employee_id FROM Employees)，再 ORDER BY employee_id；沒有經理的人 manager_id 是 NULL，NOT IN 的結果是「不知道」，會自動被排除。",["sqljoin","sqlnull"]],
 ["分數排名","sqlwin","Scores 表存每筆分數，依分數由高到低排出名次：同分同名次，而且名次之間不能有空號（例如 1、1、2，不是 1、1、3）。","每一列都保留、旁邊多一欄名次 → DENSE_RANK() OVER (ORDER BY score DESC)；同分同名次又不跳號就是 DENSE_RANK。",["sqlsub"]],
 ["部門工資最高的員工","sqlwin","Employee 表存每位員工的名字、薪水和部門編號，Department 表存部門名稱；找出每個部門薪水最高的員工，同薪的人都要列出來。","每個部門各自排名 → RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC)，再在外層留下名次 = 1 的人，同薪會一起是第 1 名。",["sqljoin","sqlsub","sqlgrp"]],
 ["上升的溫度","sqldate","Weather 表存每一天的日期（recordDate）和溫度；找出溫度比「前一天」高的那些日子的 id。id 不一定照日期排，要用日期判斷哪天是前一天。","要跟「前一天」比：Weather JOIN 自己，配對條件寫 DATEDIFF(w1.recordDate, w2.recordDate) = 1，再比 w1.temperature > w2.temperature；用 id - 1 會錯。",["sqljoin","sqlwin"]],
@@ -405,6 +407,7 @@ const REC=[
 ["合約加 6 個月的到期日","xldate","A 欄是簽約日（例如 2026/1/31），B 欄要算出 6 個月後的到期日。","加幾個月 → =EDATE(A2,6)，會自動處理大小月（1/31 加 1 個月是 2/28）；直接加 180 天不一定剛好（2026/1/31 加 180 天是 7/30，不是 7/31）。"],
 ["算年資滿幾年","xldate","A 欄是到職日，B 欄要顯示到今天為止滿幾年。","兩個日期之間滿幾年 → =DATEDIF(A2,TODAY(),\"y\")；兩個日期直接相減得到的是天數。"],
 ["地區 × 品項的業績交叉表","xlpvt","上千筆訂單，每筆有地區、品項、金額；主管要一張「地區 × 品項」的金額表，看完還會問「那改成依月份看呢？」","大量資料要從不同角度彙總、又常換角度 → 插入樞紐分析表：地區拖到列、品項拖到欄、金額拖到值，換角度只要拖欄位，不用重寫公式。",["xlcnt"]],
+["每月業績、還能只看某位業務","xlpvt","一整年的銷售明細，每筆有日期、業務員、金額；主管要看「每個月」的業績合計，還要能點一下就只看某一位業務員的數字。","大量明細要依月份彙總、又要能隨時切換條件 → 插入樞紐分析表：日期拖到列，在日期上按右鍵「群組」選「月」，金額拖到值，業務員拖到篩選（或加交叉分析篩選器），點一下就換人看。",["xlcnt","xlarr"]],
 ["撈出北區的所有訂單","xlarr","訂單表有地區、品項、金額；要在旁邊列出所有北區的訂單（整列資料），原始資料改了要自動跟著更新。","要的是「一整串符合條件的資料」→ =FILTER(A2:C100,A2:A100=\"北區\")，結果會自動溢出到下面的格子。"],
 ["列出不重複的客戶名單","xlarr","訂單表的 B 欄是客戶名字，同一個客戶會出現很多次；要在旁邊列出每個客戶各一次，當報表的分類。","去掉重複 → =UNIQUE(B2:B100)，有新客戶出現也會自動加進清單；範圍裡還沒填的空白格會多出一個 0，不想要就寫 =UNIQUE(FILTER(B2:B100,B2:B100<>\"\"))。",["xlpvt"]]];
 /* 題目裡提到的 LeetCode 題：[題目文字中的關鍵字, 題號與中文名, 在問什麼（空字串＝用 REC 同名題的說明）]，作答時顯示「題目背景」卡片 */
@@ -432,6 +435,7 @@ const PB=[
 ['組合兩個表','175. 組合兩個表','Person 表存每個人的姓名（personId、firstName、lastName），Address 表存地址（personId、city、state）；列出每個人的姓名和城市、州，沒有地址的人 city 和 state 要顯示 NULL。'],
 ['超過經理收入的員工','181. 超過經理收入的員工','Employee 表存每位員工的 id、名字、薪水和經理的 id（managerId，經理也是這張表裡的員工）；找出薪水比自己經理還高的員工名字。'],
 ['從不訂購的客戶','183. 從不訂購的客戶','Customers 表存每位客戶的 id 和名字，Orders 表存每筆訂單是哪位客戶（customerId）下的；找出一筆訂單都沒下過的客戶名字，輸出欄名叫 Customers。'],
+['文章瀏覽 I','1148. 文章瀏覽 I',''],['上級經理已離職的公司員工','1978. 上級經理已離職的公司員工',''],
 ['分數排名','178. 分數排名','Scores 表存每筆分數，依分數由高到低排出名次：同分同名次，而且名次之間不能有空號（例如 1、1、2，不是 1、1、3）。'],
 ['部門工資最高的員工','184. 部門工資最高的員工','Employee 表存每位員工的名字、薪水和部門編號，Department 表存部門名稱；找出每個部門薪水最高的員工，同薪的人都要列出來。'],
 ['上升的溫度','197. 上升的溫度','Weather 表存每一天的日期（recordDate）和溫度；找出溫度比「前一天」高的那些日子的 id。id 不一定照日期排，要用日期判斷哪天是前一天。'],

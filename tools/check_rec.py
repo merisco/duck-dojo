@@ -51,6 +51,14 @@ INSERT INTO Products VALUES (0,'Y','N'),(1,'Y','Y'),(2,'N','Y'),(3,'Y','Y'),(4,'
 INSERT INTO cinema VALUES (1,'War','great 3D',8.9),(2,'Science','fiction',8.5),(3,'irish','boring',6.2),(4,'Ice song','Fantacy',8.6),(5,'House card','Interesting',9.1);""",
              "id | movie | description | rating\n5 | House card | Interesting | 9.1\n1 | War | great 3D | 8.9")],
         wrong=[("SELECT * FROM cinema WHERE id % 2 = 1 AND description <> 'boring' ORDER BY rating;", '少了 DESC 會由小到大')]),
+    '文章瀏覽 I': dict(
+        frag=['WHERE author_id = viewer_id', 'ORDER BY id'],
+        q="SELECT DISTINCT author_id AS id FROM Views WHERE author_id = viewer_id ORDER BY id;",
+        ex=[("""CREATE TABLE Views (article_id INT, author_id INT, viewer_id INT, view_date TEXT);
+INSERT INTO Views VALUES (1,3,5,'2019-08-01'),(1,3,6,'2019-08-02'),(2,7,7,'2019-08-01'),(2,7,6,'2019-08-02'),
+(4,7,1,'2019-07-22'),(3,4,4,'2019-07-21'),(3,4,4,'2019-07-21');""",
+             "id\n4\n7")],
+        wrong=[("SELECT author_id AS id FROM Views WHERE author_id = viewer_id ORDER BY id;", '少了 DISTINCT 會出現兩個 4')]),
     '尋找用戶推薦人': dict(
         frag=['referee_id <> 2 OR referee_id IS NULL'],
         q="SELECT name FROM Customer WHERE referee_id <> 2 OR referee_id IS NULL;",
@@ -147,6 +155,18 @@ INSERT INTO Customers VALUES (1,'Joe'),(2,'Henry'),(3,'Sam'),(4,'Max');
 INSERT INTO Orders VALUES (1,3),(2,1);""",
              "Customers\nHenry\nMax")],
         any=True),
+    '上級經理已離職的公司員工': dict(
+        frag=['WHERE salary < 30000 AND manager_id NOT IN (SELECT employee_id FROM Employees)', 'ORDER BY employee_id'],
+        q="SELECT employee_id FROM Employees WHERE salary < 30000 AND manager_id NOT IN (SELECT employee_id FROM Employees) ORDER BY employee_id;",
+        ex=[("""CREATE TABLE Employees (employee_id INT, name TEXT, manager_id INT, salary INT);
+INSERT INTO Employees VALUES (3,'Mila',9,60301),(12,'Antonella',NULL,31000),(13,'Emery',NULL,67084),
+(1,'Kalel',11,21241),(9,'Mikaela',NULL,50937),(11,'Joziah',6,28485);""",
+             "employee_id\n11"),
+            # 說明說「沒有經理的人 NOT IN 會自動排除」：加一位沒有經理、薪水很低的 Neo，結果仍只有 11
+            ("""CREATE TABLE Employees (employee_id INT, name TEXT, manager_id INT, salary INT);
+INSERT INTO Employees VALUES (3,'Mila',9,60301),(12,'Antonella',NULL,31000),(13,'Emery',NULL,67084),
+(1,'Kalel',11,21241),(9,'Mikaela',NULL,50937),(11,'Joziah',6,28485),(20,'Neo',NULL,1000);""",
+             "employee_id\n11")]),
     '分數排名': dict(
         frag=['DENSE_RANK() OVER (ORDER BY score DESC)'],
         q="SELECT score, DENSE_RANK() OVER (ORDER BY score DESC) AS `rank` FROM Scores;",
@@ -341,6 +361,7 @@ XL_CASES = {
         want={'B2': '6', 'B3': '1', 'B4': '0', 'C2': '2479'},
         wrong=[({'B2': '=TODAY()-A2'}, '直接相減是天數')]),
     '地區 × 品項的業績交叉表': dict(none='說明的是樞紐分析表的操作（拖欄位），沒有公式'),
+    '每月業績、還能只看某位業務': dict(none='說明的是樞紐分析表的操作（拖欄位、群組、篩選），沒有公式'),
     '撈出北區的所有訂單': dict(
         frag=['=FILTER(A2:C100,A2:A100="北區")'],
         t=ORDERS,
