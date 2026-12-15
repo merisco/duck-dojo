@@ -230,6 +230,28 @@ def diff_limit(a, lim):
     return best
 case('絕對差不超過限制的最長連續子陣列', ['滑動窗口＋兩個單調佇列', '最大 − 最小 > limit 就把左邊界右移'], diff_limit, [(([8, 2, 4, 7], 4), 2), (([10, 1, 2, 4, 7, 2], 5), 4), (([4, 2, 2, 2, 4, 4, 2, 2], 0), 3)], lambda: (arr(1, 10, 1, 9), ri(0, 6)), lambda a, k: max(len(s) for s in subarrays(a) if max(s) - min(s) <= k))
 
+def jump6(a, k):
+    dp = [a[0]] + [0] * (len(a) - 1); q = deque([0])
+    for i in range(1, len(a)):
+        if q[0] < i - k: q.popleft()
+        dp[i] = a[i] + dp[q[0]]
+        while q and dp[q[-1]] <= dp[i]: q.pop()
+        q.append(i)
+    return dp[-1]
+def jump6_greedy(a, k):   # 每次跳到範圍內分數最高的格子
+    i = 0; s = a[0]
+    while i < len(a) - 1: i = max(range(i + 1, min(len(a), i + k + 1)), key=lambda j: a[j]); s += a[i]
+    return s
+def b_jump6(a, k):   # 中間每一格踩或不踩全部試，相鄰兩次最多差 k
+    n = len(a); best = -INF
+    for m in range(1 << max(n - 2, 0)):
+        p = sorted({0, n - 1} | {i + 1 for i in range(n - 2) if m >> i & 1})
+        if all(y - x <= k for x, y in zip(p, p[1:])): best = max(best, sum(a[i] for i in p))
+    return best
+case('跳躍遊戲 VI', ['這格的分數 ＋ 前 k 格裡最大的 dp', '用單調佇列存 dp，隊頭就是最大的', '直接跳到 2 只有 2 分，先踩 1 再到 2 有 3 分'], jump6,
+     [(([1, -1, -2, 4, -7, 3], 2), 7), (([10, -5, -2, 4, 0, 3], 3), 17), (([1, -5, -20, 4, -1, 3, -6, -3], 2), 0), (([0, 1, 2], 2), 3)], lambda: (arr(1, 9, -9, 9), ri(1, 4)), b_jump6, [(jump6_greedy, '每次都跳到分數最高的格子')])
+assert jump6_greedy([0, 1, 2], 2) == 2   # 說明寫的反例
+
 # ---- 二分搜尋 ----
 def search_rot(a, t):
     l, r = 0, len(a) - 1
@@ -447,6 +469,27 @@ case('搜尋推薦系統', ['把商品名稱放進字典樹', '沿著打過的�
      [((["mobile", "mouse", "moneypot", "monitor", "mousepad"], "mouse"), [["mobile", "moneypot", "monitor"], ["mobile", "moneypot", "monitor"], ["mouse", "mousepad"], ["mouse", "mousepad"], ["mouse", "mousepad"]]), ((["havana"], "havana"), [["havana"]] * 6)],
      lambda: (list({word(1, 4, 'ab') for _ in range(ri(1, 9))}), word(1, 4, 'ab')), lambda p, s: [sorted(x for x in p if x.startswith(s[:i]))[:3] for i in range(1, len(s) + 1)])
 
+def replace_words(roots, sent, shortest=True):
+    T = {}
+    for w in roots:
+        node = T
+        for c in w: node = node.setdefault(c, {})
+        node['#'] = True
+    def one(w):
+        node = T; hit = w
+        for i, c in enumerate(w):
+            if c not in node: break
+            node = node[c]
+            if '#' in node:
+                hit = w[:i + 1]
+                if shortest: break
+        return hit
+    return ' '.join(map(one, sent.split()))
+case('單字替換', ['第一次碰到「字根結尾」的記號就停', '走到一半沒路了，就保留原本的單字', 'cattle 走到 t 就停，換成 cat'], replace_words,
+     [((["cat", "bat", "rat"], "the cattle was rattled by the battery"), "the cat was rat by the bat"), ((["a", "b", "c"], "aadsfasf absbs bbab cadsfafs"), "a a b c")],
+     lambda: ([word(1, 4, 'ab') for _ in range(ri(1, 4))], ' '.join(word(1, 6, 'ab') for _ in range(ri(1, 5)))),
+     lambda d, s: ' '.join(min([r for r in d if w.startswith(r)] + [w], key=len) for w in s.split()), [(lambda d, s: replace_words(d, s, False), '沒有停在第一個字根（換成最長的）')])
+
 # ---- 堆積 ----
 def kth_large(a, k):
     h = []
@@ -601,6 +644,45 @@ def b_effort(g):   # 花費上限從 0 開始試，走得到終點就是答案
                 if (a, b) not in seen and abs(g[a][b] - g[r][c]) <= lim: seen.add((a, b)); todo.append((a, b))
         if (len(g) - 1, len(g[0]) - 1) in seen: return lim
 case('最小體力消耗路徑', ['max(目前花費, 高度差)', '第一次拿出終點就是答案'], effort, [(([[1, 2, 2], [3, 8, 2], [5, 3, 5]],), 2), (([[1, 2, 3], [3, 8, 4], [5, 3, 5]],), 1), (([[1, 2, 1, 1, 1], [1, 2, 1, 2, 1], [1, 2, 1, 2, 1], [1, 2, 1, 2, 1], [1, 1, 1, 2, 1]],), 0)], lambda: (grid(4, 4, range(1, 10)),), b_effort)
+
+def max_prob(n, edges, p, s, e):
+    g = defaultdict(list)
+    for (a, b), w in zip(edges, p): g[a].append((b, w)); g[b].append((a, w))
+    h = [(-1.0, s)]; seen = set()
+    while h:
+        q, u = heapq.heappop(h)
+        if u == e: return -q
+        if u in seen: continue
+        seen.add(u)
+        for v, w in g[u]:
+            if v not in seen: heapq.heappush(h, (q * w, v))
+    return 0.0
+def fewest_prob(n, edges, p, s, e):   # 先求最少幾條邊，再取這種路裡機率最高的
+    w = {}
+    for (a, b), x in zip(edges, p): w[a, b] = w[b, a] = x
+    cur = {s: 1.0}; seen = {s}
+    while cur:
+        if e in cur: return cur[e]
+        nxt = {}
+        for (a, b), x in w.items():
+            if a in cur and b not in seen: nxt[b] = max(nxt.get(b, 0), cur[a] * x)
+        seen |= set(nxt); cur = nxt
+    return 0.0
+def b_prob(n, edges, p, s, e):   # 列出所有不重複經過節點的路
+    w = {}
+    for (a, b), x in zip(edges, p): w[a, b] = w[b, a] = x
+    mid = [x for x in range(n) if x not in (s, e)]; best = 0.0
+    for k in range(len(mid) + 1):
+        for m in itertools.permutations(mid, k):
+            path = [s, *m, e]; q = 1.0
+            for a, b in zip(path, path[1:]): q *= w.get((a, b), 0)
+            best = max(best, q)
+    return best
+def g_prob():
+    n = ri(2, 5); es = [list(c) for c in itertools.combinations(range(n), 2) if ri(0, 2)]
+    s, e = R.sample(range(n), 2); return n, es, [ri(0, 10) / 10 for _ in es], s, e
+case('機率最大的路徑', ['目前機率「最大」的節點', '目前機率 × 這條邊的機率', '第一次拿出終點就是答案', '直達是 0.2，繞一站是 0.5 × 0.5 = 0.25'], max_prob,
+     [((3, [[0, 1], [1, 2], [0, 2]], [0.5, 0.5, 0.2], 0, 2), 0.25), ((3, [[0, 1], [1, 2], [0, 2]], [0.5, 0.5, 0.3], 0, 2), 0.3), ((3, [[0, 1]], [0.5], 0, 2), 0.0)], g_prob, b_prob, [(fewest_prob, '只看邊最少的路')], norm=lambda x: round(x, 9))
 
 # ---- 併查集 ----
 class DSU:
@@ -867,6 +949,23 @@ def count_smaller(a):
     return out[::-1]
 case('計算右側小於當前元素的個數', ['從右往左掃', '先查「比它小的值總共出現幾次」，再把它自己加進去'], count_smaller, [(([5, 2, 6, 1],), [2, 1, 1, 0]), (([-1],), [0]), (([-1, -1],), [0, 0])], lambda: (arr(1, 10, -6, 6),), lambda a: [sum(y < x for y in a[i + 1:]) for i, x in enumerate(a)])
 
+def lis2(a, k, lim=True):
+    M = max(a); t = [0] * (4 * M)
+    def ask(o, l, r, x, y):
+        if y < l or r < x: return 0
+        if x <= l and r <= y: return t[o]
+        m = (l + r) // 2; return max(ask(2 * o, l, m, x, y), ask(2 * o + 1, m + 1, r, x, y))
+    def upd(o, l, r, i, v):
+        if l == r: t[o] = v; return
+        m = (l + r) // 2
+        upd(2 * o, l, m, i, v) if i <= m else upd(2 * o + 1, m + 1, r, i, v)
+        t[o] = max(t[2 * o], t[2 * o + 1])
+    for x in a: upd(1, 1, M, x, ask(1, 1, M, x - k if lim else 1, x - 1) + 1)
+    return t[1]
+case('最長遞增子序列 II', ['查 x − k 到 x − 1 這一段的最大值再加 1', '再更新回位置 x'], lis2,
+     [(([4, 2, 1, 4, 3, 4, 5, 8, 15], 3), 5), (([7, 4, 5, 1, 8, 12, 4, 7], 5), 4), (([1, 5], 1), 1)], lambda: (arr(1, 9, 1, 12), ri(1, 5)),
+     lambda a, k: max(len(c) for n in range(1, len(a) + 1) for c in itertools.combinations(a, n) if all(0 < y - x <= k for x, y in zip(c, c[1:]))), [(lambda a, k: lis2(a, k, False), '沒管相鄰兩個最多差 k')])
+
 # ---- 字串匹配 ----
 def lps(p):
     t = [0] * len(p); k = 0
@@ -885,6 +984,10 @@ case('找出字串中第一個匹配項的下標', ['先算 needle 的 lps 表',
 
 def repeated(s): L = lps(s)[-1]; return L > 0 and len(s) % (len(s) - L) == 0
 case('重複的子字串', ['L > 0 而且長度 n 能被 n − L 整除'], repeated, [(("abab",), True), (("aba",), False), (("abcabcabcabc",), True)], lambda: (word(1, 4, 'ab') * ri(1, 3),), lambda s: any(len(s) % k == 0 and s[:k] * (len(s) // k) == s for k in range(1, len(s))))
+
+case('最長快樂前綴', ['最後一格 L 就是「開頭 = 結尾」的最長長度', '答案是前 L 個字', '0、0、1、2、3、4'], lambda s: s[:lps(s)[-1]], [(("level",), "l"), (("ababab",), "abab")],
+     lambda: (word(1, 10, 'ab'),), lambda s: next((s[:n] for n in range(len(s) - 1, 0, -1) if s.startswith(s[-n:])), ''))
+assert lps('ababab') == [0, 0, 1, 2, 3, 4]   # 說明寫的 lps 表
 
 # ---- 狀態壓縮 DP ----
 def beautiful(n):
@@ -905,6 +1008,31 @@ def min_xor(a, b):
     return dp[-1]
 def g_xor(): n = ri(1, 5); return [ri(0, 15) for _ in range(n)], [ri(0, 15) for _ in range(n)]
 case('兩個陣列最小的異或值之和', ['nums1[popcount(mask)]', 'dp[mask | (1 << j)] 取最小'], min_xor, [(([1, 2], [2, 3]), 2), (([1, 0, 3], [5, 3, 4]), 8)], g_xor, lambda a, b: min(sum(x ^ y for x, y in zip(a, p)) for p in itertools.permutations(b)))
+
+def k_subsets(a, k):
+    if sum(a) % k: return False
+    goal = sum(a) // k; dp = [0] + [-1] * ((1 << len(a)) - 1)   # dp[mask] = 目前這堆裝了多少；-1 = 走不到
+    for mask in range(1 << len(a)):
+        if dp[mask] < 0: continue
+        for j, x in enumerate(a):
+            if not mask >> j & 1 and dp[mask] + x <= goal: dp[mask | 1 << j] = (dp[mask] + x) % goal
+    return dp[-1] == 0
+def k_fill(a, k):   # 每次隨便湊滿一堆（第一個找到的組合）就拿走，不回頭
+    if sum(a) % k: return False
+    goal = sum(a) // k; a = list(a)
+    while a:
+        c = next((c for n in range(len(a), 0, -1) for c in itertools.combinations(a, n) if sum(c) == goal), None)
+        if not c: return False
+        for x in c: a.remove(x)
+    return True
+def b_k_subsets(a, k): return any(len({sum(x for x, g in zip(a, gs) if g == i) for i in range(k)}) == 1 for gs in itertools.product(range(k), repeat=len(a)))
+def g_k_subsets():
+    k = ri(1, 3); a = arr(k, 7, 1, 5)
+    if ri(0, 1) and sum(a) % k: a[0] += k - sum(a) % k   # 一半的資料調成除得盡，才有機會是 true
+    return a, k
+case('劃分為 k 個相等的子集', ['總和不能被 k 整除就不行', '目前這堆放得下才放，剛好裝滿就換下一堆', '1、1、2、2、3、3 分 3 堆，先拿 1、1、2，剩下的 2、3、3 就分不開了'], k_subsets,
+     [(([4, 3, 2, 3, 5, 2, 1], 4), True), (([1, 2, 3, 4], 3), False), (([1, 1, 2, 2, 3, 3], 3), True)], g_k_subsets, b_k_subsets, [(k_fill, '隨便先湊滿一堆就拿走')])
+assert not k_fill([1, 1, 2, 2, 3, 3], 3) and not b_k_subsets([2, 3, 3], 2)   # 說明寫的反例
 
 
 def main():
