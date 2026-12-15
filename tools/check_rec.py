@@ -237,6 +237,46 @@ INSERT INTO Logs VALUES (1,3),(2,3),(3,3),(4,3),(5,1),(6,2),(7,2);""",
         wrong=[("""SELECT num AS ConsecutiveNums
 FROM (SELECT num, LAG(num, 1) OVER (ORDER BY id) AS p1, LAG(num, 2) OVER (ORDER BY id) AS p2 FROM Logs) t
 WHERE num = p1 AND num = p2;""", '少了 DISTINCT，連續四次的 3 出現兩次')]),
+    '患某種疾病的患者': dict(
+        frag=["WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%'"],
+        q="SELECT patient_id, patient_name, conditions FROM Patients WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%';",
+        ex=[("""CREATE TABLE Patients (patient_id INT, patient_name TEXT, conditions TEXT);
+INSERT INTO Patients VALUES (1,'Daniel','YFEV COUGH'),(2,'Alice',''),(3,'Bob','DIAB100 MYOP'),(4,'George','ACNE DIAB100'),(5,'Alain','DIAB201');""",
+             "patient_id | patient_name | conditions\n3 | Bob | DIAB100 MYOP\n4 | George | ACNE DIAB100"),
+            # 說明說「'%DIAB1%' 會把 SADIAB100 也算進來」：加一位 Eve，看得出只寫 '%DIAB1%' 會錯
+            ("""CREATE TABLE Patients (patient_id INT, patient_name TEXT, conditions TEXT);
+INSERT INTO Patients VALUES (3,'Bob','DIAB100 MYOP'),(4,'George','ACNE DIAB100'),(6,'Eve','SADIAB100');""",
+             "patient_id | patient_name | conditions\n3 | Bob | DIAB100 MYOP\n4 | George | ACNE DIAB100")],
+        any=True,
+        wrong=[("SELECT patient_id, patient_name, conditions FROM Patients WHERE conditions LIKE '%DIAB1%';", "'%DIAB1%' 會抓到 SADIAB100")]),
+    '合作過至少三次的演員和導演': dict(
+        frag=['GROUP BY actor_id, director_id', 'HAVING COUNT(*) >= 3'],
+        q="SELECT actor_id, director_id FROM ActorDirector GROUP BY actor_id, director_id HAVING COUNT(*) >= 3;",
+        ex=[("""CREATE TABLE ActorDirector (actor_id INT, director_id INT, timestamp INT);
+INSERT INTO ActorDirector VALUES (1,1,0),(1,1,1),(1,1,2),(1,2,3),(1,2,4),(2,1,5),(2,1,6);""",
+             "actor_id | director_id\n1 | 1"),
+            # 說明說「只依 actor_id 分組，2 次＋2 次變成 4 次」：演員 2 和兩位導演各合作 2 次，不該出現
+            ("""CREATE TABLE ActorDirector (actor_id INT, director_id INT, timestamp INT);
+INSERT INTO ActorDirector VALUES (1,1,0),(1,1,1),(1,1,2),(2,1,3),(2,1,4),(2,2,5),(2,2,6);""",
+             "actor_id | director_id\n1 | 1")],
+        any=True,
+        wrong=[("SELECT actor_id, MIN(director_id) AS director_id FROM ActorDirector GROUP BY actor_id HAVING COUNT(*) >= 3;", '只依 actor_id 分組，演員 2 的 2＋2 次被加成 4 次')]),
+    '買下所有產品的客戶': dict(
+        frag=['GROUP BY customer_id', 'HAVING COUNT(DISTINCT product_key) = (SELECT COUNT(*) FROM Product)'],
+        q="SELECT customer_id FROM Customer GROUP BY customer_id HAVING COUNT(DISTINCT product_key) = (SELECT COUNT(*) FROM Product);",
+        ex=[("""CREATE TABLE Customer (customer_id INT, product_key INT);
+CREATE TABLE Product (product_key INT);
+INSERT INTO Customer VALUES (1,5),(2,6),(3,5),(3,6),(1,6);
+INSERT INTO Product VALUES (5),(6);""",
+             "customer_id\n1\n3"),
+            # 說明說「同一個產品買兩次會被算成兩種」：客戶 2 買了兩次 6 號，不該出現
+            ("""CREATE TABLE Customer (customer_id INT, product_key INT);
+CREATE TABLE Product (product_key INT);
+INSERT INTO Customer VALUES (1,5),(2,6),(3,5),(3,6),(1,6),(2,6);
+INSERT INTO Product VALUES (5),(6);""",
+             "customer_id\n1\n3")],
+        any=True,
+        wrong=[("SELECT customer_id FROM Customer GROUP BY customer_id HAVING COUNT(product_key) = (SELECT COUNT(*) FROM Product);", '少了 DISTINCT，客戶 2 買兩次 6 號被當成買齊')]),
     '上升的溫度': dict(
         frag=['DATEDIFF(w1.recordDate, w2.recordDate) = 1', 'w1.temperature > w2.temperature'],
         q="SELECT w1.id FROM Weather w1 JOIN Weather w2 ON DATEDIFF(w1.recordDate, w2.recordDate) = 1 WHERE w1.temperature > w2.temperature;",

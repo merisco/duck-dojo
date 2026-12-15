@@ -11,7 +11,7 @@
 標記：【大】一次執行只做這一項；【小】一次執行最多可做 3 項。使用者提出的需求優先。
 
 依學習研究排序（見下方「設計依據」）：
-- [ ] 【小】SQL「SELECT 與 WHERE」「GROUP BY 與 HAVING」「子查詢」各補 1 題辨識模式題：理由是補完視窗函數後，這幾關只剩 2 題，是 SQL 課程裡最容易重複的
+- [ ] 【小】SQL「排序與 LIMIT」補 1～2 題辨識模式題：理由是其他關卡都補到 3 題以上後，這關只剩 2 題，最容易重複
 - [ ] 【小】Scriptable 畫面頂端與 Scriptable 本身的關閉／分享按鈕重疊的問題：首頁已改為固定頂端列，課程與教學頁仍需在實機確認
 
 ## 設計依據（學習研究）
@@ -28,6 +28,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- [x] 2026-12-15 SQL「SELECT 與 WHERE」「GROUP BY 與 HAVING」「子查詢」各補 1 題辨識模式題：患某種疾病的患者（LIKE 的開頭／空白後陷阱）、合作過至少三次的演員和導演（兩欄一起 GROUP BY）、買下所有產品的客戶（HAVING COUNT(DISTINCT) 對子查詢的總數），tools/check_rec.py 用 LeetCode 範例實跑並確認錯誤寫法真的會錯
 - 2026-12-15 【小】SQL「視窗函數」關卡補辨識模式題：src/web.html 的 REC 新增 LeetCode 185 部門工資前三高的所有員工（DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC)，名次 <= 3；說明 RANK 遇同薪會跳號漏掉第三種薪水，排除 sqljoin、sqlsub）、180 連續出現的數字（LAG(num, 1)／LAG(num, 2) OVER (ORDER BY id) 比前兩列＋DISTINCT，排除 sqljoin），PB 補兩題題目背景；tools/check_rec.py 補兩筆 CASES，用 LeetCode 範例實跑（180 另加一組連續四次的資料，確認少了 DISTINCT 會錯；185 確認 RANK 會漏掉 Will）
 - 2026-12-14 【小】SQL「NULL 與條件」關卡補辨識模式題：src/web.html 的 REC 新增 LeetCode 1407 排名靠前的旅行者（沒騎過 SUM 是 NULL → COALESCE(SUM(r.distance), 0)）、1934 確認率（沒要過驗證碼 AVG 是 NULL → ROUND(COALESCE(AVG(...), 0), 2)），PB 補兩題題目背景；兩題都要 JOIN／分組，排除 sqljoin、sqlgrp、sqlagg、sqlcase 與 sqlord／sqlsub 當錯誤選項。tools/check_rec.py 用 LeetCode 範例實跑（1407 → Donald 0；1934 → 6 號 0、2 號 0.5），也確認少了 COALESCE 會出現 NULL
 - 2026-12-14 【小】（自選：沒有新需求，唯一的待辦要實機確認）辨識模式題最少的 3 關各補 1 題：sqlord「文章瀏覽 I」（LeetCode 1148，WHERE author_id = viewer_id＋DISTINCT＋ORDER BY id，排除 sqlsel、sqlgrp）、sqlsub「上級經理已離職的公司員工」（1978，manager_id NOT IN 子查詢，說明 NULL 會自動被排除，排除 sqljoin、sqlnull）、xlpvt「每月業績、還能只看某位業務」（日期群組成月＋業務員拖到篩選，排除 xlcnt、xlarr）；PB 補 1148、1978 題目背景。題目內容由網路上的題目頁確認（1148 greenmeeple 筆記、1978 jaywin gitbook 鏡像），tools/check_rec.py 補 CASES：1148 範例跑出 4、7，少了 DISTINCT 會多一個 4；1978 範例跑出 11，另加一位沒有經理、薪水 1000 的 Neo，結果仍只有 11。順手修一個會被複製的坑：REC 某列少了結尾逗號時 JS 會當成 [..][..] 取索引、題目默默消失（這次就差點發生），tools/validate.py 新增檢查並實測拿掉逗號會報錯。Playwright 375×760 淺色／深色截圖三題的出題、答對回饋與詳解頁，版面正常。
