@@ -59,6 +59,22 @@ INSERT INTO Views VALUES (1,3,5,'2019-08-01'),(1,3,6,'2019-08-02'),(2,7,7,'2019-
 (4,7,1,'2019-07-22'),(3,4,4,'2019-07-21'),(3,4,4,'2019-07-21');""",
              "id\n4\n7")],
         wrong=[("SELECT author_id AS id FROM Views WHERE author_id = viewer_id ORDER BY id;", '少了 DISTINCT 會出現兩個 4')]),
+    '訂單最多的客戶': dict(
+        frag=['GROUP BY customer_number', 'ORDER BY COUNT(*) DESC LIMIT 1'],
+        q="SELECT customer_number FROM Orders GROUP BY customer_number ORDER BY COUNT(*) DESC LIMIT 1;",
+        ex=[("""CREATE TABLE Orders (order_number INT, customer_number INT);
+INSERT INTO Orders VALUES (1,1),(2,2),(3,3),(4,3);""",
+             "customer_number\n3")],
+        wrong=[("SELECT customer_number FROM Orders GROUP BY customer_number ORDER BY COUNT(*) LIMIT 1;", '少了 DESC 會拿到訂單最少的客戶')]),
+    '第N高的薪水': dict(
+        frag=['SELECT DISTINCT salary FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET 1'],
+        q="SELECT (SELECT DISTINCT salary FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET 1) AS nth;",
+        ex=[("CREATE TABLE Employee (id INT, salary INT);\nINSERT INTO Employee VALUES (1,100),(2,200),(3,300);", "nth\n200"),
+            ("CREATE TABLE Employee (id INT, salary INT);\nINSERT INTO Employee VALUES (1,100);", "nth\nNULL"),
+            # 說明說「少了 DISTINCT，300、300、200 的第 2 高會拿到 300」
+            ("CREATE TABLE Employee (id INT, salary INT);\nINSERT INTO Employee VALUES (1,300),(2,300),(3,200);", "nth\n200")],
+        wrong=[("SELECT (SELECT salary FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET 1) AS nth;", '少了 DISTINCT 會拿到 300'),
+               ("SELECT DISTINCT salary AS nth FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET 1;", '沒包外層 SELECT，沒有第 2 高時是空的、不是 NULL')]),
     '尋找用戶推薦人': dict(
         frag=['referee_id <> 2 OR referee_id IS NULL'],
         q="SELECT name FROM Customer WHERE referee_id <> 2 OR referee_id IS NULL;",

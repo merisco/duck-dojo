@@ -21,6 +21,26 @@ pathlib.Path('/tmp/_duck_page.js').write_text('{' + s)
 run(['node', '--check', '/tmp/_duck_page.js'])
 run(['node', '-e', "new Function('module','return (async()=>{'+require('fs').readFileSync('core.js','utf8')+'})()')({exports:{}})"])
 run(['node', 'tools/mock_scriptable.js'])
+# 文字對比：答對／答錯回饋與黃色小標在淺色、深色模式都要至少 4.5（WCAG AA）；
+# okd／nod／yd 是陰影和框線用的顏色，當文字會太淡或太暗，要用 okt／not／yt
+def _contrast():
+    src = (root/'src/web.html').read_text(); css = src[src.index('<style>'):src.index('</style>')]
+    def var(n, dark):
+        v = re.search(r'--%s:(light-dark\((#\w{6}),(#\w{6})\)|#\w{6})' % n, css)
+        v = (v.group(3) if dark else v.group(2)) if v.group(2) else v.group(1)
+        return [int(v[i:i+2], 16) for i in (1, 3, 5)]
+    lum = lambda c: sum(w * (x / 255 / 12.92 if x / 255 <= .04045 else ((x / 255 + .055) / 1.055) ** 2.4) for w, x in zip((.2126, .7152, .0722), c))
+    bad = [f'color:var(--{n}) 不能當文字顏色，請改用 --{t}' for n, t in (('okd', 'okt'), ('nod', 'not'), ('yd', 'yt')) if re.search(r'(?<![-\w])color:var\(--%s\)' % n, src)]
+    low = 99
+    for dark in (False, True):
+        bg = var('bg', dark)
+        mix = lambda n, p: [a * p + b * (1 - p) for a, b in zip(var(n, dark), bg)]
+        for t, name, b in (('okt', '答對回饋', mix('ok', .16)), ('not', '答錯回饋', mix('no', .14)), ('okt', '頁面底色', bg), ('yt', '頁面底色', bg), ('yt', '卡片底色', var('card', dark))):
+            x, y = sorted((lum(var(t, dark)), lum(b))); r = (y + .05) / (x + .05); low = min(low, r)
+            if r < 4.5: bad.append(f'{"深色" if dark else "淺色"}模式 --{t} 在{name}上對比只有 {r:.2f}（至少 4.5）')
+    if bad: print('❌ 文字對比不足：\n  ' + '\n  '.join(bad)); sys.exit(1)
+    print(f'文字對比：回饋與小標在淺色／深色模式最低 {low:.2f}（要求 4.5）')
+_contrast()
 # 題目 ID（由單元｜題目｜程式碼｜語言算出）改了，使用者那題的複習進度就會失效：
 # 上一版（origin/main）的每個 ID 現在都要還在，或寫進 src/web.html 的 MOVED（舊 ID → 新 ID）
 def _hid(s):

@@ -15,7 +15,9 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#121318);--ink:light-dark(#1b1c22,#eeeef2);--mute:light-dark(#6b6e78,#9a9ca6);
 --line:light-dark(#e7e7ec,#2a2c34);--card:light-dark(#f5f5f7,#1b1d24);
---y:#ffc21a;--yd:#d89a00;--ok:#12b886;--okd:#0c8a64;--no:#ff5a4e;--nod:#d63a2f;--lock:light-dark(#e3e4e8,#2b2d35);--lockd:light-dark(#c9cad1,#1f2128)}
+--y:#ffc21a;--yd:#d89a00;--ok:#12b886;--okd:#0c8a64;--no:#ff5a4e;--nod:#d63a2f;
+/* 文字專用色（okd／nod／yd 給按鈕陰影和框線用，當文字在深色模式或淺色底上太淡）；tools/check.py 會檢查對比度至少 4.5 */
+--okt:light-dark(#087353,#2fd3a0);--not:light-dark(#b92b21,#ff8a80);--yt:light-dark(#8a5d00,#ffc21a);--lock:light-dark(#e3e4e8,#2b2d35);--lockd:light-dark(#c9cad1,#1f2128)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -67,7 +69,7 @@ h2{font-size:20px;font-weight:900;margin:24px 0 4px}
 .crowns{display:flex;gap:4px;margin-top:4px}
 .crowns i{width:10px;height:10px;border-radius:50%;background:var(--lock)}
 .crowns i.on{background:var(--y)}
-.start{position:absolute;z-index:2;top:-44px;left:50%;transform:translateX(-50%);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:900;font-size:13px;white-space:nowrap;color:var(--yd)}
+.start{position:absolute;z-index:2;top:-44px;left:50%;transform:translateX(-50%);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:900;font-size:13px;white-space:nowrap;color:var(--yt)}
 .big{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:16px;font-weight:900;font-size:17px;letter-spacing:.02em;background:var(--y);color:#1b1c22;box-shadow:0 5px 0 var(--yd);transition:transform .08s}
 .big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--yd)}
 .big.ghost{background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--line)}
@@ -83,10 +85,10 @@ h2{font-size:20px;font-weight:900;margin:24px 0 4px}
 .bar{flex:1;height:16px;border-radius:8px;background:var(--lock);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--y);border-radius:8px;transition:width .35s cubic-bezier(.2,.8,.2,1)}
 .lbody{flex:1;overflow-y:auto;padding:8px 18px 24px;max-width:560px;width:100%;margin:0 auto}
-.kind{font-size:13px;font-weight:900;color:var(--yd);margin:6px 0}
+.kind{font-size:13px;font-weight:900;color:var(--yt);margin:6px 0}
 .q{font-size:21px;font-weight:900;line-height:1.4;margin:0 0 14px;text-wrap:pretty}
 pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;background:var(--card);border-radius:14px;padding:12px 14px;font:500 12.5px/1.6 "JetBrains Mono",monospace;overflow-x:auto;margin:0 0 16px;white-space:pre}
-.blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--y);text-align:center;color:var(--yd);font-weight:700}
+.blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--y);text-align:center;color:var(--yt);font-weight:700}
 .blank.fill{background:color-mix(in srgb,var(--y) 25%,transparent);border-radius:6px 6px 0 0}
 .hole{border-bottom:2px dashed var(--mute);color:var(--mute);font-weight:700}
 .opts{display:grid;gap:10px}
@@ -104,7 +106,7 @@ pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;backgrou
 .lfoot.no{background:color-mix(in srgb,var(--no) 14%,var(--bg));border-color:transparent}
 .fb{display:none;margin-bottom:12px}
 .fb b{display:block;font-size:20px;font-weight:900}
-.lfoot.ok .fb b{color:var(--okd)}.lfoot.no .fb b{color:var(--nod)}
+.lfoot.ok .fb b{color:var(--okt)}.lfoot.no .fb b{color:var(--not)}
 .fb p{margin:4px 0 0;font-size:15px}
 .lfoot.ok .fb,.lfoot.no .fb{display:block}
 /* result */
@@ -122,7 +124,7 @@ pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;backgrou
 /* 首頁底部「這 7 天」：每天經驗值長條＋最常錯的關卡 */
 .wk{background:var(--card);border-radius:18px;padding:14px 16px;margin:0 0 14px}
 .wkh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.wkh b{font-size:17px;font-weight:900}
-.wkh span{font-weight:900;color:var(--yd);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wkh span{font-weight:900;color:var(--yt);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wkb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:92px;margin:10px 0 0;text-align:center;font-size:12px;color:var(--mute)}
 .wkb div{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
 .wkb em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
@@ -146,7 +148,7 @@ pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;backgrou
 .steps{counter-reset:s;list-style:none;padding:0!important}
 .steps li{position:relative;padding:10px 12px 10px 44px;border-radius:14px;background:var(--card);margin:8px 0!important;animation:pop .35s}
 .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:10px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:900}
-.nextstep{min-height:44px;border-radius:12px;border:2px dashed var(--yd);color:var(--yd);font-weight:900;width:100%;margin-top:4px}
+.nextstep{min-height:44px;border-radius:12px;border:2px dashed var(--yd);color:var(--yt);font-weight:900;width:100%;margin-top:4px}
 pre .cm{color:var(--mute)}
 pre mark{background:color-mix(in srgb,var(--ok) 30%,transparent);color:inherit;border-radius:4px;padding:0 2px;font-weight:700}
 pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
@@ -157,7 +159,7 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
 .cmp .ri{background:color-mix(in srgb,var(--ok) 14%,var(--bg));border:2px solid var(--ok)}
 .cmp small{display:block;font-size:12px;color:var(--mute);font-weight:700}
 .why{min-height:40px;font-weight:900;font-size:15px;text-decoration:underline;text-underline-offset:3px;margin-top:4px}
-.lfoot.ok .why{color:var(--okd)}.lfoot.no .why{color:var(--nod)}
+.lfoot.ok .why{color:var(--okt)}.lfoot.no .why{color:var(--not)}
 .usheet h2{margin:0 0 2px}
 .ubtns{display:grid;gap:12px;margin-top:16px}
 .links{display:grid;gap:8px}
@@ -165,7 +167,7 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
 .lk b{display:block;font-size:15px;line-height:1.35}.lk small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
 .lk span:not(.dot):not(.arr){flex:1}.lk .arr{color:var(--mute);font-weight:900}
 .lk .dot{width:10px;height:10px;border-radius:50%;flex:none}.dot.E{background:var(--ok)}.dot.M{background:var(--yd)}.dot.H{background:var(--no)}
-.gbody a{color:var(--yd);font-weight:700}
+.gbody a{color:var(--yt);font-weight:700}
 .run{background:#14161b;color:#d8f5e6;border-radius:12px;padding:10px 14px;margin:-6px 0 12px;font:500 14px/1.5 "JetBrains Mono",monospace}
 .run small{display:block;color:#7fd4a8;font:700 12px "Noto Sans TC",sans-serif;margin-bottom:2px}.run code{white-space:pre-wrap;word-break:break-word}
 .talk{border-left:4px solid var(--y);background:var(--card);border-radius:0 14px 14px 0;padding:10px 14px}
@@ -201,7 +203,7 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
 .road b{display:block;font-size:15px;line-height:1.35}.road small{display:block;color:var(--mute);font-size:12.5px;line-height:1.45}
 .road .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .road .act a,.road .act button{min-height:40px;display:inline-flex;align-items:center;border-radius:12px;padding:0 12px;font-weight:900;font-size:14px;border:2px solid var(--line);color:var(--ink);text-decoration:none;background:var(--bg)}
-.road .act .on{border-color:var(--ok);color:var(--okd)}
+.road .act .on{border-color:var(--ok);color:var(--okt)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -332,6 +334,7 @@ const REC=[
 ["LRU 快取","ll","設計一個容量固定的快取，滿了就丟掉最久沒用的資料，讀寫都要 O(1)。","雙向鏈結串列記錄使用順序（最近用的放前面），搭配雜湊表用 O(1) 找到節點。"],
 ["二元樹的層序遍歷","tree","把二元樹一層一層、由上到下、由左到右列出來。","用佇列做 BFS，每次把一整層的節點拿出來處理，再把它們的子節點放進去。"],
 ["二元樹的最近公共祖先","tree","給樹上的兩個節點，找出同時是兩者祖先、而且最靠近它們的那個節點。","遞迴問左右子樹有沒有找到目標，兩邊都找到時，目前這個節點就是答案。"],
+["二元樹的直徑","tree","在二元樹裡找兩個節點，讓它們之間的路最長，回傳這條路有幾條邊；這條路不一定會經過根節點。","每個節點都遞迴問左右小孩「你那邊有多深？」，經過這個節點的最長路就是「左邊深度 + 右邊深度」，一路記下最大值，O(n)。只算根節點會漏掉整條路都在某一邊子樹裡的情況。",["graph","dp1"]],
 ["驗證二元搜尋樹","bst","判斷一棵二元樹是不是「左邊都比根小、右邊都比根大」。","遞迴往下時，帶著「允許的最小值和最大值」，每個節點都要落在範圍內：往左上界變成自己、往右下界變成自己。",["tree"]],
 ["二元搜尋樹中第 K 小的元素","bst","給一棵二元搜尋樹和 k，找出樹裡第 k 小的數。","BST 的中序遍歷（左 → 根 → 右）剛好由小到大，走到第 k 個就是答案，不用把整棵樹倒出來排序。",["tree","heap"]],
 ["二元搜尋樹的最近公共祖先","bst","給二元搜尋樹上的兩個節點 p、q，找出同時是兩者祖先、而且最靠近它們的節點。","利用左小右大：p、q 都比目前節點小就往左、都比較大就往右，一大一小（或等於自己）時，目前節點就是答案，O(樹高)。",["tree"]],
@@ -352,7 +355,9 @@ const REC=[
 ["冗餘連接","uf","一棵樹多加了一條邊，變成有一個環；找出刪掉後可以讓它變回一棵樹的那條邊。","依序用併查集合併每條邊的兩端，遇到兩端早就在同一組的邊，加上它就會形成環，它就是答案。",["graph"]],
 ["合併區間","iv","把有重疊的區間（例如 [1,3] 和 [2,6]）合併成一個（[1,6]）。","先依起點排序，再一個一個看有沒有和上一個區間重疊，重疊就把結尾延長。"],
 ["無重疊區間","iv","最少要刪掉幾個區間，剩下的才會互不重疊。","依結尾排序，每次留下結尾最早的區間，跟它重疊的就刪掉。"],
+["用最少數量的箭引爆氣球","iv","每顆氣球是數線上的一段範圍 [起點, 終點]，在位置 x 射一箭，會射破所有範圍包含 x 的氣球（剛好碰到邊界也算）；最少要射幾箭才能全部射破。","依結尾排序，第一箭射在最早結束的那顆的結尾，能順便射破最多顆；之後遇到起點「大於」上一箭位置的氣球才補一箭。例如 [1,6]、[2,8]、[7,12]、[10,16]：射在 6 和 12，共 2 箭。",["greedy"]],
 ["跳躍遊戲","greedy","每格的數字代表最多能往前跳幾步，判斷能不能從第一格跳到最後一格。","貪心：一路記錄「目前最遠能到哪」，如果走到的位置超過最遠距離，就代表到不了。"],
+["買賣股票的最佳時機 II","greedy","給你每天的股價，可以買賣很多次，但手上最多只能有一股（可以當天賣掉再買回來）；問總共最多能賺多少。","貪心：只要明天比今天貴，就把這段價差賺起來，全部加總就是答案。例如 7、1、5、3、6、4：賺 1→5 的 4 和 3→6 的 3，共 7；連續上漲 1、2、3 分兩天賺 1 + 1，和一次賺 2 一樣。",["dp1","dp2"]],
 ["加油站","greedy","環狀路線上有幾個加油站，判斷從哪一站出發可以繞完一圈。","貪心：油量一變成負的，就代表前面的起點都不行，直接從下一站重新當起點。"],
 ["爬樓梯","dp1","每次可以爬 1 或 2 階，爬到第 n 階有幾種方法。","到第 i 階 = 從 i−1 階爬 1 步 ＋ 從 i−2 階爬 2 步，所以 dp[i] = dp[i−1] + dp[i−2]，用前面的答案推出後面的。"],
 ["零錢兌換","dp1","用幾種面額的硬幣湊出某個金額，最少需要幾枚。","dp[x] = 湊出金額 x 的最少枚數，每種硬幣 c 都試試 dp[x−c] + 1，取最小。",["knap"]],
@@ -375,6 +380,8 @@ const REC=[
 ["患某種疾病的患者","sqlsel","Patients 表存每位病人的編號、名字和病況代碼 conditions（好幾個代碼用空白隔開，例如 'ACNE DIAB100'）；找出有第一型糖尿病的病人：只要有任何一個代碼是 DIAB1 開頭就算。","只是篩選列，重點在「某個代碼是 DIAB1 開頭」→ 用 LIKE：WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%'，前者抓第一個代碼、後者抓空白後面的代碼；只寫 '%DIAB1%' 會把 SADIAB100 這種中間剛好有 DIAB1 的代碼也算進來。",["sqldate"]],
 ["有趣的電影","sqlord","cinema 表存電影的 id、描述和評分；找出 id 是單數、描述不是 'boring' 的電影，依評分由高到低排列。","篩完條件後重點是「由高到低排」→ 最後加 ORDER BY rating DESC（DESC 才是由大到小）；id 單數可以寫 id % 2 = 1。",["sqlsel","sqlcase"]],
 ["文章瀏覽 I","sqlord","Views 表每一列是「某位讀者看了某位作者的某篇文章」，同一篇可能被看很多次；找出看過自己文章的作者，每位只輸出一次，依編號由小到大排。","WHERE author_id = viewer_id 挑出「自己看自己」的紀錄，同一位作者可能看了好幾次 → SELECT DISTINCT 只留一份，最後 ORDER BY id；少了 DISTINCT，4 號作者看了自己兩次就會出現兩個 4。",["sqlsel","sqlgrp"]],
+["訂單最多的客戶","sqlord","Orders 表每一列是一筆訂單（order_number）和下單的客戶（customer_number）；找出訂單最多的那一位客戶的編號（題目保證只有一位最多）。","「最多的那一位」＝排好順序只拿第一名：先 GROUP BY customer_number 讓每位客戶一組，再 ORDER BY COUNT(*) DESC LIMIT 1，依訂單數由多到少排、只留第一列；少了 DESC 會拿到訂單最少的客戶。",["sqlgrp","sqlagg","sqlsub","sqlwin"]],
+["第N高的薪水","sqlord","Employee 表存每位員工的薪水；給你一個數字 N，找出第 N 高的薪水（薪水一樣算同一名），不到 N 種薪水就回傳 NULL。","由高到低排好、跳過前 N − 1 個、拿一個。以 N = 2 為例：SELECT DISTINCT salary FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET 1，OFFSET 1 就是跳過第 1 名；少了 DISTINCT，薪水 300、300、200 的第 2 高會拿到 300。最後外面再包一層 SELECT ( … )，沒有第 N 高時才會顯示 NULL。",["sqlwin","sqlsub","sqlagg","sqlnull"]],
 ["尋找用戶推薦人","sqlnull","Customer 表存每位客戶和推薦他的人（referee_id，沒有人推薦就是 NULL）；找出「不是被 2 號推薦」的客戶名字，沒有推薦人的也要算。","陷阱在 NULL：referee_id <> 2 遇到 NULL 的結果是「不知道」，那一列會被丟掉，要寫成 referee_id <> 2 OR referee_id IS NULL。",["sqlsel"]],
 ["排名靠前的旅行者","sqlnull","Users 表存每位用戶的 id 和名字，Rides 表存每一趟行程是哪位用戶（user_id）騎的、騎了多遠（distance）；列出每位用戶的總里程，一趟都沒騎過的人要顯示 0，依總里程由大到小排（一樣就依名字）。","陷阱在「沒騎過要顯示 0」：Users LEFT JOIN Rides 再依用戶分組，沒騎過的人那一組只有 NULL，SUM(distance) 的結果是 NULL 不是 0 → 外面包一層 COALESCE(SUM(r.distance), 0)（MySQL 也可寫 IFNULL）；少了它，沒騎過的人會顯示 NULL。",["sqljoin","sqlgrp","sqlagg","sqlcase","sqlord"]],
 ["確認率","sqlnull","Signups 表存每位註冊的用戶，Confirmations 表存他們每次要驗證碼的結果（action 是 'confirmed' 或 'timeout'）；算出每位用戶的確認率（confirmed 次數 ÷ 總次數，四捨五入到小數 2 位），從沒要過驗證碼的人算 0。","陷阱在「沒要過算 0」：Signups LEFT JOIN Confirmations 再依用戶分組，AVG(c.action = 'confirmed') 就是比例；但沒要過的人那一組只有 NULL，AVG 也是 NULL → 寫成 ROUND(COALESCE(AVG(c.action = 'confirmed'), 0), 2)，NULL 換成 0 再取小數 2 位。",["sqljoin","sqlgrp","sqlagg","sqlcase","sqlsub"]],
@@ -442,13 +449,14 @@ const PB=[
 ['組合兩個表','175. 組合兩個表','Person 表存每個人的姓名（personId、firstName、lastName），Address 表存地址（personId、city、state）；列出每個人的姓名和城市、州，沒有地址的人 city 和 state 要顯示 NULL。'],
 ['超過經理收入的員工','181. 超過經理收入的員工','Employee 表存每位員工的 id、名字、薪水和經理的 id（managerId，經理也是這張表裡的員工）；找出薪水比自己經理還高的員工名字。'],
 ['從不訂購的客戶','183. 從不訂購的客戶','Customers 表存每位客戶的 id 和名字，Orders 表存每筆訂單是哪位客戶（customerId）下的；找出一筆訂單都沒下過的客戶名字，輸出欄名叫 Customers。'],
-['排名靠前的旅行者','1407. 排名靠前的旅行者',''],['確認率','1934. 確認率',''],['文章瀏覽 I','1148. 文章瀏覽 I',''],['上級經理已離職的公司員工','1978. 上級經理已離職的公司員工',''],
+['排名靠前的旅行者','1407. 排名靠前的旅行者',''],['確認率','1934. 確認率',''],['文章瀏覽 I','1148. 文章瀏覽 I',''],['訂單最多的客戶','586. 訂單最多的客戶',''],['第N高的薪水','177. 第N高的薪水',''],['上級經理已離職的公司員工','1978. 上級經理已離職的公司員工',''],
 ['分數排名','178. 分數排名','Scores 表存每筆分數，依分數由高到低排出名次：同分同名次，而且名次之間不能有空號（例如 1、1、2，不是 1、1、3）。'],
 ['部門工資最高的員工','184. 部門工資最高的員工','Employee 表存每位員工的名字、薪水和部門編號，Department 表存部門名稱；找出每個部門薪水最高的員工，同薪的人都要列出來。'],
 ['部門工資前三高的所有員工','185. 部門工資前三高的所有員工',''],['患某種疾病的患者','1527. 患某種疾病的患者',''],['合作過至少三次的演員和導演','1050. 合作過至少三次的演員和導演',''],['買下所有產品的客戶','1045. 買下所有產品的客戶',''],['連續出現的數字','180. 連續出現的數字',''],
 ['上升的溫度','197. 上升的溫度','Weather 表存每一天的日期（recordDate）和溫度；找出溫度比「前一天」高的那些日子的 id。id 不一定照日期排，要用日期判斷哪天是前一天。'],
 ['無效的推文','1683. 無效的推文','Tweets 表存每則推文的 tweet_id 和內容；字數超過門檻的推文算「無效」，要列出它們的 tweet_id（LeetCode 原題的門檻是 15 個字，這裡的題目會寫清楚門檻）。'],
 ['修復表中的名字','1667. 修復表中的名字','Users 表存每位使用者的名字，大小寫亂七八糟（例如 aLice、bOB）；把名字改成第一個字大寫、其他小寫，依 user_id 排序輸出。'],
+['二元樹的直徑','543. 二元樹的直徑',''],['用最少數量的箭引爆氣球','452. 用最少數量的箭引爆氣球',''],['買賣股票的最佳時機 II','122. 買賣股票的最佳時機 II',''],
 ['和為 K 的子陣列','560. 和為 K 的子陣列',''],
 ['滑動窗口最大值','239. 滑動窗口最大值',''],
 ['區域和檢索 - 陣列可修改','307. 區域和檢索 - 陣列可修改',''],['計算右側小於當前元素的個數','315. 計算右側小於當前元素的個數',''],
@@ -910,7 +918,7 @@ document.addEventListener('click',e=>{
   if(b=g('#why')){if(L&&L.state==='fb')openGuide(L.curRaw.rec||L.curRaw.fade?L.curRaw.u:L.curRaw[0],'explain',explainHead());return}
   if(b=g('#langB')){const cnt=(c,l)=>Q.filter(q=>COURSES[c].sec.some(([,us])=>us.includes(q[0]))&&(!q[6]||q[6]===l)).length;
     const PICK=[['algo','cpp','C++','#4a6cf7','演算法・C++'],['algo','py','Py','#2f9e6e','演算法・Python'],['sql','','SQL','#e8590c','SQL'],['xl','','XL','#1d6f42','Excel']];
-    $('langOpts').innerHTML=PICK.map(([c,l,bd,col,nm])=>{const on=S.course===c&&(c!=='algo'||S.lang===l),n=cnt(c,l||c),sub=LANGS[l||c].sub;return `<button class="lopt ${on?'on':''}" data-course="${c}" data-lang="${l}"><span class="lbadge" style="background:${col}">${bd}</span><span style="flex:1"><b>${nm}</b><small style="display:block">${sub}</small><small>${n?n+' 題':'準備中，先放上關卡路徑'}</small></span>${on?'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--yd)"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':''}</button>`}).join('');$('langS').classList.add('on');return}
+    $('langOpts').innerHTML=PICK.map(([c,l,bd,col,nm])=>{const on=S.course===c&&(c!=='algo'||S.lang===l),n=cnt(c,l||c),sub=LANGS[l||c].sub;return `<button class="lopt ${on?'on':''}" data-course="${c}" data-lang="${l}"><span class="lbadge" style="background:${col}">${bd}</span><span style="flex:1"><b>${nm}</b><small style="display:block">${sub}</small><small>${n?n+' 題':'準備中，先放上關卡路徑'}</small></span>${on?'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--yt)"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':''}</button>`}).join('');$('langS').classList.add('on');return}
   if(b=g('[data-course]')){const c=b.dataset.course,was=S.course;if(b.dataset.lang)S.lang=b.dataset.lang;setCourse(c);save();$('langS').classList.remove('on');$('say').dataset.set='';renderHome();try{scrollTo(0,0)}catch(e){}
     say(c==='algo'?(was==='algo'?'切換到 '+LANGS[S.lang].name+'！程式碼題會用 '+LANGS[S.lang].name+' 出。':'回到演算法課程，用 '+LANGS[S.lang].name+' 出題！'):CU.some(([k])=>avail(k))?'切換到 '+COURSES[c].name+' 課程！':COURSES[c].name+' 課程還在準備中，關卡會陸續開放！');return}
   if(b=g('#langX')||(e.target.id==='langS'&&e.target)){$('langS').classList.remove('on');return}

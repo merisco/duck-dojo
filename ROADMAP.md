@@ -11,7 +11,8 @@
 標記：【大】一次執行只做這一項；【小】一次執行最多可做 3 項。使用者提出的需求優先。
 
 依學習研究排序（見下方「設計依據」）：
-- [ ] 【小】SQL「排序與 LIMIT」補 1～2 題辨識模式題：理由是其他關卡都補到 3 題以上後，這關只剩 2 題，最容易重複
+- [ ] 【小】演算法辨識模式（REC）說明裡的做法也加上自動驗證（用 LeetCode 範例跑、重要的和暴力解比對）：理由是 SQL、Excel 的說明都已自動驗證（Excel 那次真的抓到一個錯），演算法這約 70 題目前只靠人工看
+- [ ] 【小】演算法其他只有 2 題辨識模式題的關卡（字典樹、單調佇列、併查集、最短路徑、背包 DP、位元運算、線段樹、字串匹配、狀態壓縮 DP）各補 1 題，先做 Medium 常考的併查集、位元運算、背包 DP：理由是題目太少容易背答案，而不是真的認出模式
 - [ ] 【小】Scriptable 畫面頂端與 Scriptable 本身的關閉／分享按鈕重疊的問題：首頁已改為固定頂端列，課程與教學頁仍需在實機確認
 
 ## 設計依據（學習研究）
@@ -28,6 +29,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- 2026-12-15 三個【小】：(1) SQL「排序與 LIMIT」補 2 題辨識模式題：LeetCode 586 訂單最多的客戶（GROUP BY＋ORDER BY COUNT(*) DESC LIMIT 1）、177 第N高的薪水（DISTINCT＋LIMIT 1 OFFSET N − 1，外面包一層 SELECT 才會是 NULL），這關原本的 2 題都沒用到 LIMIT；tools/check_rec.py 用 LeetCode 範例實跑，並確認少 DESC、少 DISTINCT、沒包外層 SELECT 都會錯。(2)（自選：Medium 最常考、卻各只有 2 題）二元樹補 543 二元樹的直徑、區間補 452 用最少數量的箭引爆氣球、貪心補 122 買賣股票的最佳時機 II，PB 補題目背景；說明的做法用 Python 寫出來跑 LeetCode 範例，再用 1500 組隨機資料和暴力解比對全部一致（這段是一次性腳本，自動化列入待辦）。(3)（自選：截圖時發現，每題都會看到）答對／答錯回饋的標題與「看詳解」連結對比只有 3.3～3.9、淺色模式的黃色小標約 2.4，加文字專用色 --okt／--not／--yt（light-dark），最低提高到 5.03；tools/check.py 新增對比檢查（至少 4.5，且不准再把 okd／nod／yd 當文字色），變異測試 2 種都會擋。Playwright 375×760 淺色／深色截圖首頁、5 題的出題與回饋、教學頁，沒有橫向捲動
 - [x] 2026-12-15 SQL「SELECT 與 WHERE」「GROUP BY 與 HAVING」「子查詢」各補 1 題辨識模式題：患某種疾病的患者（LIKE 的開頭／空白後陷阱）、合作過至少三次的演員和導演（兩欄一起 GROUP BY）、買下所有產品的客戶（HAVING COUNT(DISTINCT) 對子查詢的總數），tools/check_rec.py 用 LeetCode 範例實跑並確認錯誤寫法真的會錯
 - 2026-12-15 【小】SQL「視窗函數」關卡補辨識模式題：src/web.html 的 REC 新增 LeetCode 185 部門工資前三高的所有員工（DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC)，名次 <= 3；說明 RANK 遇同薪會跳號漏掉第三種薪水，排除 sqljoin、sqlsub）、180 連續出現的數字（LAG(num, 1)／LAG(num, 2) OVER (ORDER BY id) 比前兩列＋DISTINCT，排除 sqljoin），PB 補兩題題目背景；tools/check_rec.py 補兩筆 CASES，用 LeetCode 範例實跑（180 另加一組連續四次的資料，確認少了 DISTINCT 會錯；185 確認 RANK 會漏掉 Will）
 - 2026-12-14 【小】SQL「NULL 與條件」關卡補辨識模式題：src/web.html 的 REC 新增 LeetCode 1407 排名靠前的旅行者（沒騎過 SUM 是 NULL → COALESCE(SUM(r.distance), 0)）、1934 確認率（沒要過驗證碼 AVG 是 NULL → ROUND(COALESCE(AVG(...), 0), 2)），PB 補兩題題目背景；兩題都要 JOIN／分組，排除 sqljoin、sqlgrp、sqlagg、sqlcase 與 sqlord／sqlsub 當錯誤選項。tools/check_rec.py 用 LeetCode 範例實跑（1407 → Donald 0；1934 → 6 號 0、2 號 0.5），也確認少了 COALESCE 會出現 NULL
