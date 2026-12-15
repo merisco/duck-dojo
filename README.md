@@ -36,6 +36,7 @@
 ## 辨識模式
 `src/web.html` 的 `REC`：`[題名或情境, 關卡, 這題在問什麼, 為什麼用這個方法, 其實也解得出來的關卡?]`，上課時出「最適合用哪個模式／哪一關學的方法？」，錯誤選項從同一門課的關卡挑、不會挑到第 5 欄。SQL 用 LeetCode 題名（題目文字提到時一樣要有 `PB`），Excel 用工作情境（不算 LeetCode 題名）。
 - SQL 的 REC 說明裡寫出的 SQL，要在 `tools/check_rec.py` 的 `CASES` 補一筆：說明裡的 SQL 片段（`frag`，要原封不動出現在說明裡）、照說明寫成的完整查詢、LeetCode 範例資料與答案，說明提到「這樣寫會錯」的寫法也列進 `wrong`（範例要看得出差別，看不出來就自己加一組資料）。推送前用 `sqlrun.py` 實際執行，漏補或結果不對都會擋
+- 演算法的 REC 要在 `tools/check_rec_algo.py` 補一筆 `case(...)`：說明裡的關鍵句（`frag`，要原封不動出現在說明裡）、照說明寫成的 Python 解法、LeetCode 範例、隨機小資料與暴力解（每題比對 400 組，暴力解不能和解法用同一個想法），說明提到「這樣寫會錯」的寫法列進 `wrong`。`-v` 印出每一題
 - Excel 的 REC 要在 `tools/check_rec.py` 的 `XL_CASES` 補一筆：說明寫出的每個 `=公式` 都要列進 `frag`，放在用說明例子做成的小表格上（`t`、`f`、`want`）用 `xlrun.py` 實際計算，說明提到的錯誤寫法列進 `wrong`；說明沒有公式（例如樞紐分析表）寫 `none`。`python3 tools/check_rec.py xl` 只跑 Excel
 
 ## 大單元
