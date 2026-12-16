@@ -13,50 +13,24 @@
 - 說明卡（demo.fdesc，沒有就用 demo.zh＋inp）不能出現挖空的函數／關鍵字名稱（例如 SUMIF），不然等於直接給答案
 - -v 會印出每個錯誤選項代回去的結果，寫「為什麼」時照實寫
 """
-import json, re, pathlib, subprocess, sys, tempfile, hashlib, os
+import json, re, pathlib, sys, os
 from concurrent.futures import ThreadPoolExecutor
 root = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root/'tools'))
 from sqlrun import run_sql
+from runcode import run as run_code, make_pch
 from xlrun import parse as xl_parse, shift as xl_shift, calc_many as xl_calc, _cut as xl_cut
 G = json.loads((root/'guide.json').read_text())
 V = '-v' in sys.argv
 ONLY = [a for a in sys.argv[1:] if not a.startswith('-')]   # 只檢查代號以這些開頭的關卡（例如 xl），改資料時比較快；推送前要全部跑
-tmp = pathlib.Path(tempfile.mkdtemp(prefix='duck_fade_'))
 errs = []
 
-# 範例都用 #include <bits/stdc++.h>，每次重新解析要 1 秒多；先做成預編譯標頭（編譯選項要完全相同 g++ 才會用），
-# 每個選項的編譯時間約剩三分之一。範例原本的 #include 還在，所以程式內容與檢查結果不變；做不出來就照原本的方式編譯
-CXX = ['-std=c++17', '-O0', '-fsanitize=address,undefined', '-fno-sanitize-recover=all']
-def make_pch():
-    h = tmp/'pch.h'; h.write_text('#include <bits/stdc++.h>\n')
-    r = subprocess.run(['g++', *CXX, '-x', 'c++-header', '-o', str(h) + '.gch', str(h)], capture_output=True, text=True)
-    return ['-include', str(h)] if r.returncode == 0 else []
-PCH = []
-
 def run(lang, code):
-    """回傳 (狀態, 輸出)：狀態 ok／compile／runtime／timeout"""
+    """C++／Python 交給 runcode.py；SQL 用 sqlrun.py"""
     if lang == 'sql':
         try: return 'ok', (run_sql(code) or '').strip()
         except Exception as ex: return 'runtime', str(ex)[:160]
-    h = hashlib.sha1((lang + code).encode()).hexdigest()[:16]
-    d = tmp/h; d.mkdir(exist_ok=True)
-    try:
-        if lang == 'cpp':
-            (d/'a.cpp').write_text(code)
-            c = subprocess.run(['g++', *CXX, *(PCH if re.match(r'#include <bits/stdc\+\+\.h>\n', code) else []), '-o', str(d/'a'), str(d/'a.cpp')], capture_output=True, text=True, timeout=120)
-            if c.returncode: return 'compile', c.stderr.strip().split('\n')[0][:160]
-            r = subprocess.run([str(d/'a')], capture_output=True, text=True, timeout=2, env={**os.environ, 'ASAN_OPTIONS': 'detect_leaks=0'})
-        else:
-            (d/'a.py').write_text(code)
-            r = subprocess.run(['python3', '-I', str(d/'a.py')], capture_output=True, text=True, timeout=2)
-    except subprocess.TimeoutExpired:
-        return 'timeout', '超過 2 秒（無窮迴圈）'
-    if r.returncode:
-        last = [l for l in r.stderr.strip().split('\n') if l.strip()]
-        msg = next((l for l in last if 'ERROR' in l or 'runtime error' in l), last[-1] if last else '')
-        return 'runtime', (r.stdout.strip() + ' ｜ ' if r.stdout.strip() else '') + msg.strip()[:160]
-    return 'ok', r.stdout.strip()
+    return run_code(lang, code)
 
 def sql_query_start(code):
     """建表敘述（CREATE／INSERT …;）結束之後的位置；手機上的挖空練習只顯示這之後的查詢（和 src/web.html 的 fadeCrop 一致）"""
@@ -152,7 +126,7 @@ def xl_expect(u):
     return '／'.join(f'{c[3]} → {lines[i].rsplit(" → ", 1)[1]}' for i, c in enumerate(d['chk']) if c[1] == src and c[2] == f and i < len(lines))
 
 xi = [n for n, j in enumerate(jobs) if j[1] == 'xl']
-if any(j[1] == 'cpp' for j in jobs): PCH = make_pch()
+if any(j[1] == 'cpp' for j in jobs): make_pch()
 with ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 2)) as ex:
     res = list(ex.map(lambda j: ('skip', '') if j[1] == 'xl' else run(j[1], j[4]), jobs))
 if xi:

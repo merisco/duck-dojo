@@ -12,6 +12,7 @@ PAGES = 4   # 同時開幾個頁面
 class Stop(Exception): pass
 import re as _re, json as _js, pathlib as _pl
 # 頁面的 const／let 在區塊裡拿不到：課程順序、關卡名稱、REC 從原始碼讀出來傳進去
+sys.argv[2] = str(_pl.Path(sys.argv[2]).resolve())   # README 教的是相對路徑 dist/web.html，file:// 網址要絕對路徑
 _src = _pl.Path(sys.argv[2]).read_text()
 _U = dict(_re.findall(r"\['(\w+)','([^']+)'\]", _src[_src.index('const U=['):_src.index('const UN=')]))
 _order = [k for sec in _re.findall(r"\[\'[^']+\',\[([^\]]+)\]\]", _re.search(r"algo:\{name:'[^']+',sec:(.*)\}", _src).group(1)) for k in _re.findall(r"'(\w+)'", sec)]
