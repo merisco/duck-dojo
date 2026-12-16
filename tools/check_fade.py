@@ -25,6 +25,15 @@ ONLY = [a for a in sys.argv[1:] if not a.startswith('-')]   # 只檢查代號以
 tmp = pathlib.Path(tempfile.mkdtemp(prefix='duck_fade_'))
 errs = []
 
+# 範例都用 #include <bits/stdc++.h>，每次重新解析要 1 秒多；先做成預編譯標頭（編譯選項要完全相同 g++ 才會用），
+# 每個選項的編譯時間約剩三分之一。範例原本的 #include 還在，所以程式內容與檢查結果不變；做不出來就照原本的方式編譯
+CXX = ['-std=c++17', '-O0', '-fsanitize=address,undefined', '-fno-sanitize-recover=all']
+def make_pch():
+    h = tmp/'pch.h'; h.write_text('#include <bits/stdc++.h>\n')
+    r = subprocess.run(['g++', *CXX, '-x', 'c++-header', '-o', str(h) + '.gch', str(h)], capture_output=True, text=True)
+    return ['-include', str(h)] if r.returncode == 0 else []
+PCH = []
+
 def run(lang, code):
     """回傳 (狀態, 輸出)：狀態 ok／compile／runtime／timeout"""
     if lang == 'sql':
@@ -35,7 +44,7 @@ def run(lang, code):
     try:
         if lang == 'cpp':
             (d/'a.cpp').write_text(code)
-            c = subprocess.run(['g++', '-std=c++17', '-O0', '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-o', str(d/'a'), str(d/'a.cpp')], capture_output=True, text=True, timeout=120)
+            c = subprocess.run(['g++', *CXX, *(PCH if re.match(r'#include <bits/stdc\+\+\.h>\n', code) else []), '-o', str(d/'a'), str(d/'a.cpp')], capture_output=True, text=True, timeout=120)
             if c.returncode: return 'compile', c.stderr.strip().split('\n')[0][:160]
             r = subprocess.run([str(d/'a')], capture_output=True, text=True, timeout=2, env={**os.environ, 'ASAN_OPTIONS': 'detect_leaks=0'})
         else:
@@ -143,6 +152,7 @@ def xl_expect(u):
     return '／'.join(f'{c[3]} → {lines[i].rsplit(" → ", 1)[1]}' for i, c in enumerate(d['chk']) if c[1] == src and c[2] == f and i < len(lines))
 
 xi = [n for n, j in enumerate(jobs) if j[1] == 'xl']
+if any(j[1] == 'cpp' for j in jobs): PCH = make_pch()
 with ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 2)) as ex:
     res = list(ex.map(lambda j: ('skip', '') if j[1] == 'xl' else run(j[1], j[4]), jobs))
 if xi:

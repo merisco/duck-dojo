@@ -51,6 +51,7 @@
 
 ## 開發
 - 推送前一律執行 `python3 tools/check.py`（驗證、建置、語法、模擬 Scriptable、瀏覽器實際上一堂課）
+- 瀏覽器測試在 `tools/smoke.py`，分成幾個情境同時跑（`sql`、`excel`、`algo1`～`algo4`、`width`、`home`）；每個情境用全新的頁面，需要的進度自己先寫進 localStorage，不能依賴別的情境。改畫面時可以只跑一個：`python3 tools/smoke.py $(which google-chrome) dist/web.html excel`（推送前仍要跑完整的 check.py）
 - 手機寬度（375）上，SQL／Excel 教學的程式碼框不能需要左右捲動（check.py 逐行量測）：長說明放上一行、「往下拉 →」後面換行、長運算式與 CREATE TABLE 拆行
 - 改善清單見 ROADMAP.md，更新紀錄見 CHANGELOG.md
 - `src/web.html`：網頁版原始碼（題目由 build 注入）
