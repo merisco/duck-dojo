@@ -27,6 +27,18 @@ PYLIST = ('class L:\n    def __init__(self, val, next=None):\n        self.val, 
 RND = 'import random\nrandom.seed(7)\n'
 # 隨機小樹
 RTREE = RND + 'def rt(d):\n    return N(random.randint(0, 9), rt(d - 1), rt(d - 1)) if d and random.random() < .75 else None\n'
+# 隨機二元搜尋樹（值不重複）；鍵是內容，方便直接列舉
+RBST = RND+'def bst(a):\n    t = None\n    for x in a:\n        t = ins(t, x)\n    return t\ndef ins(t, x):\n    if not t: return N(x)\n    if x < t.val: t.left = ins(t.left, x)\n    else: t.right = ins(t.right, x)\n    return t\n'
+UFC = H+'vector<int> parent, sz;\nint find(int x) { return parent[x] == x ? x : parent[x] = find(parent[x]); }\nvoid init(int n) { parent.resize(n); iota(parent.begin(), parent.end(), 0); sz.assign(n, 1); }\n'
+UFCU = UFC+'bool unite(int a, int b) { a = find(a); b = find(b); if (a == b) return false; parent[b] = a; return true; }\n'
+UFP = 'def init(n):\n    global parent, sz\n    parent, sz = list(range(n)), [1] * n\ndef find(x):\n    while parent[x] != x: x = parent[x]\n    return x\n'
+UFPU = UFP+'def union(a, b):\n    a, b = find(a), find(b)\n    if a == b: return False\n    parent[b] = a\n    return True\n'
+# 慢慢擴散：每個點屬於哪一組（不用併查集）
+COMP = 'def comp(n, es):\n    g = list(range(n))\n    for _ in range(n):\n        for a, b in es: g[a] = g[b] = min(g[a], g[b])\n    return g\n'
+DJC = H+'using P = pair<int, int>;\nvector<vector<P>> adj;\nvoid e(int a, int b, int w) { adj[a].push_back({b, w}); adj[b].push_back({a, w}); }\n'
+DJP = 'import heapq, math\ndef mk(n, es):\n    adj = [[] for _ in range(n)]\n    for a, b, w in es: adj[a].append((b, w)); adj[b].append((a, w))\n    return adj\n'
+# 列出每一條不重複走同一點的路，回傳 (邊長清單, 路徑)
+PATHS = 'def paths(adj, u, t, seen=()):\n    seen += (u,)\n    if u == t:\n        yield [], list(seen)\n        return\n    for v, w in adj[u]:\n        if v not in seen:\n            for ws, p in paths(adj, v, t, seen): yield [w] + ws, p\ndef rg():\n    n = random.randint(2, 5)\n    return n, [(a, b, random.randint(1, 4)) for a in range(n) for b in range(a) if random.random() < .7]\n'
 CASES = [
  ('two', '每個數最多留 2 個', {
    'cpp': H + 'int f(vector<int>& nums) {\n{code}\n}\nint main() { vector<int> a = {1, 1, 1, 2, 2, 3}; int k = f(a); for (int i = 0; i < k; i++) cout << a[i] << " "; }\n',
@@ -244,6 +256,96 @@ CASES = [
    'py': 'def f(nums):\n    n, res, path = len(nums), [], []\n    def bt(start):\n{code8}\n    bt(0)\n    return res\nprint(len(f([1, 2, 2])))\n'},
   '6', {'*': {'0': '4', 'start + 1': '7', 'n - 1': '8'}},
   RND + 'for _ in range(400):\n    a = sorted(random.randint(0, 3) for _ in range(random.randint(0, 7)))\n    w = sorted({tuple(x for i, x in enumerate(a) if m >> i & 1) for m in range(1 << len(a))})\n    assert sorted(map(tuple, f(a))) == w\n'),
+ ('prefix', '整塊長方形', {
+   'cpp': H + 'int f(vector<vector<int>> g, int r1, int c1, int r2, int c2) {\nint m = g.size(), n = g[0].size(); vector<vector<int>> P(m + 1, vector<int>(n + 1));\nfor (int i = 0; i < m; i++) for (int j = 0; j < n; j++) P[i+1][j+1] = g[i][j] + P[i][j+1] + P[i+1][j] - P[i][j];\n{code}\n}\nint main() { cout << f({{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}, 1, 1, 2, 2); }\n',
+   'py': 'def f(g, r1, c1, r2, c2):\n    m, n = len(g), len(g[0])\n    P = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m):\n        for j in range(n): P[i+1][j+1] = g[i][j] + P[i][j+1] + P[i+1][j] - P[i][j]\n{code4}\nprint(f([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 1, 1, 2, 2))\n'},
+  '28', {'*': {'P[r1+1][c1+1]': '39', 'P[r2][c2]': '39', '0': '27'}},
+  RND + 'for _ in range(400):\n    m, n = random.randint(1, 5), random.randint(1, 5)\n    g = [[random.randint(-9, 9) for _ in range(n)] for _ in range(m)]\n    a, b = sorted(random.choices(range(m), k=2)); c, d = sorted(random.choices(range(n), k=2))\n    assert f(g, a, c, b, d) == sum(g[i][j] for i in range(a, b + 1) for j in range(c, d + 1))\n'),
+ ('prefix', '和是 k 的倍數', {
+   'cpp': H + 'int f(vector<int> nums, int k) {\n{code}\n}\nint main() { cout << f({4, 5, 0, -2, -3, 1}, 5); }\n',
+   'py': 'from collections import defaultdict\ndef f(nums, k):\n{code4}\nprint(f([4, 5, 0, -2, -3, 1], 5))\n'},
+  '7', {'*': {'r - k': '0', 'k - r': '0', '0': '6'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(-6, 6) for _ in range(random.randint(0, 9))]\n    k = random.randint(2, 6)\n    assert f(a, k) == sum(sum(a[i:j]) % k == 0 for i in range(len(a)) for j in range(i + 1, len(a) + 1))\n'),
+ ('prefix', '0 和 1 一樣多', {
+   'cpp': H + 'int f(vector<int> nums) {\nint n = nums.size();\n{code}\n}\nint main() { cout << f({0, 1}) << " " << f({1, 1, 0, 0}); }\n',
+   'py': 'def f(nums):\n{code4}\nprint(f([0, 1]), f([1, 1, 0, 0]))\n'},
+  '2 4', {'*': {'0': '1 3', '1': '0 2', '-2': '3 5'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(0, 1) for _ in range(random.randint(0, 10))]\n    assert f(a) == max([j - i for i in range(len(a)) for j in range(i + 1, len(a) + 1) if 2 * sum(a[i:j]) == j - i], default=0)\n'),
+ ('mq', '最大值和最小值最多差 limit', {
+   'cpp': H + 'int f(vector<int> nums, int limit) {\nint n = nums.size(); deque<int> mx, mn;\nauto top = [&](deque<int>& q) { return q.empty() ? 0 : nums[q.front()]; };\nauto push = [&](int i) { while (!mx.empty() && nums[mx.back()] <= nums[i]) mx.pop_back(); mx.push_back(i); while (!mn.empty() && nums[mn.back()] >= nums[i]) mn.pop_back(); mn.push_back(i); };\nauto pop = [&](int i) { if (!mx.empty() && mx.front() == i) mx.pop_front(); if (!mn.empty() && mn.front() == i) mn.pop_front(); };\n{code}\n}\nint main() { cout << f({1, 6, 2, 7}, 4); }\n',
+   'py': 'from collections import deque\ndef f(nums, limit):\n    n, mx, mn = len(nums), deque(), deque()\n    def top(q): return nums[q[0]] if q else 0\n    def push(i):\n        while mx and nums[mx[-1]] <= nums[i]: mx.pop()\n        mx.append(i)\n        while mn and nums[mn[-1]] >= nums[i]: mn.pop()\n        mn.append(i)\n    def pop(i):\n        if mx and mx[0] == i: mx.popleft()\n        if mn and mn[0] == i: mn.popleft()\n{code4}\nprint(f([1, 6, 2, 7], 4))\n'},
+  '2', {'*': {'nums[l]': '3', 'nums[r]': '4', '0': '1'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(1, 9) for _ in range(random.randint(0, 9))]\n    k = random.randint(0, 6)\n    assert f(a, k) == max([j - i for i in range(len(a)) for j in range(i + 1, len(a) + 1) if max(a[i:j]) - min(a[i:j]) <= k], default=0)\n'),
+ ('mq', '每次往前跳 1～k 格', {
+   'cpp': H + 'int f(vector<int> nums, int k) {\nint n = nums.size();\n{code}\n}\nint main() { cout << f({5, -1, -2, -4, 3}, 2); }\n',
+   'py': 'from collections import deque\ndef f(nums, k):\n    n = len(nums)\n{code4}\nprint(f([5, -1, -2, -4, 3], 2))\n'},
+  '6', {'*': {'i - k + 1': '1', 'i - k - 1': '7', 'i - 1': '1'}},
+  RND + 'def b(a, k, i=0):\n    return a[i] + max([b(a, k, j) for j in range(i + 1, min(len(a), i + k + 1))], default=0)\nfor _ in range(400):\n    a = [random.randint(-9, 9) for _ in range(random.randint(1, 9))]\n    k = random.randint(1, 4)\n    assert f(a, k) == b(a, k)\n'),
+ ('mq', '和至少 k', {
+   'cpp': H + 'int f(vector<int> a, int k) {\nint n = a.size(); vector<int> pre(n + 1); for (int i = 0; i < n; i++) pre[i + 1] = pre[i] + a[i];\ndeque<int> dq; int ans = n + 1;\n{code}\nreturn ans > n ? -1 : ans; }\nint main() { cout << f({2, -1, 3}, 3); }\n',
+   'py': 'from collections import deque\ndef f(a, k):\n    n, pre = len(a), [0]\n    for x in a: pre.append(pre[-1] + x)\n    dq, ans = deque(), n + 1\n{code4}\n    return -1 if ans > n else ans\nprint(f([2, -1, 3], 3))\n'},
+  '1', {'*': {'<=': '-1', '<': '-1', '==': '3'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(-5, 6) for _ in range(random.randint(1, 9))]\n    k = random.randint(1, 12)\n    assert f(a, k) == min([j - i for i in range(len(a)) for j in range(i + 1, len(a) + 1) if sum(a[i:j]) >= k], default=-1)\n'),
+ ('bst', '最小的數', {
+   'cpp': NODE + 'int f(TreeNode* node, int target) {\n{code}\n}\nint main() { cout << f(N(8, N(3, N(1), N(6)), N(10)), 5); }\n',
+   'py': PYNODE + 'def f(node, target):\n{code4}\nprint(f(N(8, N(3, N(1), N(6)), N(10)), 5))\n'},
+  '6', {'cpp': {'node->right': '10', 'nullptr': '8', 'node': '錯誤'}, 'py': {'node.right': '10', 'None': '8', 'node': '錯誤'}},
+  RBST + 'for _ in range(400):\n    a = random.sample(range(20), random.randint(0, 9))\n    t = random.randint(0, 20)\n    assert f(bst(a), t) == min([x for x in a if x >= t], default=-1)\n'),
+ ('bst', '分開的地方', {
+   'cpp': NODE + 'int f(TreeNode* node, int p, int q) {\n{code}\n}\nint main() { TreeNode* t = N(6, N(2, N(0), N(4)), N(8, N(7), N(9))); cout << f(t, 2, 8) << " " << f(t, 9, 7); }\n',
+   'py': PYNODE + 'def f(node, p, q):\n{code4}\nt = N(6, N(2, N(0), N(4)), N(8, N(7), N(9)))\nprint(f(t, 2, 8), f(t, 9, 7))\n'},
+  '6 8', {'*': {'min(p, q)': '2 7', 'p': '2 8', 'q': '6 7'}},
+  RBST + 'def path(t, x):\n    if not t: return []\n    if t.val == x: return [x]\n    r = path(t.left, x) or path(t.right, x)\n    return [t.val] + r if r else []\nfor _ in range(400):\n    a = random.sample(range(20), random.randint(2, 9))\n    p, q = random.sample(a, 2); t = bst(a)\n    assert f(t, p, q) == [x for x, y in zip(path(t, p), path(t, q)) if x == y][-1]\n'),
+ ('bst', 'lo～hi 之間', {
+   'cpp': NODE + '{code}\nint main() { cout << f(N(5, N(2, N(1), N(4)), N(8)), 3, 6); }\n',
+   'py': PYNODE + '{code}\nprint(f(N(5, N(2, N(1), N(4)), N(8)), 3, 6))\n'},
+  '9', {'cpp': {'go(t->left)': '5', '0': '5', 't->val': '7'}, 'py': {'go(t.left)': '5', '0': '5', 't.val': '7'}},
+  RBST + 'for _ in range(400):\n    a = random.sample(range(20), random.randint(0, 9))\n    lo, hi = sorted(random.choices(range(20), k=2))\n    assert f(bst(a), lo, hi) == sum(x for x in a if lo <= x <= hi)\n'),
+ ('trie', '可以代表任何一個字母', {
+   'cpp': H + 'struct Node { Node* child[26] = {}; bool end = false; };\n{code}\nbool f(vector<string> ws, string q) { Node* root = new Node(); for (string& w : ws) { Node* p = root; for (char c : w) { if (!p->child[c - 97]) p->child[c - 97] = new Node(); p = p->child[c - 97]; } p->end = true; } return dfs(root, q, 0); }\nint main() { for (string q : {"b.d", ".", ".."}) cout << f({"bad", "a"}, q) << " "; }\n',
+   'py': '{code}\ndef f(ws, q):\n    root = {}\n    for w in ws:\n        p = root\n        for c in w: p = p.setdefault(c, {})\n        p["$"] = True\n    return dfs(root, q, 0)\nprint(*[int(f(["bad", "a"], q)) for q in ["b.d", ".", ".."]])\n'},
+  '1 1 0', {'cpp': {'i': '0 0 0', '0': '0 0 0', 'w.size()': '0 1 1'}, 'py': {'i': '0 0 0', '0': '0 0 0', 'len(w)': '0 1 1'}},
+  RND + 'for _ in range(400):\n    ws = ["".join(random.choices("abc", k=random.randint(1, 4))) for _ in range(random.randint(1, 5))]\n    q = "".join(random.choices("abc..", k=random.randint(1, 4)))\n    assert f(ws, q) == any(len(w) == len(q) and all(y in (x, ".") for x, y in zip(w, q)) for w in ws)\n'),
+ ('trie', '最短的字根', {
+   'cpp': H + 'struct Node { Node* child[26] = {}; bool end = false; };\nstring f(vector<string> ws, string w) { Node* root = new Node(); for (string& x : ws) { Node* p = root; for (char c : x) { if (!p->child[c - 97]) p->child[c - 97] = new Node(); p = p->child[c - 97]; } p->end = true; }\n{code}\n}\nint main() { cout << f({"cat", "catt"}, "cattle"); }\n',
+   'py': 'def f(ws, w):\n    root = {}\n    for x in ws:\n        p = root\n        for c in x: p = p.setdefault(c, {})\n        p["$"] = True\n{code4}\nprint(f(["cat", "catt"], "cattle"))\n'},
+  'cat', {'cpp': {'i': 'ca', 'i - 1': 'c', 'w.size()': 'cattle'}, 'py': {'i': 'ca', 'i - 1': 'c', 'len(w)': 'cattle'}},
+  RND + 'for _ in range(400):\n    ws = ["".join(random.choices("ab", k=random.randint(1, 4))) for _ in range(random.randint(1, 4))]\n    w = "".join(random.choices("ab", k=random.randint(1, 6)))\n    assert f(ws, w) == min([x for x in ws if w.startswith(x)] + [w], key=len)\n'),
+ ('trie', '同一個商品再放一次', {
+   'cpp': H + 'struct Node { Node* child[26] = {}; int sum = 0; };\nNode* root = new Node(); unordered_map<string, int> old;\nvoid put(string w, int val) {\n{code}\n}\nint q(string p) { Node* x = root; for (char c : p) { x = x->child[c - 97]; if (!x) return 0; } return x->sum; }\nint main() { put("app", 3); put("apple", 2); cout << q("ap") << " "; put("app", 5); cout << q("ap"); }\n',
+   'py': 'from collections import defaultdict\nclass Node:\n    def __init__(self): self.child, self.sum = {}, 0\nroot, old = Node(), defaultdict(int)\ndef put(w, val):\n{code4}\ndef q(p):\n    x = root\n    for c in p:\n        if c not in x.child: return 0\n        x = x.child[c]\n    return x.sum\nput("app", 3); put("apple", 2)\na = q("ap"); put("app", 5)\nprint(a, q("ap"))\n'},
+  '5 7', {'*': {'val': '5 10', 'val + old[w]': '5 13', 'old[w]': '0 3'}},
+  RND + 'for _ in range(400):\n    root, old, d = Node(), defaultdict(int), {}\n    for _ in range(random.randint(1, 8)):\n        w, v = "".join(random.choices("ab", k=random.randint(1, 3))), random.randint(1, 9)\n        put(w, v); d[w] = v\n        p = "".join(random.choices("ab", k=random.randint(1, 3)))\n        assert q(p) == sum(v for w, v in d.items() if w.startswith(p))\n'),
+ ('uf', '最少要搬幾條線', {
+   'cpp': UFCU + 'int f(int n, vector<vector<int>> edges) {\ninit(n);\n{code}\n}\nint main() { cout << f(6, {{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}}); }\n',
+   'py': UFPU + 'def f(n, edges):\n    init(n)\n{code4}\nprint(f(6, [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3)]))\n'},
+  '2', {'*': {'groups': '3', 'n - groups': '3', 'n - 1': '5'}},
+  COMP + RND + 'for _ in range(400):\n    n = random.randint(1, 6)\n    es = [(a, b) for a in range(n) for b in range(a) if random.random() < .5]\n    assert f(n, es) == (-1 if len(es) < n - 1 else len(set(comp(n, es))) - 1)\n'),
+ ('uf', '最大的一組有幾個人', {
+   'cpp': UFC + 'int f(int n, vector<vector<int>> edges) {\ninit(n);\n{code}\n}\nint main() { cout << f(5, {{0, 1}, {0, 2}, {3, 4}, {2, 4}}); }\n',
+   'py': UFP + 'def f(n, edges):\n    init(n)\n{code4}\nprint(f(5, [(0, 1), (0, 2), (3, 4), (2, 4)]))\n'},
+  '5', {'*': {'1': '4', 'sz[b]': '4', 'sz[ra]': '8'}},
+  COMP + RND + 'for _ in range(400):\n    n = random.randint(1, 8)\n    es = [(a, b) for a in range(n) for b in range(a) if random.random() < .25]\n    random.shuffle(es); g = comp(n, es)\n    assert f(n, es) == max(g.count(x) for x in g)\n'),
+ ('uf', '全部連通最少花多少', {
+   'cpp': UFCU + 'int f(int n, vector<array<int, 3>> edges) {\ninit(n); sort(edges.begin(), edges.end());\n{code}\n}\nint main() { cout << f(3, {{1, 0, 1}, {2, 1, 2}, {4, 0, 2}}); }\n',
+   'py': UFPU + 'def f(n, edges):\n    init(n)\n    edges = sorted(edges)\n{code4}\nprint(f(3, [(1, 0, 1), (2, 1, 2), (4, 0, 2)]))\n'},
+  '3', {'cpp': {'!unite(u, v)': '4', 'u != v': '7', 'find(u) != v': '7'}, 'py': {'not union(u, v)': '4', 'u != v': '7', 'find(u) != v': '7'}},
+  COMP + RND + 'from itertools import combinations\nfor _ in range(400):\n    n = random.randint(1, 5)\n    es = [(random.randint(1, 9), a, b) for a in range(n) for b in range(a) if random.random() < .6 or b == a - 1]\n    assert f(n, es) == min(sum(w for w, _, _ in c) for c in combinations(es, n - 1) if len(set(comp(n, [(a, b) for _, a, b in c]))) == 1)\n'),
+ ('dijk', '最累的那一段', {
+   'cpp': DJC + 'int f(int n) {\nvector<int> dist(n, INT_MAX); dist[0] = 0; priority_queue<P, vector<P>, greater<P>> pq; pq.push({0, 0});\nwhile (!pq.empty()) { auto [d, u] = pq.top(); pq.pop(); if (d > dist[u]) continue;\n{code}\n}\nreturn dist[n - 1]; }\nint main() { adj.resize(4); e(0, 1, 3); e(1, 3, 2); e(0, 2, 1); e(2, 3, 4); cout << f(4); }\n',
+   'py': DJP + 'def f(adj, t):\n    dist, pq = [math.inf] * len(adj), [(0, 0)]\n    dist[0] = 0\n    while pq:\n        d, u = heapq.heappop(pq)\n        if d > dist[u]: continue\n{code8}\n    return dist[t]\nprint(f(mk(4, [(0, 1, 3), (1, 3, 2), (0, 2, 1), (2, 3, 4)]), 3))\n'},
+  '3', {'*': {'d + w': '5', 'min(d, w)': '0', 'w': '2'}},
+  RND + PATHS + 'for _ in range(400):\n    n, es = rg(); g = mk(n, es)\n    assert f(g, n - 1) == min([max(ws) for ws, _ in paths(g, 0, n - 1)], default=math.inf)\n'),
+ ('dijk', '最短的走法有幾種', {
+   'cpp': DJC + 'int f(int n) {\nvector<int> dist(n, INT_MAX), ways(n); dist[0] = 0; ways[0] = 1; priority_queue<P, vector<P>, greater<P>> pq; pq.push({0, 0});\nwhile (!pq.empty()) { auto [d, u] = pq.top(); pq.pop(); if (d > dist[u]) continue;\n{code}\n}\nreturn ways[n - 1]; }\nint main() { adj.resize(5); e(0, 1, 1); e(0, 2, 1); e(1, 3, 1); e(2, 3, 1); e(3, 4, 1); e(0, 4, 3); cout << f(5); }\n',
+   'py': DJP + 'def f(adj, t):\n    dist, ways, pq = [math.inf] * len(adj), [0] * len(adj), [(0, 0)]\n    dist[0], ways[0] = 0, 1\n    while pq:\n        d, u = heapq.heappop(pq)\n        if d > dist[u]: continue\n{code8}\n    return ways[t]\nprint(f(mk(5, [(0, 1, 1), (0, 2, 1), (1, 3, 1), (2, 3, 1), (3, 4, 1), (0, 4, 3)]), 4))\n'},
+  '3', {'*': {'1': '2', 'ways[v]': '2', 'w': '2'}},
+  RND + PATHS + 'for _ in range(400):\n    n, es = rg(); g = mk(n, es)\n    r = [sum(ws) for ws, _ in paths(g, 0, n - 1)]\n    assert f(g, n - 1) == (r.count(min(r)) if r else 0)\n'),
+ ('dijk', '把最短路徑印出來', {
+   'cpp': DJC + 'void f(int n, int src) {\nvector<int> dist(n, INT_MAX), prev(n, -1); dist[src] = 0; priority_queue<P, vector<P>, greater<P>> pq; pq.push({0, src});\nwhile (!pq.empty()) { auto [d, u] = pq.top(); pq.pop(); if (d > dist[u]) continue;\n{code}\n}\nvector<int> p; for (int x = n - 1; x != -1; x = prev.at(x)) { p.push_back(x); if ((int)p.size() > n) abort(); }\nreverse(p.begin(), p.end()); for (int x : p) cout << x << " "; }\nint main() { adj.resize(4); e(0, 1, 4); e(0, 2, 1); e(2, 1, 2); e(1, 3, 1); f(4, 0); }\n',
+   'py': DJP + 'def f(adj, src, t):\n    dist, prev, pq = [math.inf] * len(adj), [-1] * len(adj), [(0, src)]\n    dist[src] = 0\n    while pq:\n        d, u = heapq.heappop(pq)\n        if d > dist[u]: continue\n{code8}\n    p = []\n    while t != -1:\n        p.append(t)\n        t = prev[t]\n        assert len(p) <= len(adj)\n    return p[::-1]\nprint(*f(mk(4, [(0, 1, 4), (0, 2, 1), (2, 1, 2), (1, 3, 1)]), 0, 3))\n'},
+  '0 2 1 3', {'*': {'v': '錯誤', 'src': '0 3', 'w': '錯誤'}},
+  RND + PATHS + 'for _ in range(400):\n    n, es = rg(); g = mk(n, es)\n    r = [(sum(ws), p) for ws, p in paths(g, 0, n - 1)]\n    if r: assert (min(r)[0], f(g, 0, n - 1)) in r\n'),
 ]
 Q = json.loads((root/'questions.json').read_text())
 errs, jobs, hit = [], [], set()
