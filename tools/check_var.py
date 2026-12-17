@@ -2,7 +2,7 @@
 """難度 3「小變化」填空題檢查：python3 tools/check_var.py [-v] [關卡代號]
 
 CASES 每一列：(單元, 題目裡的一段文字, {語言: 測試外框}, 正解的輸出, {語言: {錯誤選項: 輸出}}, 暴力比對)
-- 外框的 {code} 換成填好選項的題目程式碼（{code4} 是每行多縮排 4 格）；輸入用詳解裡舉的例子，
+- 外框的 {code} 換成填好選項的題目程式碼（{code4}、{code8} 是每行多縮排 4、8 格）；輸入用詳解裡舉的例子，
   所以「選這個會算出多少」的輸出就是詳解寫的數字。錯誤選項會當掉的寫 '錯誤'（編譯失敗、執行錯誤、跑不完都算）
 - 錯誤選項的輸出不能和正解一樣（等於有兩個正解）
 - 暴力比對（Python）：接在外框後面、只用正解跑，用隨機小資料和另一種直接列舉的寫法比對，比到不同就 assert 失敗
@@ -169,6 +169,81 @@ CASES = [
    'py': 'def f(g):\n    m, n = len(g), len(g[0])\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n{code4}\nprint(f([[0, 1], [1, 1]]), f([[1] * 3] * 3))\n'},
   '1 3', {'*': {'dp[i][j]': '1 1', 'dp[i-1][j]': '2 3', '1': '2 2'}},
   RND + 'for _ in range(400):\n    m, n = random.randint(1, 5), random.randint(1, 5)\n    g = [[int(random.random() < .8) for _ in range(n)] for _ in range(m)]\n    assert f(g) == max([k for k in range(1, min(m, n) + 1) for i in range(m - k + 1) for j in range(n - k + 1) if all(g[i + a][j + b] for a in range(k) for b in range(k))], default=0)\n'),
+ ('bs', '最後一個 ≤ target', {
+   'cpp': H + 'int f(vector<int> nums, int target) {\n{code}\n}\nint main() { cout << f({1, 3, 3, 5}, 3); }\n',
+   'py': 'def f(nums, target):\n{code4}\nprint(f([1, 3, 3, 5], 3))\n'},
+  '2', {'*': {'>=': '0', '<': '3', '<=': '-1'}},
+  RND + 'for _ in range(400):\n    a = sorted(random.randint(0, 6) for _ in range(random.randint(0, 9)))\n    t = random.randint(-1, 7)\n    assert f(a, t) == max([i for i, x in enumerate(a) if x <= t], default=-1)\n'),
+ ('bs', '前面一段被搬到最後面', {
+   'cpp': H + 'int f(vector<int> nums) {\n{code}\n}\nint main() { cout << f({1, 2, 3}) << " " << f({2, 3, 4, 5, 1}); }\n',
+   'py': 'def f(nums):\n{code4}\nprint(f([1, 2, 3]), f([2, 3, 4, 5, 1]))\n'},
+  '1 1', {'*': {'nums[lo]': '3 5', 'nums[0]': '3 1', 'nums[mid+1]': '1 2'}},
+  RND + 'for _ in range(400):\n    a = sorted(random.sample(range(-20, 20), random.randint(1, 9)))\n    k = random.randrange(len(a))\n    assert f(a[k:] + a[:k]) == a[0]\n'),
+ ('bs', '每段最長可以多長', {
+   'cpp': H + 'int f(vector<int> a, int k) {\nint longest = *max_element(a.begin(), a.end());\nauto ok = [&](int x) { int c = 0; for (int v : a) c += v / x; return c >= k; };\n{code}\n}\nint main() { cout << f({5, 7, 9}, 3); }\n',
+   'py': 'def f(a, k):\n    longest = max(a)\n    ok = lambda x: sum(v // x for v in a) >= k\n{code4}\nprint(f([5, 7, 9], 3))\n'},
+  '5', {'*': {'mid + 1': '6', 'mid - 1': '錯誤', 'hi': '9'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(1, 15) for _ in range(random.randint(1, 6))]\n    k = random.randint(1, sum(a))\n    assert f(a, k) == max(x for x in range(1, 16) if sum(v // x for v in a) >= k)\n'),
+ ('iv', '最少要準備幾間會議室', {
+   'cpp': H + 'int f(vector<vector<int>> iv) {\nvector<int> st, en; for (auto& x : iv) { st.push_back(x[0]); en.push_back(x[1]); }\nsort(st.begin(), st.end()); sort(en.begin(), en.end());\n{code}\n}\nint main() { cout << f({{9, 10}, {9, 12}, {10, 11}}); }\n',
+   'py': 'def f(iv):\n    st, en = sorted(x[0] for x in iv), sorted(x[1] for x in iv)\n{code4}\nprint(f([[9, 10], [9, 12], [10, 11]]))\n'},
+  '2', {'*': {'<=': '3', '>': '0', '>=': '0'}},
+  RND + 'for _ in range(400):\n    a = []\n    for _ in range(random.randint(1, 7)):\n        s = random.randint(0, 9); a.append([s, s + random.randint(1, 5)])\n    assert f(a) == max(sum(s <= t < e for s, e in a) for t in range(15))\n'),
+ ('iv', '最少要刪掉幾段', {
+   'cpp': H + 'int f(vector<vector<int>> iv) {\n{code}\n}\nint main() { cout << f({{1, 10}, {2, 4}, {3, 9}, {5, 6}}); }\n',
+   'py': 'def f(iv):\n{code4}\nprint(f([[1, 10], [2, 4], [3, 9], [5, 6]]))\n'},
+  '2', {'*': {'max(end, e)': '3', 'e': '3', 'end': '3'}},
+  RND + 'from itertools import combinations\nfor _ in range(400):\n    a = []\n    for _ in range(random.randint(1, 7)):\n        s = random.randint(0, 9); a.append([s, s + random.randint(1, 6)])\n    w = min(len(a) - k for k in range(1, len(a) + 1) for c in combinations(a, k) if all(p[1] <= q[0] or q[1] <= p[0] for p, q in combinations(c, 2)))\n    assert f([x[:] for x in a]) == w\n'),
+ ('iv', '插入一段新的 [s, e]', {
+   'cpp': H + 'void f(vector<vector<int>> iv, int s, int e) {\nvector<vector<int>> left, right;\n{code}\nleft.push_back({s, e}); for (auto& x : right) left.push_back(x);\nfor (auto& x : left) cout << x[0] << "-" << x[1] << " "; }\nint main() { f({{1, 2}, {3, 5}, {6, 7}, {9, 10}}, 4, 8); }\n',
+   'py': 'def f(iv, s, e):\n    left, right = [], []\n{code4}\nprint(*[f"{a}-{b}" for a, b in f([[1, 2], [3, 5], [6, 7], [9, 10]], 4, 8)])\n'},
+  '1-2 3-8 9-10', {'*': {'max(s, x[0])': '1-2 6-8 9-10', 'x[0]': '1-2 6-8 9-10', 's + x[0]': '1-2 9-10 13-8'}},
+  RND + 'for _ in range(400):\n    p = sorted(random.sample(range(16), random.choice((0, 2, 4, 6))))\n    a = [[p[i], p[i + 1]] for i in range(0, len(p), 2)]\n    s = random.randint(0, 15); e = random.randint(s, 15)\n    on = {t for x, y in a + [[s, e]] for t in range(2 * x, 2 * y + 1)}\n    w = [[t // 2, next(u for u in range(t, 99) if u + 1 not in on) // 2] for t in sorted(on) if t - 1 not in on]\n    assert f(a, s, e) == w\n'),
+ ('greedy', '乘積最大', {
+   'cpp': H + 'int f(vector<int> nums) {\n{code}\n}\nint main() { cout << f({-1, 2, -1, 1, -3}); }\n',
+   'py': 'def f(nums):\n{code4}\nprint(f([-1, 2, -1, 1, -3]))\n'},
+  '6', {'*': {'min(x, a)': '2', 'min(x, b)': '3', 'b': '2'}},
+  RND + 'from math import prod\nfor _ in range(400):\n    a = [random.randint(-4, 4) for _ in range(random.randint(1, 8))]\n    assert f(a) == max(prod(a[i:j]) for i in range(len(a)) for j in range(i + 1, len(a) + 1))\n'),
+ ('greedy', '陣列頭尾相連', {
+   'cpp': H + 'int f(vector<int> nums) {\n{code}\n}\nint main() { cout << f({5, -3, 5}) << " " << f({-3, -2, -3}); }\n',
+   'py': 'def f(nums):\n{code4}\nprint(f([5, -3, 5]), f([-3, -2, -3]))\n'},
+  '10 -2', {'*': {'low': '7 -2', 'best': '7 -2', 'cur': '7 -2'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(-6, 6) for _ in range(random.randint(1, 8))]\n    n = len(a)\n    assert f(a) == max(sum((a + a)[i:i + k]) for i in range(n) for k in range(1, n + 1))\n'),
+ ('greedy', '最少跳幾次', {
+   'cpp': H + 'int f(vector<int> nums) {\nint n = nums.size();\n{code}\n}\nint main() { cout << f({2, 3, 1, 1, 4}) << " " << f({1, 1, 1, 1}); }\n',
+   'py': 'def f(nums):\n    n = len(nums)\n{code4}\nprint(f([2, 3, 1, 1, 4]), f([1, 1, 1, 1]))\n'},
+  '2 3', {'*': {'i + nums[i]': '3 3', 'far + 1': '2 2', 'i + 1': '4 3'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(1, 4) for _ in range(random.randint(1, 10))]\n    n = len(a); d = [0] * n\n    for i in range(n - 2, -1, -1): d[i] = 1 + min(d[i + 1:i + a[i] + 1])\n    assert f(a) == d[0]\n'),
+ ('heap', '離 t 最近的 k 個數', {
+   'cpp': H + 'void f(vector<int> nums, int t, int k) {\n{code}\nvector<int> r; while (!pq.empty()) { r.push_back(pq.top().second); pq.pop(); }\nsort(r.begin(), r.end()); for (int x : r) cout << x << " "; }\nint main() { f({1, 4, 6, 10}, 5, 2); }\n',
+   'py': 'import heapq\ndef f(nums, t, k):\n{code4}\nprint(*sorted(f([1, 4, 6, 10], 5, 2)))\n'},
+  '4 6', {'cpp': {'-abs(x - t)': '1 10', 'x - t': '1 4', 't - x': '6 10'}, 'py': {'abs(x - t)': '1 10', 'x - t': '6 10', 't - x': '1 4'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(-9, 9) for _ in range(random.randint(1, 9))]\n    t, k = random.randint(-9, 9), random.randint(1, len(a))\n    r = f(a, t, k)\n    assert all(r.count(x) <= a.count(x) for x in r)\n    assert sorted(abs(x - t) for x in r) == sorted(abs(x - t) for x in a)[:k]\n'),
+ ('heap', '各自排好序的數字，合成一排', {
+   'cpp': H + 'void f(vector<vector<int>> a) {\nvector<int> res; priority_queue<array<int, 3>, vector<array<int, 3>>, greater<array<int, 3>>> pq;\nfor (int r = 0; r < (int)a.size(); r++) if (a[r].size()) pq.push({a[r][0], r, 0});\n{code}\nfor (int x : res) cout << x << " "; }\nint main() { f({{1, 4, 7}, {2, 5}}); }\n',
+   'py': 'import heapq\ndef f(a):\n    res, h = [], [(x[0], i, 0) for i, x in enumerate(a) if x]\n    heapq.heapify(h)\n{code4}\n    return res\nprint(*f([[1, 4, 7], [2, 5]]))\n'},
+  '1 2 4 5 7', {'*': {'a[i][j]': '1 1 2 2 4', 'a[i][0]': '1 1 1 2 2', 'v + 1': '1 2 2 3 3'}},
+  RND + 'for _ in range(400):\n    a = [sorted(random.randint(0, 9) for _ in range(random.randint(0, 5))) for _ in range(random.randint(0, 4))]\n    assert f(a) == sorted(sum(a, []))\n'),
+ ('heap', '每次把兩根接成一根', {
+   'cpp': H + 'int f(vector<int> v) {\npriority_queue<int, vector<int>, greater<int>> pq(v.begin(), v.end());\n{code}\n}\nint main() { cout << f({1, 2, 3, 4}); }\n',
+   'py': 'import heapq\ndef f(v):\n    h = v[:]\n    heapq.heapify(h)\n{code4}\nprint(f([1, 2, 3, 4]))\n'},
+  '19', {'*': {'cost': '22', 'max(a, b)': '15', 'b - a': '13'}},
+  RND + 'from functools import lru_cache\nfrom itertools import combinations\n@lru_cache(None)\ndef b(t):\n    r = [0] if len(t) < 2 else []\n    for i, j in combinations(range(len(t)), 2):\n        s = t[i] + t[j]\n        r.append(s + b(tuple(sorted([x for k, x in enumerate(t) if k not in (i, j)] + [s]))))\n    return min(r)\nfor _ in range(400):\n    a = [random.randint(1, 5) for _ in range(random.randint(1, 6))]\n    assert f(a) == b(tuple(sorted(a)))\n'),
+ ('bt', '所有的排列順序', {
+   'cpp': H + 'vector<int> nums = {1, 2, 3}, path; int n = 3, cnt = 0; bool used[9];\nvoid bt() { if ((int)path.size() == n) { cnt++; return; }\n{code}\n}\nint main() { bt(); cout << cnt; }\n',
+   'py': 'def f(nums):\n    n, res, path, used = len(nums), [], [], [False] * len(nums)\n    def bt():\n        if len(path) == n:\n            res.append(path[:])\n            return\n{code8}\n    bt()\n    return res\nprint(len(f([1, 2, 3])))\n'},
+  '6', {'cpp': {'1': '0', 'path.size()': '1', 'n - 1': '0'}, 'py': {'1': '0', 'len(path)': '1', 'n - 1': '0'}},
+  RND + 'from itertools import product\nfor n in range(0, 6):\n    a = random.sample(range(-9, 9), n)\n    assert sorted(f(a)) == sorted(list(p) for p in product(a, repeat=n) if len(set(p)) == n)\n'),
+ ('bt', '同一個數可以重複選', {
+   'cpp': H + 'vector<int> nums = {2, 3, 5}, path; int n = 3, cnt = 0;\nvoid bt(int start, int left) { if (left == 0) { cnt++; return; } if (left < 0) return;\n{code}\n}\nint main() { bt(0, 8); cout << cnt; }\n',
+   'py': 'def f(nums, target):\n    n, res, path = len(nums), [], []\n    def bt(start, left):\n        if left == 0:\n            res.append(path[:])\n            return\n        if left < 0: return\n{code8}\n    bt(0, target)\n    return res\nprint(len(f([2, 3, 5], 8)))\n'},
+  '3', {'*': {'i + 1': '1', '0': '6', 'start + 1': '2'}},
+  RND + 'from itertools import product\nfor _ in range(400):\n    a = sorted(random.sample(range(1, 9), random.randint(1, 4)))\n    t = random.randint(1, 12)\n    w = sorted(sorted(v for v, c in zip(a, cs) for _ in range(c)) for cs in product(*[range(t // v + 1) for v in a]) if sum(v * c for v, c in zip(a, cs)) == t)\n    assert sorted(f(a, t)) == w\n'),
+ ('bt', '內容一樣的選法只留一次', {
+   'cpp': H + 'vector<int> nums = {1, 2, 2}, path; int n = 3; vector<vector<int>> res;\nvoid bt(int start) {\n{code}\n}\nint main() { bt(0); cout << res.size(); }\n',
+   'py': 'def f(nums):\n    n, res, path = len(nums), [], []\n    def bt(start):\n{code8}\n    bt(0)\n    return res\nprint(len(f([1, 2, 2])))\n'},
+  '6', {'*': {'0': '4', 'start + 1': '7', 'n - 1': '8'}},
+  RND + 'for _ in range(400):\n    a = sorted(random.randint(0, 3) for _ in range(random.randint(0, 7)))\n    w = sorted({tuple(x for i, x in enumerate(a) if m >> i & 1) for m in range(1 << len(a))})\n    assert sorted(map(tuple, f(a))) == w\n'),
 ]
 Q = json.loads((root/'questions.json').read_text())
 errs, jobs, hit = [], [], set()
@@ -182,7 +257,8 @@ for u, key, box, want, wrong, brute in CASES:
         if set(w) != set(q[4][1:]): errs.append(f'{tag}：錯誤選項 {q[4][1:]} 和 CASES 的 {list(w)} 不一樣'); continue
         for k, opt in enumerate(q[4]):
             code = q[3].replace('___', opt)
-            src = h.replace('{code4}', '\n'.join('    ' + l for l in code.split('\n'))).replace('{code}', code)
+            ind = lambda n: '\n'.join(' ' * n + l for l in code.split('\n'))
+            src = h.replace('{code4}', ind(4)).replace('{code8}', ind(8)).replace('{code}', code)
             jobs.append((tag, opt, k == 0, want if k == 0 else w[opt], lang, src))
         if lang == 'py': jobs.append((tag, '（正解和暴力解比對 400 組）', True, want, lang, jobs[-4][5] + brute))
 for i, q in enumerate(Q):
