@@ -39,6 +39,16 @@ DJC = H+'using P = pair<int, int>;\nvector<vector<P>> adj;\nvoid e(int a, int b,
 DJP = 'import heapq, math\ndef mk(n, es):\n    adj = [[] for _ in range(n)]\n    for a, b, w in es: adj[a].append((b, w)); adj[b].append((a, w))\n    return adj\n'
 # 列出每一條不重複走同一點的路，回傳 (邊長清單, 路徑)
 PATHS = 'def paths(adj, u, t, seen=()):\n    seen += (u,)\n    if u == t:\n        yield [], list(seen)\n        return\n    for v, w in adj[u]:\n        if v not in seen:\n            for ws, p in paths(adj, v, t, seen): yield [w] + ws, p\ndef rg():\n    n = random.randint(2, 5)\n    return n, [(a, b, random.randint(1, 4)) for a in range(n) for b in range(a) if random.random() < .7]\n'
+# 列舉所有子集合；樹狀陣列；KMP（關卡模板）
+SUBS = 'def subs(a):\n    a = list(a)\n    return [[x for i, x in enumerate(a) if m >> i & 1] for m in range(1 << len(a))]\n'
+BITC = H + ('vector<int> bit;\nvoid add(int i, int x) { for (; i < (int)bit.size(); i += i & -i) bit[i] += x; }\n'
+            'int prefix(int i) { int s = 0; for (; i > 0; i -= i & -i) s += bit.at(i); return s; }\n')
+BITP = ('bit = [0] * 6\ndef add(i, x):\n    while i < len(bit):\n        bit[i] += x\n        i += i & -i\n'
+        'def prefix(i):\n    s = 0\n    while i > 0:\n        s += bit[i]\n        i -= i & -i\n    return s\n')
+LPSC = H + ('vector<int> buildLps(string p) { int m = p.size(), k = 0; vector<int> lps(m); for (int i = 1; i < m; i++) { while (k > 0 && p[i] != p[k]) k = lps[k - 1]; if (p[i] == p[k]) k++; lps[i] = k; } return lps; }\n'
+            'int kmp(string s, string p) { int m = p.size(), k = 0; auto lps = buildLps(p); for (int i = 0; i < (int)s.size(); i++) { while (k > 0 && s[i] != p[k]) k = lps[k - 1]; if (s[i] == p[k]) k++; if (k == m) return i - m + 1; } return -1; }\n')
+LPSP = ('def build_lps(p):\n    lps, k = [0] * len(p), 0\n    for i in range(1, len(p)):\n        while k > 0 and p[i] != p[k]: k = lps[k - 1]\n        if p[i] == p[k]: k += 1\n        lps[i] = k\n    return lps\n'
+        'def kmp(s, p):\n    lps, k = build_lps(p), 0\n    for i in range(len(s)):\n        while k > 0 and s[i] != p[k]: k = lps[k - 1]\n        if s[i] == p[k]: k += 1\n        if k == len(p): return i - k + 1\n    return -1\n')
 CASES = [
  ('two', '每個數最多留 2 個', {
    'cpp': H + 'int f(vector<int>& nums) {\n{code}\n}\nint main() { vector<int> a = {1, 1, 1, 2, 2, 3}; int k = f(a); for (int i = 0; i < k; i++) cout << a[i] << " "; }\n',
@@ -346,6 +356,81 @@ CASES = [
    'py': DJP + 'def f(adj, src, t):\n    dist, prev, pq = [math.inf] * len(adj), [-1] * len(adj), [(0, src)]\n    dist[src] = 0\n    while pq:\n        d, u = heapq.heappop(pq)\n        if d > dist[u]: continue\n{code8}\n    p = []\n    while t != -1:\n        p.append(t)\n        t = prev[t]\n        assert len(p) <= len(adj)\n    return p[::-1]\nprint(*f(mk(4, [(0, 1, 4), (0, 2, 1), (2, 1, 2), (1, 3, 1)]), 0, 3))\n'},
   '0 2 1 3', {'*': {'v': '錯誤', 'src': '0 3', 'w': '錯誤'}},
   RND + PATHS + 'for _ in range(400):\n    n, es = rg(); g = mk(n, es)\n    r = [(sum(ws), p) for ws, p in paths(g, 0, n - 1)]\n    if r: assert (min(r)[0], f(g, 0, n - 1)) in r\n'),
+ ('knap', '剛好裝滿', {
+   'cpp': H + 'int f(vector<int> w, vector<int> v, int W) {\nint n = w.size();\n{code}\n}\nint main() { cout << f({2, 3, 4}, {3, 4, 9}, 5); }\n',
+   'py': 'def f(w, v, W):\n    n = len(w)\n{code4}\nprint(f([2, 3, 4], [3, 4, 9], 5))\n'},
+  '7', {'cpp': {'0': '9', '-1': '8', '1e9': '1000000009'}, 'py': {'0': '9', '-1': '8', '10**9': '1000000009'}},
+  RND + SUBS + 'for _ in range(400):\n    n = random.randint(1, 6)\n    w, v, W = [random.randint(1, 6) for _ in range(n)], [random.randint(1, 9) for _ in range(n)], random.randint(1, 12)\n    r, b = f(w, v, W), [sum(v[i] for i in s) for s in subs(range(n)) if sum(w[i] for i in s) == W]\n    assert r == max(b) if b else r < 0\n'),
+ ('knap', '重量和體積', {
+   'cpp': H + 'int f(vector<pair<int, int>> items, int A, int B) {\nvector<vector<int>> dp(A + 1, vector<int>(B + 1));\n{code}\n}\nint main() { cout << f({{1, 1}, {1, 2}, {2, 2}, {3, 1}}, 4, 4); }\n',
+   'py': 'def f(items, A, B):\n    dp = [[0] * (B + 1) for _ in range(A + 1)]\n{code4}\nprint(f([(1, 1), (1, 2), (2, 2), (3, 1)], 4, 4))\n'},
+  '2', {'*': {'a': '3', 'a - 1': '3', 'w': '3'}},
+  RND + SUBS + 'for _ in range(400):\n    it = [(random.randint(1, 5), random.randint(1, 5)) for _ in range(random.randint(1, 6))]\n    A, B = random.randint(1, 12), random.randint(1, 12)\n    assert f(it, A, B) == max(len(s) for s in subs(it) if sum(x for x, _ in s) <= A and sum(y for _, y in s) <= B)\n'),
+ ('knap', '分成兩堆', {
+   'cpp': H + 'int f(vector<int> nums) {\nint sum = accumulate(nums.begin(), nums.end(), 0);\n{code}\n}\nint main() { cout << f({1, 6, 3}); }\n',
+   'py': 'def f(nums):\n    total = sum(nums)\n{code4}\nprint(f([1, 6, 3]))\n'},
+  '2', {'cpp': {'sum - a': '6', 'half - a': '1', 'a': '4'}, 'py': {'total - a': '6', 'half - a': '1', 'a': '4'}},
+  RND + SUBS + 'for _ in range(400):\n    a = [random.randint(1, 9) for _ in range(random.randint(1, 7))]\n    assert f(a) == min(abs(sum(a) - 2 * sum(s)) for s in subs(a))\n'),
+ ('bit', '都出現 3 次', {
+   'cpp': H + 'int f(vector<int> nums) {\n{code}\n}\nint main() { cout << f({6, 6, 3, 6}); }\n',
+   'py': 'def f(nums):\n{code4}\nprint(f([6, 6, 3, 6]))\n'},
+  '3', {'cpp': {'% 2': '5', '/ 3': '6', '> 0': '7'}, 'py': {'% 2': '5', '// 3': '6', '> 0': '7'}},
+  RND + 'for _ in range(400):\n    *t, x = random.sample(range(50), random.randint(1, 5))\n    a = t * 3 + [x]; random.shuffle(a)\n    assert f(a) == [y for y in a if a.count(y) == 1][0]\n'),
+ ('bit', '兩個數只出現 1 次', {
+   'cpp': H + 'void f(vector<int> nums) {\n{code}\ncout << min(a, b) << " " << max(a, b); }\nint main() { f({1, 2, 1, 3, 2, 5}); }\n',
+   'py': 'def f(nums):\n{code4}\n    return sorted([a, b])\nprint(*f([1, 2, 1, 3, 2, 5]))\n'},
+  '3 5', {'*': {'x': '0 6', '1': '0 6', 'x >> 1': '0 6'}},
+  RND + 'for _ in range(400):\n    p, q, *t = random.sample(range(50), random.randint(2, 6))\n    a = t * 2 + [p, q]; random.shuffle(a)\n    assert f(a) == sorted(y for y in a if a.count(y) == 1)\n'),
+ ('bit', '每個數全部 &', {
+   'cpp': H + 'int f(int l, int r) {\n{code}\n}\nint main() { cout << f(5, 7); }\n',
+   'py': 'def f(l, r):\n{code4}\nprint(f(5, 7))\n'},
+  '4', {'*': {'l': '5', 'r + 1': '0', 'r >> 1': '3'}},
+  RND + 'from functools import reduce\nfor _ in range(400):\n    l, r = sorted(random.choices(range(130), k=2))\n    assert f(l, r) == reduce(lambda x, y: x & y, range(l, r + 1))\n'),
+ ('seg', '區間最大值', {
+   'cpp': H + 'vector<int> tr(64);\nvoid build(vector<int>& a, int node, int l, int r) { if (l == r) { tr[node] = a[l]; return; } int m = (l + r) / 2; build(a, 2 * node, l, m); build(a, 2 * node + 1, m + 1, r); tr[node] = max(tr[2 * node], tr[2 * node + 1]); }\n{code}\nint main() { vector<int> a{-5, -3, -8, -2}; build(a, 1, 0, 3); cout << query(1, 0, 3, 0, 2); }\n',
+   'py': 'import math\ntr = [0] * 64\ndef build(a, node, l, r):\n    if l == r: tr[node] = a[l]; return\n    m = (l + r) // 2\n    build(a, 2 * node, l, m); build(a, 2 * node + 1, m + 1, r)\n    tr[node] = max(tr[2 * node], tr[2 * node + 1])\n{code}\nbuild([-5, -3, -8, -2], 1, 0, 3)\nprint(query(1, 0, 3, 0, 2))\n'},
+  '-3', {'*': {'0': '0', '-1': '-1', 'tr[node]': '-2'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(-20, 5) for _ in range(random.randint(1, 9))]\n    n = len(a); build(a, 1, 0, n - 1); x, y = sorted(random.choices(range(n), k=2))\n    assert query(1, 0, n - 1, x, y) == max(a[x:y + 1])\n'),
+ ('seg', '整段都加 v', {
+   'cpp': BITC + '{code}\nint main() { bit.assign(6, 0); rangeAdd(2, 4, 3); rangeAdd(3, 5, 1); for (int i = 1; i <= 5; i++) cout << get(i) << " "; }\n',
+   'py': BITP + '{code}\nrange_add(2, 4, 3); range_add(3, 5, 1)\nprint(*[get(i) for i in range(1, 6)])\n'},
+  '0 3 4 4 1', {'*': {'r': '0 3 4 1 0', 'r - 1': '0 3 1 0 0', 'l': '0 0 0 0 0'}},
+  RND + 'for _ in range(400):\n    n = random.randint(1, 9); bit[:] = [0] * (n + 1); a = [0] * (n + 1)\n    for _ in range(5):\n        l, r = sorted(random.choices(range(1, n + 1), k=2)); v = random.randint(-9, 9); range_add(l, r, v)\n        for i in range(l, r + 1): a[i] += v\n    assert [get(i) for i in range(1, n + 1)] == a[1:]\n'),
+ ('seg', '右邊有幾個數比它小', {
+   'cpp': BITC + 'void f(vector<int> nums) {\nint n = nums.size(); bit.assign(10, 0); vector<int> ans(n);\n{code}\nfor (int x : ans) cout << x << " "; }\nint main() { f({3, 1, 3, 2}); }\n',
+   'py': BITP + 'def f(nums):\n    n = len(nums); bit[:] = [0] * 10; ans = [0] * n\n{code4}\n    return ans\nprint(*f([3, 1, 3, 2]))\n'},
+  '2 0 1 0', {'*': {'nums[i]': '3 0 1 0', 'nums[i] + 1': '3 1 1 0', 'i': '0 0 1 0'}},
+  RND + 'for _ in range(400):\n    a = [random.randint(1, 9) for _ in range(random.randint(1, 9))]\n    assert f(a) == [sum(y < x for y in a[i + 1:]) for i, x in enumerate(a)]\n'),
+ ('kmp', 'p 在裡面出現 t 次', {
+   'cpp': LPSC + 'int f(string p, int t) {\n{code}\n}\nint main() { cout << f("ababa", 3); }\n',
+   'py': LPSP + 'def f(p, t):\n{code4}\nprint(f("ababa", 3))\n'},
+  '9', {'*': {'m': '15', 'L': '11', 'm - 1': '13'}},
+  RND + 'from itertools import product\nfrom functools import lru_cache\n@lru_cache(None)\ndef b(p, t):\n    for n in range(len(p), 10):\n        for s in product("ab", repeat=n):\n            if sum("".join(s).startswith(p, i) for i in range(n)) >= t: return n\nfor _ in range(400):\n    p, t = "".join(random.choices("ab", k=random.randint(1, 3))), random.randint(1, 3)\n    assert f(p, t) == b(p, t)\n'),
+ ('kmp', '開頭最長的回文', {
+   'cpp': LPSC + 'int f(string s) {\n{code}\n}\nint main() { cout << f("aa") << " " << f("abac"); }\n',
+   'py': LPSP + 'def f(s):\n{code4}\nprint(f("aa"), f("abac"))\n'},
+  '2 3', {'*': {'""': '3 3', 's': '5 3', 'rev': '5 3'}},
+  RND + 'for _ in range(400):\n    s = "".join(random.choices("ab", k=random.randint(1, 10)))\n    assert f(s) == max(k for k in range(1, len(s) + 1) if s[:k] == s[:k][::-1])\n'),
+ ('kmp', '開頭幾個字搬到最後面', {
+   'cpp': LPSC + 'bool f(string s, string goal) {\n{code}\n}\nint main() { cout << f("abcde", "cdeab") << " " << f("abcde", "abced"); }\n',
+   'py': LPSP + 'def f(s, goal):\n{code4}\nprint(int(f("abcde", "cdeab")), int(f("abcde", "abced")))\n'},
+  '1 0', {'*': {'s': '0 0', 's + goal': '1 1', 'goal': '1 1'}},
+  RND + 'for _ in range(400):\n    s = "".join(random.choices("ab", k=random.randint(1, 5)))\n    g = "".join(random.sample(s, len(s)) if random.random() < .8 else random.choices("ab", k=random.randint(1, 5)))\n    assert f(s, g) == any(s[i:] + s[:i] == g for i in range(len(s)))\n'),
+ ('bitdp', '最少要找幾個人', {
+   'cpp': H + 'int f(int k, vector<int> people) {\nint full = 1 << k; vector<int> dp(full, 1e9); dp[0] = 0;\n{code}\n}\nint main() { int r = f(3, {3, 6, 2}); cout << (r >= 1e9 ? -1 : r); }\n',
+   'py': 'import math\ndef f(k, people):\n    full = 1 << k\n    dp = [math.inf] * full\n    dp[0] = 0\n{code4}\nr = f(3, [3, 6, 2])\nprint(-1 if r == math.inf else r)\n'},
+  '2', {'*': {'mask ^ p': '3', 'mask + p': '錯誤', 'p': '-1'}},
+  RND + SUBS + 'def o(s):\n    r = 0\n    for x in s: r |= x\n    return r\nfor _ in range(400):\n    k = random.randint(1, 4); ps = [random.randrange(1, 1 << k) for _ in range(random.randint(1, 5))]\n    assert f(k, ps) == min([len(s) for s in subs(ps) if o(s) == (1 << k) - 1], default=math.inf)\n'),
+ ('bitdp', '從哪一站出發都可以', {
+   'cpp': H + 'int f(vector<vector<int>> d) {\nint n = d.size(), full = 1 << n; vector<vector<int>> dp(full, vector<int>(n, 1e9));\n{code}\nfor (int mask = 0; mask < full; mask++) for (int i = 0; i < n; i++) { if (dp[mask][i] >= 1e9) continue; for (int j = 0; j < n; j++) if (!(mask >> j & 1)) dp[mask | 1 << j][j] = min(dp[mask | 1 << j][j], dp[mask][i] + d[i][j]); }\nreturn *min_element(dp[full - 1].begin(), dp[full - 1].end()); }\nint main() { cout << f({{0, 1, 2}, {1, 0, 9}, {2, 9, 0}}); }\n',
+   'py': 'import math\ndef f(d):\n    n = len(d); full = 1 << n\n    dp = [[math.inf] * n for _ in range(full)]\n{code4}\n    for mask in range(full):\n        for i in range(n):\n            for j in range(n):\n                if not mask >> j & 1: dp[mask | 1 << j][j] = min(dp[mask | 1 << j][j], dp[mask][i] + d[i][j])\n    return min(dp[-1])\nprint(f([[0, 1, 2], [1, 0, 9], [2, 9, 0]]))\n'},
+  '3', {'*': {'1': '9', 'i': '2', 'full - 1': '0'}},
+  RND + 'from itertools import permutations\nfor _ in range(400):\n    n = random.randint(1, 5); d = [[random.randint(1, 9) for _ in range(n)] for _ in range(n)]\n    assert f(d) == min(sum(d[a][b] for a, b in zip(p, p[1:])) for p in permutations(range(n)))\n'),
+ ('bitdp', '最多能分出幾組', {
+   'cpp': H + 'int f(vector<int> a, int T) {\nint n = a.size(), full = 1 << n; vector<int> dp(full), sum(full);\nfor (int s = 0; s < full; s++) for (int j = 0; j < n; j++) if (s >> j & 1) sum[s] += a[j];\n{code}\n}\nint main() { cout << f({1, 4, 2, 4}, 4); }\n',
+   'py': 'def f(a, T):\n    n = len(a); full = 1 << n; dp = [0] * full\n    total = [sum(a[j] for j in range(n) if s >> j & 1) for s in range(full)]\n{code4}\nprint(f([1, 4, 2, 4], 4))\n'},
+  '2', {'*': {'s - 1': '3', 's & (s-1)': '1', 's >> 1': '0'}},
+  RND + 'def b(a, T):\n    if not a: return 0\n    r, x, rest = b(a[1:], T), a[0], a[1:]\n    for m in range(1 << len(rest)):\n        if x + sum(y for i, y in enumerate(rest) if m >> i & 1) == T: r = max(r, 1 + b([y for i, y in enumerate(rest) if not m >> i & 1], T))\n    return r\nfor _ in range(400):\n    a, T = [random.randint(1, 5) for _ in range(random.randint(1, 6))], random.randint(2, 7)\n    assert f(a, T) == b(a, T)\n'),
 ]
 Q = json.loads((root/'questions.json').read_text())
 errs, jobs, hit = [], [], set()
