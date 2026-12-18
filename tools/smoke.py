@@ -980,7 +980,7 @@ async def width(b, pg, errs):
     # 375×760 上，每一題（排程式碼題除外）的選項都要完整看得到、不能被底部「檢查」按鈕蓋住（用 runQs 逐題開一堂只有這題的課量測）。
     # 演算法題目一定要做到（被蓋住就縮短題目文字或程式碼，改既有題目記得加 MOVED）；SQL 附資料表的題目大多放不下，
     # 改成檢查底部的「↓ 往下還有 N 個選項」：被蓋住時一定要出現、N 要對、按下去（moreGo）之後 4 個選項都看得到而且提示消失；沒被蓋住時不能出現
-    COVER = """() => { const out = [], bad = []; for (const q of QL()) { if (q[1] === 'ord') continue; runQs([q], {});
+    COVER = """async () => { const out = [], bad = []; let moved = 0; for (const q of QL()) { if (q[1] === 'ord') continue; runQs([q], {});
       const B = document.getElementById('lbody'), lim = B.getBoundingClientRect().bottom, m = document.getElementById('more');
       const os = [...B.querySelectorAll('.opt')], mx = Math.max(...os.map(o => o.getBoundingClientRect().bottom));
       const k = os.filter(o => o.getBoundingClientRect().bottom > lim + 1).length, on = !!m && m.classList.contains('on');
@@ -990,14 +990,22 @@ async def width(b, pg, errs):
         moreGo(false); updMore();
         if (os.some(o => o.getBoundingClientRect().bottom > B.getBoundingClientRect().bottom + 1)) bad.push('按提示後選項仍被蓋住 ' + tag);
         if (m.classList.contains('on')) bad.push('按提示後提示沒有消失 ' + tag);
-      } else if (on) bad.push('沒被蓋住卻出現提示 ' + tag); }
-      document.getElementById('lesson').classList.remove('on'); document.body.style.overflow = ''; return [out, bad]; }"""
+      } else if (on) bad.push('沒被蓋住卻出現提示 ' + tag);
+      // 選最上面的錯誤選項就按檢查：回饋區變高後，標綠的正解一定要自動捲到完整看得到（showRight），而且選錯的那個也還看得到
+      runQs([q], {}); const B2 = document.getElementById('lbody');
+      const w = [...B2.querySelectorAll('.opt')].find(o => +o.dataset.o !== (q[1] === 'tf' ? (q[4] ? 0 : 1) : 0)); pick(+w.dataset.o); check();
+      const vis = () => { const b = B2.getBoundingClientRect(), r = B2.querySelector('.opt.right').getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; };
+      if (!vis()) { moved++; for (let t = 0; t < 20 && !vis(); t++) await new Promise(r => setTimeout(r, 50)); }
+      if (!vis()) bad.push('答錯後正解選項不在畫面內 ' + tag);
+      else { const b = B2.getBoundingClientRect(), x = B2.querySelector('.opt.wrong').getBoundingClientRect(); if (x.bottom < b.top + 1) bad.push('捲到正解後選錯的選項整個捲出畫面 ' + tag); } }
+      document.getElementById('lesson').classList.remove('on'); document.body.style.overflow = ''; return [out, bad, moved]; }"""
     pg5 = await b.new_page(viewport={'width': 375, 'height': 760}); pg5.on('pageerror', lambda e: errs.append(str(e)))
     await pg5.goto('file://' + sys.argv[2]); await pg5.wait_for_timeout(400)
     for course, lang in (('algo', 'cpp'), ('algo', 'py'), ('sql', ''), ('xl', '')):
         await pg5.click('#langB'); await pg5.click(f'[data-course={course}]' + (f'[data-lang={lang}]' if lang else '')); await pg5.wait_for_timeout(150)
-        cov, bad = await pg5.evaluate(COVER)
-        if bad: errs.append(f'{course} {lang}「往下還有 N 個選項」提示不對:\n  ' + '\n  '.join(bad[:10]))
+        cov, bad, moved = await pg5.evaluate(COVER)
+        print(f'375×760 {course} {lang}：答錯後正解被回饋區擠出畫面、自動捲回來的有 {moved} 題')
+        if bad: errs.append(f'{course} {lang} 選項被蓋住的處理不對（往下還有 N 個選項／答錯後捲到正解）:\n  ' + '\n  '.join(bad[:10]))
         if course == 'sql': print(f'375×760 選項被底部按鈕蓋住：SQL {len(cov)} 題（附資料表，有「往下還有 N 個選項」提示，按下去全部看得到）'); continue
         if cov: errs.append(f'{course} {lang} 有題目的選項在 375×760 被底部按鈕蓋住，要往下捲才看得到（請縮短題目或程式碼，記得加 MOVED）:\n  ' + '\n  '.join(cov))
     await pg5.close()

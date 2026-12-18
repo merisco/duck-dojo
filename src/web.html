@@ -757,6 +757,9 @@ function updMore(){const m=$('more');if(!m)return;const k=L&&L.state==='pick'&&L
   m.classList.toggle('on',k>0);m.tabIndex=k?0:-1;m.setAttribute('aria-hidden',k?'false':'true');if(k)m.textContent='↓ 往下還有 '+k+' 個選項'}
 function moreGo(smooth){const B=$('lbody'),o=B.querySelector('.opts');if(!o)return;
   B.scrollBy({top:o.getBoundingClientRect().bottom-B.getBoundingClientRect().bottom+16,behavior:smooth?'smooth':'auto'})}
+/* 檢查後正解選項在 #lbody 看得到的範圍外（回饋區變高把它擠到下面，或選了上面的選項就按檢查）：捲到正解剛好完整看得到；平滑捲動被打斷時 0.5 秒後直接跳過去 */
+function showRight(smooth){const B=$('lbody'),r=B.querySelector('.opt.right');if(!r)return 0;const b=B.getBoundingClientRect(),o=r.getBoundingClientRect();
+  const d=o.bottom>b.bottom-1?o.bottom-b.bottom+14:o.top<b.top+1?o.top-b.top-14:0;if(d)B.scrollBy({top:d,behavior:smooth?'smooth':'auto'});return d}
 function ordOk(){const n=L.cur;return L.sel.length===n.opts.length&&L.sel.every((v,k)=>n.opts[v]===n.opts[k])}
 function renderOrd(){
   const n=L.cur,fb=L.state!=='pick',left=n.opts.length-L.sel.length;
@@ -794,6 +797,7 @@ function check(){
   else{L.miss.add(id);if(!raw.fade)S.wrong[id]=(S.wrong[id]||0)+1;L.queue.push(raw);$('lbody').classList.remove('shake');void $('lbody').offsetWidth;$('lbody').classList.add('shake')}
   try{navigator.vibrate&&navigator.vibrate(ok?15:[30,40,30])}catch(e){}
   $('barI').style.width=Math.round(L.done/L.total*100)+'%';
+  if(!isOrd){showRight(true);setTimeout(()=>{if(L&&L.curRaw===raw&&L.state==='fb')showRight(false)},500)}
 }
 function finish(){
   const t=ds(),firstToday=!S.days[t];
