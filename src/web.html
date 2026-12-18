@@ -133,6 +133,8 @@ pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;backgrou
 .weak{display:flex;align-items:center;gap:10px;border-top:2px solid var(--line);margin-top:12px;padding-top:12px;font-size:14px;line-height:1.45}
 .weak p{flex:1;margin:0}.weak b{font-weight:900}
 .weak button{flex:none;background:var(--no);color:#fff;font-weight:900;font-size:14px;border-radius:12px;padding:7px 12px;box-shadow:0 3px 0 var(--nod)}
+.weak .wb{flex:none;display:flex;flex-direction:column;gap:8px}.weak .wb button{width:100%}
+.weak button.wo{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);padding:5px 10px}
 .gsheet{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column}
 .gsheet.on{display:flex}
 .ghead{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;border-bottom:2px solid var(--line);max-width:560px;width:100%;margin:0 auto}
@@ -488,7 +490,7 @@ const hid=s=>{let h=5381;for(const c of s)h=(Math.imul(h,33)^c.codePointAt(0))>>
 Q.forEach(q=>q.id=hid(q[0]+'|'+q[2]+'|'+q[3]+(q[6]?'|'+q[6]:'')));
 const IVS=[1,3,7,21,60];
 /* 題目的程式碼改過（例如在手機上太寬而拆行）ID 會跟著變：舊 ID → 新 ID，打開時把複習進度、作答次數、錯題次數搬到新 ID（新 ID 已有紀錄就保留新的） */
-const MOVED={h1ke2hvf:'h8zeqnv',h1uy4obu:'h1csdoui',hw4g2pk:'hkz21hu',h9r0d98:'h1pe58c6',hcvon2g:'h1khlg9u',h8fru2z:'hxsu4az',h1yqy7p7:'hppylho'};
+const MOVED={h1ke2hvf:'h8zeqnv',h1uy4obu:'h1csdoui',hw4g2pk:'hkz21hu',h9r0d98:'h1pe58c6',hcvon2g:'h1khlg9u',h8fru2z:'hxsu4az',h1yqy7p7:'hppylho',h1jrxocr:'hh6v72d',h18kqejo:'h1ctm1t5',h1kjdqg0:'h1fgxox5',h1a7n1xz:'h1c05uki',h5kj7qr:'h2210l4',h1eaj2ox:'h154rvqx',h1md9jft:'h1rost4n'};
 function migrateIds(){let n=0;for(const [a,b] of Object.entries(MOVED))for(const f of ['srs','seen','wrong']){const m=S[f];if(m&&typeof m==='object'&&a in m){if(!(b in m))m[b]=m[a];delete m[a];n++}}return n}
 
 /* ---------- 狀態 ---------- */
@@ -547,12 +549,24 @@ function say(t){$('say').textContent=t;$('say').classList.remove('pop');void $('
 /* 首頁「這 7 天」：最近 7 天每天的經驗值（S.xpDay）＋目前課程裡答錯最多、還沒答對回來的關卡（S.wrong > 0） */
 function weakUnit(){const m={};for(const q of QL()){const w=S.wrong[q.id]||0;if(w>0&&openU(q[0])){const r=m[q[0]]||(m[q[0]]={n:0,w:0});r.n++;r.w+=w}}
   let best=null;for(const [k,r] of Object.entries(m))if(!best||r.w>best.w||(r.w===best.w&&r.n>best.n))best={k,...r};return best}
+/* 「只練答錯的題」：目前課程裡還沒答對回來的題（S.wrong > 0），錯越多次越先出，一次最多 6 題 */
+function wrongList(){return QL().filter(q=>(S.wrong[q.id]||0)>0&&openU(q[0])).sort((a,b)=>S.wrong[b.id]-S.wrong[a.id])}
+function startWrong(){
+  const qs=wrongList().slice(0,6);if(!qs.length)return say('目前沒有還沒答對回來的題目！');
+  runQs(qs,{wrong:true});
+}
+/* 用指定的題目開一堂課（只練錯題；tools/smoke.py 也用它逐題量測選項有沒有被底部按鈕蓋住） */
+function runQs(qs,extra){
+  L={unit:null,sec:null,...extra,qs,queue:qs.slice(),i:0,total:qs.length,correct:0,first:0,miss:new Set(),done:0,sel:null,state:'pick',t0:Date.now()};
+  $('lesson').classList.add('on');document.body.style.overflow='hidden';
+  next();
+}
 function renderWeek(){
   const t=ds(),days=[...Array(7)].map((_,i)=>shift(t,i-6)),xs=days.map(d=>(S.xpDay||{})[d]||0),mx=Math.max(...xs,1),sum=xs.reduce((a,b)=>a+b,0);
-  const wd=d=>{const [y,m,n]=d.split('-').map(Number);return '日一二三四五六'[new Date(y,m-1,n).getDay()]},wk=weakUnit();
+  const wd=d=>{const [y,m,n]=d.split('-').map(Number);return '日一二三四五六'[new Date(y,m-1,n).getDay()]},wk=weakUnit(),wn=Math.min(6,wrongList().length);
   $('wk').innerHTML=`<div class="wkh"><b>這 7 天</b><span>+${sum} 經驗值</span></div>
     <div class="wkb" role="img" aria-label="最近 7 天每天的經驗值：${days.map((d,i)=>wd(d)+' '+xs[i]).join('、')}">${days.map((d,i)=>`<div class="${d===t?'td':''}"><em>${xs[i]||''}</em><i class="${xs[i]?'':'z'}" style="height:${xs[i]?Math.max(8,Math.round(xs[i]/mx*48)):4}px"></i>${d===t?'今天':wd(d)}</div>`).join('')}</div>
-    <div class="weak">${wk?`<p>最常錯：<b>${esc(UN[wk.k])}</b><br><span class="mute">${wk.n} 題還沒答對回來</span></p><button data-u="${wk.k}">練這關</button>`:`<p class="mute">${QL().some(q=>q.id in (S.wrong||{}))?'錯過的題都答對回來了，太棒了！':'答錯的題目會記在這裡，告訴你哪一關最需要多練。'}</p>`}</div>`;
+    <div class="weak">${wk?`<p>最常錯：<b>${esc(UN[wk.k])}</b><br><span class="mute">${wk.n} 題還沒答對回來</span></p><div class="wb"><button data-u="${wk.k}">練這關</button><button class="wo" id="wrongGo">只練錯的 ${wn} 題</button></div>`:`<p class="mute">${QL().some(q=>q.id in (S.wrong||{}))?'錯過的題都答對回來了，太棒了！':'答錯的題目會記在這裡，告訴你哪一關最需要多練。'}</p>`}</div>`;
 }
 function renderHome(){
   const t=ds(),done=!!S.days[t],st=streak();
@@ -789,7 +803,7 @@ function finish(){
     <h1>${L.miss.size===0?'全對！完美的一堂課':firstToday?'今日目標達成！':'又多練了一堂！'}</h1>
     <p class="mute">${firstToday?'連續 '+st+' 天，火繼續燒著。':'多練的每一堂都算數。'}${bonus?'<br><b style="color:#5fb6ff">'+esc(bonus)+'</b>':''}</p>
     <div class="tiles"><div class="tile"><small>經驗值</small><b>+${gain}</b></div><div class="tile"><small>一次答對</small><b>${acc}%</b></div><div class="tile"><small>用時</small><b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b></div></div>
-    <p class="mute small">${L.fade?'挖空練習完成！下一步：上課時的填空和排程式碼題，最後自己寫一次。想再練隨時可以從關卡頁再做一次。':L.miss.size?'答錯的題目明天會再出現。':'答對的題目會隔 3、7、21 天再複習一次。'}</p>
+    <p class="mute small">${L.wrong?(wrongList().length?'答對一次就少一筆錯誤紀錄；錯過好幾次的題，要多答對幾次才會從清單消失。':'錯過的題都答對回來了！'):L.fade?'挖空練習完成！下一步：上課時的填空和排程式碼題，最後自己寫一次。想再練隨時可以從關卡頁再做一次。':L.miss.size?'答錯的題目明天會再出現。':'答對的題目會隔 3、7、21 天再複習一次。'}</p>
   </div>`;
   L.state='end';
   const ck=$('check');ck.textContent='完成';ck.className='big';ck.disabled=false;
@@ -914,6 +928,7 @@ document.addEventListener('click',e=>{
   if(b=g('[data-o]'))return pick(+b.dataset.o);
   if(b=g('#check')){if(!L)return;if(L.state==='pick'&&L.sel!==null)return check();if(L.state==='fb')return next();if(L.state==='end')return closeLesson();return}
   if(b=g('#quit')){if(L&&L.state!=='end'&&L.done>0){if(!$('quit').dataset.warn){$('quit').dataset.warn=1;$('fbT').textContent='';$('lfoot').className='lfoot no';$('fbT').textContent='確定要離開？';$('why').style.display='none';$('fbP').textContent='這堂課的進度不會保存。再按一次 × 離開。';setTimeout(()=>{delete $('quit').dataset.warn},3000);return}}delete $('quit').dataset.warn;return closeLesson()}
+  if(b=g('#wrongGo'))return startWrong();
   if(b=g('[data-u]')){const i=CU.findIndex(u=>u[0]===b.dataset.u);if(!unlocked(i))return say('先完成「'+CU[prevAvail(i)][1]+'」的 1 堂課就能解鎖這關！');return openUnit(b.dataset.u)}
   if(b=g('[data-soon]'))return say('「'+UN[b.dataset.soon]+'」還在準備中，之後的更新會補上教學和題目！');
   if(b=g('[data-sec-go]')){const si=+b.dataset.secGo,us=SEC[si][1].filter(avail);

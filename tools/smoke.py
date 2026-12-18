@@ -137,6 +137,22 @@ async def home(b, pg, errs):
     if await pg4.evaluate("document.querySelectorAll('#wk .wkb > div').length") != 7: errs.append('「這 7 天」應有 7 根長條')
     await pg4.click('#wk [data-u="win"]'); await pg4.wait_for_timeout(200)
     if not await pg4.query_selector('#uS.on [data-start="win"]'): errs.append('「練這關」沒有打開滑動窗口關卡')
+    await pg4.click('#uS', position={'x': 10, 'y': 10}); await pg4.wait_for_timeout(150)
+    # 「只練錯的 N 題」：只出 S.wrong > 0 的題（錯 0 次的不算），錯越多次越先出；按鈕要整顆在畫面寬度內
+    _wb = await pg4.evaluate("(()=>{const b=document.getElementById('wrongGo');if(!b)return null;const r=b.getBoundingClientRect();return [b.textContent,r.left,r.right]})()")
+    if not _wb or _wb[0] != '只練錯的 3 題' or _wb[1] < 0 or _wb[2] > 375: errs.append('「只練錯的題」按鈕不對：%r' % (_wb,))
+    else:
+        _ids = await pg4.evaluate("wrongList().slice(0,6).map(q=>q.id)")
+        await pg4.click('#wrongGo'); await pg4.wait_for_timeout(300)
+        if not await pg4.query_selector('#lesson.on'): errs.append('「只練錯的題」沒有開始上課')
+        if sorted(_ids) != sorted([_w[0], _w[1], _hs[0]]) or _ids[-1] != _w[1]: errs.append('「只練錯的題」出的題目不對：%r' % _ids)
+        await make_lesson(pg4, errs, [])('wrong', [])
+        _end = await pg4.evaluate("document.getElementById('lbody').innerText")
+        if '錯誤紀錄' not in _end and '都答對回來了' not in _end: errs.append('「只練錯的題」結束畫面沒有說明：' + _end.replace('\n', ' | '))
+        _sw = await pg4.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1')).wrong")
+        if sum(_sw.values()) >= 5: errs.append('「只練錯的題」答對後錯誤紀錄沒有減少：%r' % _sw)
+        await pg4.click('#check'); await pg4.wait_for_timeout(200)
+        if await pg4.query_selector('#lesson.on'): errs.append('「只練錯的題」按完成沒有回到首頁')
     await pg4.close()
     print('首頁「這 7 天」實測 OK')
 
@@ -961,6 +977,22 @@ async def width(b, pg, errs):
     if hard: errs.append('教學或題目的程式碼框在 375 寬要左右捲動（請拆行；改既有題目記得加 MOVED）:\n  ' + '\n  '.join(hard))
     else: print(f'375 寬程式碼框：SQL／Excel 教學與演算法 {"、".join(sorted(ALGO_FIT))} 全部放得下；題目程式碼框（含詳解填回正解）全部放得下，其中 {shrunk_total} 個自動縮小字體')
     for s in soft[:5]: print('  ·', s)
+    # 375×760 上，每一題（排程式碼題除外）的選項都要完整看得到、不能被底部「檢查」按鈕蓋住（用 runQs 逐題開一堂只有這題的課量測）。
+    # 演算法題目一定要做到（被蓋住就縮短題目文字或程式碼，改既有題目記得加 MOVED）；SQL 附資料表的題目目前大多放不下，只印出數量
+    COVER = """() => { const out = []; for (const q of QL()) { if (q[1] === 'ord') continue; runQs([q], {});
+      const B = document.getElementById('lbody'), lim = B.getBoundingClientRect().bottom;
+      const mx = Math.max(...[...B.querySelectorAll('.opt')].map(o => o.getBoundingClientRect().bottom));
+      if (mx > lim + 1) out.push(q[0] + ' ' + q.id + ' 蓋住 ' + Math.round(mx - lim) + 'px：' + q[2].slice(0, 24)); }
+      document.getElementById('lesson').classList.remove('on'); document.body.style.overflow = ''; return out; }"""
+    pg5 = await b.new_page(viewport={'width': 375, 'height': 760}); pg5.on('pageerror', lambda e: errs.append(str(e)))
+    await pg5.goto('file://' + sys.argv[2]); await pg5.wait_for_timeout(400)
+    for course, lang in (('algo', 'cpp'), ('algo', 'py'), ('sql', ''), ('xl', '')):
+        await pg5.click('#langB'); await pg5.click(f'[data-course={course}]' + (f'[data-lang={lang}]' if lang else '')); await pg5.wait_for_timeout(150)
+        cov = await pg5.evaluate(COVER)
+        if course == 'sql': print(f'375×760 選項被底部按鈕蓋住：SQL {len(cov)} 題（附資料表，目前不擋）'); continue
+        if cov: errs.append(f'{course} {lang} 有題目的選項在 375×760 被底部按鈕蓋住，要往下捲才看得到（請縮短題目或程式碼，記得加 MOVED）:\n  ' + '\n  '.join(cov))
+    await pg5.close()
+    if not errs: print('375×760 演算法、Excel 每一題的選項都完整看得到')
 
 GROUPS = [sql, excel, algo4, algo2, algo1, algo3, width, home]   # 久的排前面
 async def main():
