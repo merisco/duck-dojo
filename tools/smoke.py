@@ -978,18 +978,27 @@ async def width(b, pg, errs):
     else: print(f'375 寬程式碼框：SQL／Excel 教學與演算法 {"、".join(sorted(ALGO_FIT))} 全部放得下；題目程式碼框（含詳解填回正解）全部放得下，其中 {shrunk_total} 個自動縮小字體')
     for s in soft[:5]: print('  ·', s)
     # 375×760 上，每一題（排程式碼題除外）的選項都要完整看得到、不能被底部「檢查」按鈕蓋住（用 runQs 逐題開一堂只有這題的課量測）。
-    # 演算法題目一定要做到（被蓋住就縮短題目文字或程式碼，改既有題目記得加 MOVED）；SQL 附資料表的題目目前大多放不下，只印出數量
-    COVER = """() => { const out = []; for (const q of QL()) { if (q[1] === 'ord') continue; runQs([q], {});
-      const B = document.getElementById('lbody'), lim = B.getBoundingClientRect().bottom;
-      const mx = Math.max(...[...B.querySelectorAll('.opt')].map(o => o.getBoundingClientRect().bottom));
-      if (mx > lim + 1) out.push(q[0] + ' ' + q.id + ' 蓋住 ' + Math.round(mx - lim) + 'px：' + q[2].slice(0, 24)); }
-      document.getElementById('lesson').classList.remove('on'); document.body.style.overflow = ''; return out; }"""
+    # 演算法題目一定要做到（被蓋住就縮短題目文字或程式碼，改既有題目記得加 MOVED）；SQL 附資料表的題目大多放不下，
+    # 改成檢查底部的「↓ 往下還有 N 個選項」：被蓋住時一定要出現、N 要對、按下去（moreGo）之後 4 個選項都看得到而且提示消失；沒被蓋住時不能出現
+    COVER = """() => { const out = [], bad = []; for (const q of QL()) { if (q[1] === 'ord') continue; runQs([q], {});
+      const B = document.getElementById('lbody'), lim = B.getBoundingClientRect().bottom, m = document.getElementById('more');
+      const os = [...B.querySelectorAll('.opt')], mx = Math.max(...os.map(o => o.getBoundingClientRect().bottom));
+      const k = os.filter(o => o.getBoundingClientRect().bottom > lim + 1).length, on = !!m && m.classList.contains('on');
+      const tag = q[0] + ' ' + q.id + '：' + q[2].slice(0, 24);
+      if (mx > lim + 1) { out.push(q[0] + ' ' + q.id + ' 蓋住 ' + Math.round(mx - lim) + 'px：' + q[2].slice(0, 24));
+        if (!on || m.textContent !== '↓ 往下還有 ' + k + ' 個選項') bad.push('被蓋住卻沒有正確的提示（' + (m ? m.textContent : '沒有 #more') + '）' + tag);
+        moreGo(false); updMore();
+        if (os.some(o => o.getBoundingClientRect().bottom > B.getBoundingClientRect().bottom + 1)) bad.push('按提示後選項仍被蓋住 ' + tag);
+        if (m.classList.contains('on')) bad.push('按提示後提示沒有消失 ' + tag);
+      } else if (on) bad.push('沒被蓋住卻出現提示 ' + tag); }
+      document.getElementById('lesson').classList.remove('on'); document.body.style.overflow = ''; return [out, bad]; }"""
     pg5 = await b.new_page(viewport={'width': 375, 'height': 760}); pg5.on('pageerror', lambda e: errs.append(str(e)))
     await pg5.goto('file://' + sys.argv[2]); await pg5.wait_for_timeout(400)
     for course, lang in (('algo', 'cpp'), ('algo', 'py'), ('sql', ''), ('xl', '')):
         await pg5.click('#langB'); await pg5.click(f'[data-course={course}]' + (f'[data-lang={lang}]' if lang else '')); await pg5.wait_for_timeout(150)
-        cov = await pg5.evaluate(COVER)
-        if course == 'sql': print(f'375×760 選項被底部按鈕蓋住：SQL {len(cov)} 題（附資料表，目前不擋）'); continue
+        cov, bad = await pg5.evaluate(COVER)
+        if bad: errs.append(f'{course} {lang}「往下還有 N 個選項」提示不對:\n  ' + '\n  '.join(bad[:10]))
+        if course == 'sql': print(f'375×760 選項被底部按鈕蓋住：SQL {len(cov)} 題（附資料表，有「往下還有 N 個選項」提示，按下去全部看得到）'); continue
         if cov: errs.append(f'{course} {lang} 有題目的選項在 375×760 被底部按鈕蓋住，要往下捲才看得到（請縮短題目或程式碼，記得加 MOVED）:\n  ' + '\n  '.join(cov))
     await pg5.close()
     if not errs: print('375×760 演算法、Excel 每一題的選項都完整看得到')

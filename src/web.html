@@ -96,6 +96,10 @@ pre{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;backgrou
 .opts.chips.one{grid-template-columns:minmax(0,1fr)}
 .opt{min-height:56px;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:10px 14px;text-align:left;font-weight:700;font-size:16px;line-height:1.4;background:var(--bg);transition:transform .06s}
 .opt:active{transform:translateY(2px)}
+/* 選項在 375×760 被底部按鈕蓋住時（多半是附資料表的 SQL 題），底部浮出「往下還有 N 個選項」；高度 0 的 sticky 外框不佔版面 */
+.morew{position:sticky;bottom:0;height:0;display:flex;justify-content:center;pointer-events:none}
+.more{position:absolute;bottom:12px;pointer-events:auto;background:var(--ink);color:var(--bg);font-weight:900;font-size:15px;line-height:1.3;border-radius:999px;padding:11px 18px;min-height:44px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.28);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
+.more.on{opacity:1;visibility:visible;transform:none}
 .chips .opt{text-align:center;font-family:"JetBrains Mono",monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 .opt.sel{border-color:var(--y);background:color-mix(in srgb,var(--y) 14%,var(--bg))}
 .opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
@@ -743,9 +747,16 @@ function next(){
   const one=chips&&optOne(n.opts);
   const descHtml=n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'';
   $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${descHtml}${codeHtml}
-  <div class="opts ${chips?'chips':''}${one?' one':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>`;
-  fitPre($('lbody'));$('lbody').scrollTop=0;
+  <div class="opts ${chips?'chips':''}${one?' one':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>
+  <div class="morew"><button class="more" id="more" tabindex="-1" aria-hidden="true"></button></div>`;
+  fitPre($('lbody'));$('lbody').scrollTop=0;updMore();requestAnimationFrame(updMore);
 }
+/* 有幾個選項的底部超出 #lbody 看得到的範圍（被底部「檢查」按鈕擋住） */
+function hiddenOpts(){const B=$('lbody'),lim=B.getBoundingClientRect().bottom;return [...B.querySelectorAll('.opt')].filter(o=>o.getBoundingClientRect().bottom>lim+1).length}
+function updMore(){const m=$('more');if(!m)return;const k=L&&L.state==='pick'&&L.cur&&L.cur.type!=='ord'?hiddenOpts():0;
+  m.classList.toggle('on',k>0);m.tabIndex=k?0:-1;m.setAttribute('aria-hidden',k?'false':'true');if(k)m.textContent='↓ 往下還有 '+k+' 個選項'}
+function moreGo(smooth){const B=$('lbody'),o=B.querySelector('.opts');if(!o)return;
+  B.scrollBy({top:o.getBoundingClientRect().bottom-B.getBoundingClientRect().bottom+16,behavior:smooth?'smooth':'auto'})}
 function ordOk(){const n=L.cur;return L.sel.length===n.opts.length&&L.sel.every((v,k)=>n.opts[v]===n.opts[k])}
 function renderOrd(){
   const n=L.cur,fb=L.state!=='pick',left=n.opts.length-L.sel.length;
@@ -767,7 +778,7 @@ function pick(i){
 }
 function check(){
   const n=L.cur,isOrd=n.type==='ord',ok=isOrd?ordOk():L.sel===n.ans,raw=L.curRaw,id=raw.id;
-  L.state='fb';
+  L.state='fb';updMore();
   if(isOrd){renderOrd();if(!ok){$('ordB').innerHTML=`<div class="kind" style="margin-top:4px">正確順序</div><pre class="qc">${codeHtml(n.opts.join('\n'),raw[6])}</pre>`;fitPre($('ordB'));setTimeout(()=>{try{$('ordB').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},350)}}
   else document.querySelectorAll('#lbody .opt').forEach(b=>{const o=+b.dataset.o;if(o===n.ans)b.classList.add('right');else if(o===L.sel)b.classList.add('wrong')});
   if(!raw.fade)S.seen[id]=(S.seen[id]||0)+1;
@@ -926,6 +937,7 @@ document.addEventListener('click',e=>{
   const g=s=>e.target.closest(s);let b;
   if(b=g('[data-l]'))return pickLine(+b.dataset.l,!!b.dataset.in);
   if(b=g('[data-o]'))return pick(+b.dataset.o);
+  if(b=g('#more'))return moreGo(true);
   if(b=g('#check')){if(!L)return;if(L.state==='pick'&&L.sel!==null)return check();if(L.state==='fb')return next();if(L.state==='end')return closeLesson();return}
   if(b=g('#quit')){if(L&&L.state!=='end'&&L.done>0){if(!$('quit').dataset.warn){$('quit').dataset.warn=1;$('fbT').textContent='';$('lfoot').className='lfoot no';$('fbT').textContent='確定要離開？';$('why').style.display='none';$('fbP').textContent='這堂課的進度不會保存。再按一次 × 離開。';setTimeout(()=>{delete $('quit').dataset.warn},3000);return}}delete $('quit').dataset.warn;return closeLesson()}
   if(b=g('#wrongGo'))return startWrong();
@@ -960,6 +972,7 @@ document.addEventListener('click',e=>{
   if(b=g('#langX')||(e.target.id==='langS'&&e.target)){$('langS').classList.remove('on');return}
   if(b=g('#mix')){if(!CU.some(([k])=>openU(k)))return say('先完成第一關，再來複習吧！');return startLesson(null)}
 });
+$('lbody').addEventListener('scroll',updMore,{passive:true});addEventListener('resize',updMore);
 document.addEventListener('keydown',e=>{
   if(!L)return;
   if(e.key==='Enter'){$('check').click();return}
