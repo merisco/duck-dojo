@@ -130,6 +130,25 @@ def run_sql(script):
     con.close()
     return out
 
+# 題目程式碼欄的小資料表（「-- X 表」＋欄名列＋資料列，後面接查詢）→ (建表敘述, 查詢)；check_sql.py、check_sqlvar.py 共用
+def table_question(code):
+    lines = code.split('\n'); setup, query, i = '', [], 0
+    while i < len(lines):
+        m = re.match(r'--\s*(\w+)\s*表\s*$', lines[i])
+        if m:
+            cols = [c.strip() for c in lines[i + 1][2:].split('|')]; rows = []; i += 2
+            while i < len(lines) and lines[i].startswith('--') and '|' in lines[i]:
+                rows.append([v.strip() for v in lines[i][2:].split('|')]); i += 1
+            # 寫 NULL 的格子當成 SQL 的 NULL（不是字串 'NULL'），也不影響這欄是不是整數欄
+            isint = [all(r[j] == 'NULL' or re.fullmatch(r'-?\d+', r[j]) for r in rows) for j in range(len(cols))]
+            lit = lambda v, j: 'NULL' if v == 'NULL' else v if isint[j] else "'" + v.replace("'", "''") + "'"
+            setup += f'CREATE TABLE {m.group(1)} (' + ', '.join(f'{c} {"INT" if isint[j] else "TEXT"}' for j, c in enumerate(cols)) + ');\n'
+            setup += f'INSERT INTO {m.group(1)} VALUES ' + ', '.join('(' + ', '.join(lit(v, j) for j, v in enumerate(r)) + ')' for r in rows) + ';\n'
+            continue
+        if not lines[i].startswith('--'): query.append(lines[i])
+        i += 1
+    return setup, '\n'.join(query)
+
 # 自我測試：每一列是 MySQL 8.0 實際會回傳的結果（check_sql.py 每次都跑）
 SELFTEST = [
     ("SELECT DATEDIFF('2015-01-02', '2015-01-01');", '1'),

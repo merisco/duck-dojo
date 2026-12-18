@@ -29,23 +29,7 @@ for k, e in g.items():
 # 3) 附小資料表的 SQL 選擇題（程式碼欄用「-- X 表」＋欄名列＋資料列寫表格，後面接查詢）：
 #    用 SQLite 實際執行，單欄結果用「, 」接起來要等於正解（第一個選項），而且不能等於任何錯誤選項
 import re
-def table_question(code):
-    lines = code.split('\n'); setup, query, i = '', [], 0
-    while i < len(lines):
-        m = re.match(r'--\s*(\w+)\s*表\s*$', lines[i])
-        if m:
-            cols = [c.strip() for c in lines[i + 1][2:].split('|')]; rows = []; i += 2
-            while i < len(lines) and lines[i].startswith('--') and '|' in lines[i]:
-                rows.append([v.strip() for v in lines[i][2:].split('|')]); i += 1
-            # 寫 NULL 的格子當成 SQL 的 NULL（不是字串 'NULL'），也不影響這欄是不是整數欄
-            isint = [all(r[j] == 'NULL' or re.fullmatch(r'-?\d+', r[j]) for r in rows) for j in range(len(cols))]
-            lit = lambda v, j: 'NULL' if v == 'NULL' else v if isint[j] else "'" + v.replace("'", "''") + "'"
-            setup += f'CREATE TABLE {m.group(1)} (' + ', '.join(f'{c} {"INT" if isint[j] else "TEXT"}' for j, c in enumerate(cols)) + ');\n'
-            setup += f'INSERT INTO {m.group(1)} VALUES ' + ', '.join('(' + ', '.join(lit(v, j) for j, v in enumerate(r)) + ')' for r in rows) + ';\n'
-            continue
-        if not lines[i].startswith('--'): query.append(lines[i])
-        i += 1
-    return setup, '\n'.join(query)
+from sqlrun import table_question
 nq = 0
 for q in json.loads((root/'questions.json').read_text()):
     if q[6] != 'sql' or q[1] != 'mc' or not re.search(r'^--\s*\w+\s*表\s*$', q[3], re.M): continue
