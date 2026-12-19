@@ -11,7 +11,7 @@
 標記：【大】一次執行只做這一項；【小】一次執行最多可做 3 項。使用者提出的需求優先。
 
 依學習研究排序（見下方「設計依據」）：
-- [ ] 【大】Excel 補難度 3「小變化」填空題第 2 步（條件統計與查找 3 關＋資料分析 2 關）：公式基本功 3 關已完成；xlcnt／xllk／xldate 各補到 3 題、xlpvt／xlarr 各補 2～3 題（樞紐用 eq 等價公式、FILTER／SORT 用 xlrun 的動態陣列計算）。理由：工作上最常遇到的就是「公式要改一點」
+- [ ] 【大】Excel 補難度 3「小變化」填空題第 3 步（樞紐分析表 xlpvt 補 2～3 題）：公式基本功、條件統計、查找、日期、動態陣列都已完成；樞紐的小變化可以出「用 SUMIFS 驗算樞紐的某一格，條件要改哪裡」（val 實算）或「值欄位改成計數／平均」（eq 等價公式），一樣每個選項實算。理由：工作上最常遇到的就是「公式要改一點」，樞紐是最後一關還沒有的
 - [ ] 【大】SQL 視窗函數補教學與題目：LAG／LEAD（和前一列比）與 ROWS BETWEEN n PRECEDING（移動平均），tpl3 段落＋check_sql 實際執行＋幾題基本題。理由：做第 2 步時發現 sqlwin 教學完全沒有 LAG 和 ROWS BETWEEN，LeetCode SQL 常見的 180 連續出現的數字、1321 餐館營業額變化增長都要用到，小變化題也只能先避開
 - [ ] 【小】Scriptable 畫面頂端與 Scriptable 本身的關閉／分享按鈕重疊的問題：首頁已改為固定頂端列，課程與教學頁仍需在實機確認
 
@@ -29,6 +29,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- [x] 2026-12-19 【大】（沒有新需求，照待辦順序）Excel 補難度 3「小變化」填空題第 2 步：條件統計、查找、日期、動態陣列 4 關共 7 題（題庫 819 題），每題附小表格：COUNTIFS 與 SUMIFS（AVERAGEIF 用 "<>0" 排除缺考的 0 分）、查找（範圍從 B 欄開始時 VLOOKUP 欄號要重數成 3、XLOOKUP 往下拉查找範圍要寫 $A$2:$A$4，沒鎖時 F3 會「不出錯但拿錯值」）、日期（EOMONTH(B1,0)+1 是下個月 1 號、WEEKDAY(A2,2)>5 判斷週末）、動態陣列（FILTER 的「或」用 +，- 會把兩個都成立的排除；條件看 E1 不能加引號）。xlcnt／xllk／xldate 現在各有 3 題難度 3 填空。tools/check_xl.py 補 7 列 CASES，28 個選項全部用 LibreOffice／xlrun 實算，另用草稿腳本逐一印出每個錯誤選項的結果，詳解照實寫（例如 FILTER 寫 - 得到「紅茶、奶茶」、寫 = 得到「綠茶、咖啡」）；VLOOKUP 欄號超出範圍時 LibreOffice 是 #VALUE!、Excel 是 #REF!，詳解只寫「會出錯」。變異測試：把 AVERAGEIF 的預期改成 60，兩個錯誤選項會被抓到「也能通過」。Playwright 375×760 淺色／深色截圖 7 題與答錯畫面，選項與表格都完整看得到。樞紐分析表另列第 3 步
 - [x] 2026-12-19 【大】（沒有新需求，照待辦順序）Excel 補難度 3「小變化」填空題第 1 步：公式基本功 3 關各 3 題共 9 題（題庫 812 題），每題附小表格、問「規則改一點，空格要改成什麼」：儲存格參照（往右拉要鎖欄 $B$1、往右又往下拉只鎖列 B$1、累計 SUM($B$2:B2)）、IF（「超過」用 > 不是 >=、巢狀 IF 第二層只要 >=80、除以 0 要檢查除數 B2=0）、文字函數（MID 從 @+1 取網域、VALUE 包 LEFT 才能加總、TEXTJOIN 用「、」跳過空白格）。tools/check_xl.py 的 CASES 各補一列，LibreOffice 把每個選項填進去實算（逐一印出確認詳解寫的錯誤結果都對，例如累計寫 B1 時 C2 對、C4 只有 50）；375×760 深淺色截圖看過
 - [x] 2026-12-19 【大】SQL 補難度 3「小變化」填空題第 2 步（完成）：後 5 關各 3 題共 15 題（題庫 791 題），都附小資料表：CASE（SUM(CASE … THEN 1) 數及格人數、樞紐表沒資料時 ELSE 0、三級分數 WHEN 的順序與含 90）、JOIN（LEFT JOIN＋IS NULL 找沒下單、LEFT／INNER／RIGHT 選哪個、COUNT(o.id) 讓沒下單顯示 0）、子查詢（相關子查詢比部門平均、MAX < MAX 找第二高、NOT IN 前先排除 NULL）、視窗函數（DENSE_RANK 每部門前 2 名、AVG OVER (PARTITION BY)、RANK 並列跳號）、日期（DATEDIFF = 1 自我 JOIN、DATE_FORMAT '%Y-%m' 跨年分開、DATEDIFF 跨月 vs DAY 相減）。tools/check_sqlvar.py 補 15 列 CASES，60 個選項用 sqlrun.py 實際執行，詳解照實際結果寫；錯誤選項避開 SQLite／MySQL 結果不同的寫法（例如 COUNT() 空參數在 SQLite 會執行、MySQL 報錯，改用兩邊都報錯的 NTILE()；子查詢 = 多列在 SQLite 只取第一列，沒有用）。教學沒教過的 LAG、ROWS BETWEEN 不出，另列待辦
 - [x] 2026-12-19 【大】（自選：沒有新需求，唯一的待辦要實機確認）SQL 補難度 3「小變化」填空題第 1 步：前 5 關各 3 題共 15 題（題庫 776 題），每題附 4～6 列小資料表、問「條件改一點，空格要改成什麼」：SELECT 與 WHERE（OR 改 AND、BETWEEN 頭尾都算、NOT IN）、排序與 LIMIT（LIMIT 1, 2 拿第 2、3 名、同分再依名字排、第三高 OFFSET 2）、NULL 與條件（COALESCE 讓 NULL 也算進 < 1000、AVG 把 NULL 當 0、NULL 排最後用 IS NULL）、聚合函數（SUM(條件) 數筆數、子查詢 AVG 找高於平均、COUNT(*) - COUNT(欄) 數 NULL）、GROUP BY 與 HAVING（COUNT(DISTINCT sid)、ORDER BY SUM DESC LIMIT 1、HAVING AVG）。新增 tools/check_sqlvar.py（接進 check.py，`-v` 看每個選項）：60 個選項全部填回查詢用 sqlrun.py 實際執行，結果要和 CASES 一樣、錯誤選項不能等於正解，2026-12-19 起附資料表的 SQL 難度 3 填空題沒補 CASES 會擋（變異測試：把正解和錯誤選項對調、拿掉一列 CASES 都會擋）；詳解裡的結果都照實際執行寫。錯誤選項避開 SQLite 與 MySQL 行為不同的寫法，會報錯的只留兩邊都報錯的（IN 200 AND 900、<> 接兩個值、ISNULL 兩個參數、SUM 兩個參數）。table_question 從 check_sql.py 搬到 sqlrun.py 共用。Playwright 375×760 淺色／深色截圖 15 題，原本 2 題的選項被底部按鈕蓋住，縮短題目與資料表後全部看得到；也看過答錯回饋與詳解的代入對照
