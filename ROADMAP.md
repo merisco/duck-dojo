@@ -11,8 +11,8 @@
 標記：【大】一次執行只做這一項；【小】一次執行最多可做 3 項。使用者提出的需求優先。
 
 依學習研究排序（見下方「設計依據」）：
-- [ ] 【大】SQL 補難度 3「小變化」填空題第 2 步：後 5 關（sqlcase、sqljoin、sqlsub、sqlwin、sqldate）各 3 題，附小資料表、在 tools/check_sqlvar.py 補 CASES。理由：第 1 步只做了前 5 關，SQL 後半段的難度 3 填空題目前只有 sqldate 1 題
 - [ ] 【大】Excel 補難度 3「小變化」填空題（先做公式基本功 3 關）：Excel 難度 3 填空題只有 4 題，演算法與 SQL 都已經有「條件改一點要改哪裡」的練習；用 check_xl.py／xlrun.py 實算正解與錯誤選項。理由：工作上最常遇到的就是「公式要改一點」
+- [ ] 【大】SQL 視窗函數補教學與題目：LAG／LEAD（和前一列比）與 ROWS BETWEEN n PRECEDING（移動平均），tpl3 段落＋check_sql 實際執行＋幾題基本題。理由：做第 2 步時發現 sqlwin 教學完全沒有 LAG 和 ROWS BETWEEN，LeetCode SQL 常見的 180 連續出現的數字、1321 餐館營業額變化增長都要用到，小變化題也只能先避開
 - [ ] 【小】Scriptable 畫面頂端與 Scriptable 本身的關閉／分享按鈕重疊的問題：首頁已改為固定頂端列，課程與教學頁仍需在實機確認
 
 ## 設計依據（學習研究）
@@ -29,6 +29,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- [x] 2026-12-19 【大】SQL 補難度 3「小變化」填空題第 2 步（完成）：後 5 關各 3 題共 15 題（題庫 791 題），都附小資料表：CASE（SUM(CASE … THEN 1) 數及格人數、樞紐表沒資料時 ELSE 0、三級分數 WHEN 的順序與含 90）、JOIN（LEFT JOIN＋IS NULL 找沒下單、LEFT／INNER／RIGHT 選哪個、COUNT(o.id) 讓沒下單顯示 0）、子查詢（相關子查詢比部門平均、MAX < MAX 找第二高、NOT IN 前先排除 NULL）、視窗函數（DENSE_RANK 每部門前 2 名、AVG OVER (PARTITION BY)、RANK 並列跳號）、日期（DATEDIFF = 1 自我 JOIN、DATE_FORMAT '%Y-%m' 跨年分開、DATEDIFF 跨月 vs DAY 相減）。tools/check_sqlvar.py 補 15 列 CASES，60 個選項用 sqlrun.py 實際執行，詳解照實際結果寫；錯誤選項避開 SQLite／MySQL 結果不同的寫法（例如 COUNT() 空參數在 SQLite 會執行、MySQL 報錯，改用兩邊都報錯的 NTILE()；子查詢 = 多列在 SQLite 只取第一列，沒有用）。教學沒教過的 LAG、ROWS BETWEEN 不出，另列待辦
 - [x] 2026-12-19 【大】（自選：沒有新需求，唯一的待辦要實機確認）SQL 補難度 3「小變化」填空題第 1 步：前 5 關各 3 題共 15 題（題庫 776 題），每題附 4～6 列小資料表、問「條件改一點，空格要改成什麼」：SELECT 與 WHERE（OR 改 AND、BETWEEN 頭尾都算、NOT IN）、排序與 LIMIT（LIMIT 1, 2 拿第 2、3 名、同分再依名字排、第三高 OFFSET 2）、NULL 與條件（COALESCE 讓 NULL 也算進 < 1000、AVG 把 NULL 當 0、NULL 排最後用 IS NULL）、聚合函數（SUM(條件) 數筆數、子查詢 AVG 找高於平均、COUNT(*) - COUNT(欄) 數 NULL）、GROUP BY 與 HAVING（COUNT(DISTINCT sid)、ORDER BY SUM DESC LIMIT 1、HAVING AVG）。新增 tools/check_sqlvar.py（接進 check.py，`-v` 看每個選項）：60 個選項全部填回查詢用 sqlrun.py 實際執行，結果要和 CASES 一樣、錯誤選項不能等於正解，2026-12-19 起附資料表的 SQL 難度 3 填空題沒補 CASES 會擋（變異測試：把正解和錯誤選項對調、拿掉一列 CASES 都會擋）；詳解裡的結果都照實際執行寫。錯誤選項避開 SQLite 與 MySQL 行為不同的寫法，會報錯的只留兩邊都報錯的（IN 200 AND 900、<> 接兩個值、ISNULL 兩個參數、SUM 兩個參數）。table_question 從 check_sql.py 搬到 sqlrun.py 共用。Playwright 375×760 淺色／深色截圖 15 題，原本 2 題的選項被底部按鈕蓋住，縮短題目與資料表後全部看得到；也看過答錯回饋與詳解的代入對照
 - [x] 2026-12-18 【小】答錯後正解選項在畫面外時自動捲到看得到：按「檢查」後回饋區變高，常把標綠的正解擠到底部按鈕下面（不只附資料表的 SQL 題，演算法、Excel 也有）。src/web.html 新增 showRight()：check() 後正解不在 #lbody 可見範圍就平滑捲到剛好完整看得到，0.5 秒後還沒到（平滑捲動被打斷）就直接跳過去；選錯的選項仍留在畫面上。tools/smoke.py width 情境逐題（四門課每一題，排程式碼題除外）選最上面的錯誤選項按檢查，確認正解完整看得到、選錯的沒有整個捲出畫面；選項順序隨機，每次跑約有 C++ 35～45、Python 30～40、SQL 50 多、Excel 10 題左右需要捲動。拿掉修正重跑同一測試會失敗（反向驗證）；Playwright 375×760 淺色／深色截圖確認
 - [x] 2026-12-18 兩個【小】：(1) 選項被底部按鈕蓋住時（主要是附資料表的 SQL 42 題），畫面底部浮出「↓ 往下還有 N 個選項」，按一下捲到選項、看到全部選項後自動消失；沒有被蓋住的題目不會出現（src/web.html 的 hiddenOpts／updMore／moreGo；選了資料表收合的替代方案沒做，因為不用改題目、不影響複習進度）。tools/smoke.py width 情境從「SQL 只印數量」改成逐題硬性檢查：被蓋住就一定要有提示且 N 正確、按下去（moreGo）後選項全部看得到且提示消失、沒被蓋住就不能出現；變異測試 2 種（不呼叫 updMore、提示永遠顯示）都會擋。Playwright 375×760 淺色／深色截圖 LeetCode 183 題（4 個選項全被蓋住）與只蓋住 1 個的題目。(2) 時間複雜度補 3 種 × C++／Python 難度 3 題（題庫 761 題）：for 裡面有 while 的滑動窗口其實是 O(n)、內層 j 每次乘 2 是 O(n log n)、一層迴圈裡用 count／list 的 in 其實是 O(n²)。新增 tools/check_cx.py（接進 check.py，約 6 秒，`-v` 看步數）：把題目程式碼原封不動放進外框、在指定行前插計數，用 g++（ASan）／python3 跑 n = 1000～64000（O(n²) 題 250～2000），steps / f(n) 只有正解的 f 是平的（1.00），其他兩種 1.6 以上；把正解改錯會擋。詳解裡的數字（"aaaa" 共 7 步、n = 16 共 64 步、n = 1000 約 50 萬次）另外實跑確認。375×760 選項都看得到，淺色／深色截圖看過
