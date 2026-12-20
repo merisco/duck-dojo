@@ -296,6 +296,25 @@ INSERT INTO Queue VALUES (5,'Alice',250,1),(4,'Bob',175,5),(3,'Alex',350,2),(6,'
 WHERE total <= 1000 ORDER BY turn DESC LIMIT 1;""", '加了 ROWS BETWEEN 1 PRECEDING 只加自己和前一位，Winston 只有 675'),
                ("""SELECT person_name FROM (SELECT person_name, turn, SUM(weight) OVER (ORDER BY turn) AS total FROM Queue) t
 WHERE total < 1000 ORDER BY turn DESC LIMIT 1;""", '寫成 < 1000 漏掉剛好 1000 的 John Cena')]),
+    '遊戲玩法分析 IV': dict(
+        frag=['MIN(event_date) AS first_day', 'DATE_ADD(f.first_day, INTERVAL 1 DAY)', 'ROUND(AVG(a.player_id IS NOT NULL), 2)', '1/3 = 0.33'],
+        q="""WITH f AS (SELECT player_id, MIN(event_date) AS first_day FROM Activity GROUP BY player_id)
+SELECT ROUND(AVG(a.player_id IS NOT NULL), 2) AS fraction FROM f
+LEFT JOIN Activity a ON a.player_id = f.player_id AND a.event_date = DATE_ADD(f.first_day, INTERVAL 1 DAY);""",
+        # LeetCode 範例：只有 1 號玩家第一天 3/1 的隔天 3/2 有登入 → 1/3
+        ex=[("""CREATE TABLE Activity (player_id INT, device_id INT, event_date TEXT, games_played INT);
+INSERT INTO Activity VALUES (1,2,'2016-03-01',5),(1,2,'2016-03-02',6),(2,3,'2017-06-25',1),(3,1,'2016-03-02',0),(3,4,'2018-07-03',5);""",
+             "fraction\n0.33"),
+            # 說明說「3/1 第一次登入、3/5、3/6 才連續登入的不該算」：1 號就是這種，只有 2 號算 → 0.5
+            ("""CREATE TABLE Activity (player_id INT, device_id INT, event_date TEXT, games_played INT);
+INSERT INTO Activity VALUES (1,1,'2016-03-01',1),(1,1,'2016-03-05',1),(1,1,'2016-03-06',1),(2,1,'2016-03-01',1),(2,1,'2016-03-02',1);""",
+             "fraction\n0.5")],
+        wrong=[("""SELECT ROUND(AVG(EXISTS (SELECT 1 FROM Activity a1 JOIN Activity a2 ON a1.player_id = a2.player_id
+  AND DATEDIFF(a2.event_date, a1.event_date) = 1 WHERE a1.player_id = p.player_id)), 2) AS fraction
+FROM (SELECT DISTINCT player_id FROM Activity) p;""", '任兩天相鄰就算，第二組的 1 號也被算進去，變成 1.0'),
+               ("""WITH f AS (SELECT player_id, MIN(event_date) AS first_day FROM Activity GROUP BY player_id)
+SELECT ROUND(AVG(a.player_id IS NOT NULL), 2) AS fraction FROM f
+JOIN Activity a ON a.player_id = f.player_id AND a.event_date = DATE_ADD(f.first_day, INTERVAL 1 DAY);""", '寫成 JOIN，隔天沒來的玩家消失，比例變 1.0')]),
     '患某種疾病的患者': dict(
         frag=["WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%'"],
         q="SELECT patient_id, patient_name, conditions FROM Patients WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%';",
