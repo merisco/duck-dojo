@@ -284,6 +284,18 @@ w AS (SELECT visited_on,
   SUM(total) OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS amount,
   ROUND(AVG(total) OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW), 2) AS average_amount FROM d)
 SELECT * FROM w ORDER BY visited_on;""", '外層沒過濾，前 6 天不滿 7 天也被輸出')]),
+    '最後一個能進入巴士的人': dict(
+        frag=['SUM(weight) OVER (ORDER BY turn)', '<= 1000', 'ORDER BY turn DESC LIMIT 1', '675'],
+        q="""SELECT person_name FROM (SELECT person_name, turn, SUM(weight) OVER (ORDER BY turn) AS total FROM Queue) t
+WHERE total <= 1000 ORDER BY turn DESC LIMIT 1;""",
+        # LeetCode 範例：照 turn 累計 250、600、1000、1200、1375、1875，John Cena 剛好 1000
+        ex=[("""CREATE TABLE Queue (person_id INT, person_name TEXT, weight INT, turn INT);
+INSERT INTO Queue VALUES (5,'Alice',250,1),(4,'Bob',175,5),(3,'Alex',350,2),(6,'John Cena',400,3),(1,'Winston',500,6),(2,'Marie',200,4);""",
+             "person_name\nJohn Cena")],
+        wrong=[("""SELECT person_name FROM (SELECT person_name, turn, SUM(weight) OVER (ORDER BY turn ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS total FROM Queue) t
+WHERE total <= 1000 ORDER BY turn DESC LIMIT 1;""", '加了 ROWS BETWEEN 1 PRECEDING 只加自己和前一位，Winston 只有 675'),
+               ("""SELECT person_name FROM (SELECT person_name, turn, SUM(weight) OVER (ORDER BY turn) AS total FROM Queue) t
+WHERE total < 1000 ORDER BY turn DESC LIMIT 1;""", '寫成 < 1000 漏掉剛好 1000 的 John Cena')]),
     '患某種疾病的患者': dict(
         frag=["WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%'"],
         q="SELECT patient_id, patient_name, conditions FROM Patients WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%';",
