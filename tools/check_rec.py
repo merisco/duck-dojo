@@ -253,6 +253,37 @@ INSERT INTO Logs VALUES (1,3),(2,3),(3,3),(4,3),(5,1),(6,2),(7,2);""",
         wrong=[("""SELECT num AS ConsecutiveNums
 FROM (SELECT num, LAG(num, 1) OVER (ORDER BY id) AS p1, LAG(num, 2) OVER (ORDER BY id) AS p2 FROM Logs) t
 WHERE num = p1 AND num = p2;""", '少了 DISTINCT，連續四次的 3 出現兩次')]),
+    '餐館營業額變化增長': dict(
+        frag=['GROUP BY visited_on', 'OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)',
+              'DATE_ADD(MIN(visited_on), INTERVAL 6 DAY)', '940', '840'],
+        q="""WITH d AS (SELECT visited_on, SUM(amount) AS total FROM Customer GROUP BY visited_on),
+w AS (SELECT visited_on,
+  SUM(total) OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS amount,
+  ROUND(AVG(total) OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW), 2) AS average_amount FROM d)
+SELECT * FROM w WHERE visited_on >= (SELECT DATE_ADD(MIN(visited_on), INTERVAL 6 DAY) FROM Customer) ORDER BY visited_on;""",
+        # LeetCode 範例：1/10 有兩位客人（130＋150），看得出沒先 GROUP BY 會錯
+        ex=[("""CREATE TABLE Customer (customer_id INT, name TEXT, visited_on TEXT, amount INT);
+INSERT INTO Customer VALUES (1,'Jhon','2019-01-01',100),(2,'Daniel','2019-01-02',110),(3,'Jade','2019-01-03',120),(4,'Khaled','2019-01-04',130),
+(5,'Winston','2019-01-05',110),(6,'Elvis','2019-01-06',140),(7,'Anna','2019-01-07',150),(8,'Maria','2019-01-08',80),(9,'Jaze','2019-01-09',110),
+(1,'Jhon','2019-01-10',130),(3,'Jade','2019-01-10',150);""",
+             "visited_on | amount | average_amount\n2019-01-07 | 860 | 122.86\n2019-01-08 | 840 | 120.0\n2019-01-09 | 840 | 120.0\n2019-01-10 | 1000 | 142.86")],
+        wrong=[("""WITH d AS (SELECT visited_on, SUM(amount) AS total FROM Customer GROUP BY visited_on),
+w AS (SELECT visited_on,
+  SUM(total) OVER (ORDER BY visited_on) AS amount,
+  ROUND(AVG(total) OVER (ORDER BY visited_on), 2) AS average_amount FROM d)
+SELECT * FROM w WHERE visited_on >= (SELECT DATE_ADD(MIN(visited_on), INTERVAL 6 DAY) FROM Customer) ORDER BY visited_on;""",
+                '少了 ROWS BETWEEN 是從第一天累加，第 8 天變成 940'),
+               ("""WITH d AS (SELECT visited_on, amount AS total FROM Customer),
+w AS (SELECT visited_on,
+  SUM(total) OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS amount,
+  ROUND(AVG(total) OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW), 2) AS average_amount FROM d)
+SELECT * FROM w WHERE visited_on >= (SELECT DATE_ADD(MIN(visited_on), INTERVAL 6 DAY) FROM Customer) ORDER BY visited_on;""",
+                '沒先 GROUP BY，1/10 的兩位客人變成兩列'),
+               ("""WITH d AS (SELECT visited_on, SUM(amount) AS total FROM Customer GROUP BY visited_on),
+w AS (SELECT visited_on,
+  SUM(total) OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS amount,
+  ROUND(AVG(total) OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW), 2) AS average_amount FROM d)
+SELECT * FROM w ORDER BY visited_on;""", '外層沒過濾，前 6 天不滿 7 天也被輸出')]),
     '患某種疾病的患者': dict(
         frag=["WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%'"],
         q="SELECT patient_id, patient_name, conditions FROM Patients WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%';",
