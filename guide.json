@@ -5620,13 +5620,17 @@
    "DENSE_RANK()：同分同名次，下一名不跳號（1、1、2）；「第二高的薪水」這種「不同的值排第幾」就用它",
    "PARTITION BY 部門：每個部門各自從 1 開始排；和 GROUP BY 不同，每一列都還在，不會合成一列",
    "SUM／AVG／COUNT 也能加 OVER：AVG(salary) OVER (PARTITION BY 部門) 會在每個人旁邊放他部門的平均",
+   "LAG(欄) 拿「前一列」的值、LEAD(欄) 拿「後一列」的值（順序看 OVER 裡的 ORDER BY）；第一列前面沒有東西，LAG 是 NULL",
+   "SUM／AVG 的 OVER 裡加 ROWS BETWEEN 2 PRECEDING AND CURRENT ROW，就只看「自己＋前 2 列」這個會往下移動的框，用來算近 3 天的總和或移動平均",
    "視窗函數在 WHERE、GROUP BY 都做完之後才算，所以不能寫在 WHERE 裡篩；要先在子查詢或 CTE 算好名次，外層再 WHERE 名次 = 1（上一關學的）"
   ],
   "when": [
    "排名次：分數排名（LeetCode 178）、業績排行榜，同分要同名次 → RANK 或 DENSE_RANK",
    "每組第一名／前幾名：每個部門薪水最高的人（LeetCode 184）、每個部門前三高（185）→ PARTITION BY ＋ CTE 外層篩名次",
    "第 N 高的值：第二高的薪水（176）→ DENSE_RANK = 2",
-   "每一列旁邊要放「它那一組的統計值」，又不想把列合起來：每個人的薪水和部門平均放在同一列比較"
+   "每一列旁邊要放「它那一組的統計值」，又不想把列合起來：每個人的薪水和部門平均放在同一列比較",
+   "和前一列／前一天比：比前一天高的日子、連續出現三次的數字（LeetCode 180）→ LAG／LEAD 拿到前後列，再在外層比較",
+   "近 n 天的總和或平均（移動平均）：餐館營業額變化增長（1321，近 7 天）→ SUM／AVG OVER (ORDER BY 日期 ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)"
   ],
   "ex": {
    "t": "Scores 表有 Amy 90、Ben 85、Cat 90、Dan 70，依分數由高到低排名",
@@ -5652,7 +5656,11 @@
    "忘了 DESC：ORDER BY salary 是小到大，最低薪的人變第 1 名",
    "欄名取 rank：RANK 在 MySQL 8.0 是保留字，AS rank 會語法錯誤；LeetCode 178 要求欄名叫 rank 時寫成 AS 'rank'（或用反引號）",
    "PARTITION BY 寫成 GROUP BY：OVER 括號裡只能寫 PARTITION BY 和 ORDER BY；GROUP BY 會把列合起來，PARTITION BY 不會",
-   "舊版 MySQL 5.7 沒有視窗函數：LeetCode 用 MySQL 8.0 可以用；公司資料庫如果很舊，就只能用上一關的子查詢寫法"
+   "舊版 MySQL 5.7 沒有視窗函數：LeetCode 用 MySQL 8.0 可以用；公司資料庫如果很舊，就只能用上一關的子查詢寫法",
+   "LAG／LEAD 的 OVER 沒寫 ORDER BY：資料庫不知道誰是「前一列」，拿到的值可能是亂的；一定要寫 OVER (ORDER BY 日期)",
+   "第一列的 LAG 是 NULL：amount - NULL 還是 NULL；要把「沒有前一天」當成 0 就寫 LAG(amount, 1, 0) 或 COALESCE",
+   "以為 SUM(amount) OVER (ORDER BY day) 是近幾天：只寫 ORDER BY 是從第一列加到現在的累計；近 3 天要寫 ROWS BETWEEN 2 PRECEDING AND CURRENT ROW（是 2 不是 3，因為 CURRENT ROW 自己也算一列）",
+   "前一列不一定是前一天：中間有一天沒資料（沒營業）時，LAG 拿到的是上一筆；題目要的是「昨天」時，用上一關的 DATEDIFF = 1 自己 JOIN 自己，或先確認日期是連續的"
   ],
   "demo": {
    "lc": "department-highest-salary",
@@ -5714,6 +5722,16 @@
     "department-top-three-salaries",
     "185. 部門工資前三高的所有員工",
     "H"
+   ],
+   [
+    "consecutive-numbers",
+    "180. 連續出現的數字",
+    "M"
+   ],
+   [
+    "restaurant-growth",
+    "1321. 餐館營業額變化增長",
+    "M"
    ]
   ],
   "read": [
@@ -5725,14 +5743,36 @@
    [
     "MySQL 8.0 手冊：Window Function Descriptions",
     "https://dev.mysql.com/doc/refman/8.0/en/window-function-descriptions.html",
-    "英文。ROW_NUMBER、RANK、DENSE_RANK 放在同一張表比較同分時的差別"
+    "英文。ROW_NUMBER、RANK、DENSE_RANK 放在同一張表比較同分時的差別，也有 LAG、LEAD 的說明"
    ],
    [
     "LeetCode SQL 50 學習計畫",
     "https://leetcode.com/studyplan/top-sql-50/",
     "英文。面試最常見的 50 題 SQL，學完這關可以回頭試 176、178、184、185"
    ]
-  ]
+  ],
+  "tpl3": {
+   "t": "和前一列比、近 n 天（LAG／LEAD、ROWS BETWEEN）",
+   "note": "LAG(欄) 拿往前一列的值、LEAD(欄) 拿往後一列的值，「前後」由 OVER 裡的 ORDER BY 決定，所以一定要寫 ORDER BY；第二個引數是往前／往後幾列（預設 1），第三個是沒有那一列時的預設值（不寫就是 NULL）。SUM／AVG 的 OVER 只寫 ORDER BY 時是「從第一列加到現在」的累計；加上 ROWS BETWEEN 2 PRECEDING AND CURRENT ROW 才是只看自己和前 2 列（共 3 列）。和前一列比的條件一樣不能寫在 WHERE，要先在 CTE 算好、外層再篩。",
+   "ex": [
+    "Sales 表 5 天業績：第 1 天 100、第 2 天 150、第 3 天 120、第 4 天 200、第 5 天 170",
+    "照 day 排好後，LAG(amount) OVER (ORDER BY day) 拿前一天：NULL、100、150、120、200（第 1 天前面沒有資料，是 NULL）",
+    "amount - LAG(amount) 就是比前一天多多少：NULL、50、-30、80、-30（NULL 減任何數還是 NULL）",
+    "LEAD(amount, 1, 0) 拿後一天，最後一天沒有後一天，用預設值 0：150、120、200、170、0",
+    "SUM(amount) OVER (ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)：第 3 天是 100 + 150 + 120 = 370，第 4 天框往下移成 150 + 120 + 200 = 470，第 5 天 490；第 1、2 天前面不到 2 列，只加得到 100、250",
+    "比前一天高的日子：先在 CTE 算出 prev，外層 WHERE amount > prev 得到第 2、4 天（第 1 天的 prev 是 NULL，比較結果不成立，自動被排除）"
+   ],
+   "sql": "-- 每天和前一天比\n-- （第一天前面沒有 → NULL）\nSELECT day, amount,\n  LAG(amount) OVER (\n    ORDER BY day\n  ) AS prev,\n  amount - LAG(amount) OVER (\n    ORDER BY day\n  ) AS diff\nFROM Sales;\n\n-- 後一天用 LEAD；\n-- 第三個引數是沒有時的預設值\nSELECT day,\n  LEAD(amount, 1, 0) OVER (\n    ORDER BY day\n  ) AS next_amt\nFROM Sales;\n\n-- 近 3 天（自己＋前 2 列）的總和\nSELECT day,\n  SUM(amount) OVER (\n    ORDER BY day\n    ROWS BETWEEN 2 PRECEDING\n      AND CURRENT ROW\n  ) AS sum3\nFROM Sales;\n\n-- 業績比前一天高的日子：\n-- 先在 CTE 算好，外層再篩\nWITH t AS (\n  SELECT day, amount,\n    LAG(amount) OVER (\n      ORDER BY day\n    ) AS prev\n  FROM Sales\n)\nSELECT day FROM t\nWHERE amount > prev;",
+   "chk": {
+    "setup": "CREATE TABLE Sales (day INT, amount INT);\nINSERT INTO Sales VALUES (1, 100), (2, 150), (3, 120), (4, 200), (5, 170);",
+    "out": [
+     "day | amount | prev | diff\n1 | 100 | NULL | NULL\n2 | 150 | 100 | 50\n3 | 120 | 150 | -30\n4 | 200 | 120 | 80\n5 | 170 | 200 | -30",
+     "day | next_amt\n1 | 150\n2 | 120\n3 | 200\n4 | 170\n5 | 0",
+     "day | sum3\n1 | 100\n2 | 250\n3 | 370\n4 | 470\n5 | 490",
+     "day\n2\n4"
+    ]
+   }
+  }
  },
  "sqldate": {
   "an": "日期就像日曆上的格子：要找「昨天」，你會在日曆上往前數一格，而不是看日記本的頁碼——日記可能漏寫幾天，頁碼連號不代表日子連續。DATEDIFF 是數兩個格子差幾格，DATE_ADD 是往後數幾格，DATE_FORMAT 是只抄下「哪年哪月」。字串函數則像剪刀和膠水：LEFT、SUBSTRING 剪下一段文字，CONCAT 把幾段黏起來。",

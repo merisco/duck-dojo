@@ -799,6 +799,7 @@ async def sql(b, pg, errs):
     else:
         gt = await pg.text_content('#gB')
         if 'SQL 模板' not in gt or 'DENSE_RANK() OVER (' not in gt or 'PARTITION BY departmentId' not in gt or 'WHERE drk <= 3;' not in gt or '184' not in gt or 'IT | Max | 90000' not in gt or 'WHERE rk = 1' not in gt: errs.append('sqlwin guide missing template, top-N section, pitfall or demo')
+        if '和前一列比、近 n 天' not in gt or 'LAG(amount) OVER (' not in gt or 'ROWS BETWEEN 2 PRECEDING' not in gt or '370' not in gt: errs.append('sqlwin guide missing LAG／ROWS BETWEEN section (tpl3)')
         await pg.click('#gStart'); await pg.wait_for_timeout(200)
     if not await lesson('sqlwin', [1]): errs.append('sqlwin: lesson had no ord question')
     await pg.click('#check'); await pg.wait_for_timeout(200)

@@ -2,9 +2,10 @@
 """SQL 關卡的教學檢查：guide.json 裡有 demo.sql 的關卡，
 1) 完整範例用 SQLite 實際執行，結果要和 demo.out.sql 一字不差；
 2) 模板（sql）與第二模板（tpl2.sql）接在範例的建表敘述後面，要能執行不出錯；
+   第三段（tpl3.sql）用 tpl3.chk.setup 建表，每個查詢的結果要和 tpl3.chk.out 依序一字不差；
 0) 先跑 sqlrun.py 的自我測試：補上的 MySQL 日期／字串函數（DATEDIFF、DATE_ADD、DATE_FORMAT、CONCAT…）結果要和 MySQL 一樣。
 用法：python3 tools/check_sql.py"""
-import json, pathlib, sys
+import json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from sqlrun import run_sql, selftest, SELFTEST
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -24,6 +25,19 @@ for k, e in g.items():
             if code:
                 r = run_sql(setup + code)
                 print(f'✓ {k} {name} 可執行 → {r.splitlines()[1:] if r else r}')
+        # 第三段（tpl3）用自己的資料表（chk.setup，例如 LAG 要有日期順序的業績表），
+        # 每個查詢（以「;」結尾分開）的結果都要和 chk.out 依序一字不差；教學逐步範例裡的數字照這些結果寫
+        t3 = e.get('tpl3')
+        if t3 and t3.get('sql'):
+            c = t3.get('chk') or {}
+            qs = [s.strip() + ';' for s in re.split(r';[ \t]*(?:\n|$)', t3['sql']) if s.strip()]
+            if not c.get('setup') or len(c.get('out') or []) != len(qs):
+                err.append(f'{k}: tpl3 要有 chk.setup 和每個查詢一筆的 chk.out（{len(qs)} 個查詢）')
+            else:
+                for i, (q, want) in enumerate(zip(qs, c['out']), 1):
+                    got = run_sql(c['setup'] + '\n' + q)
+                    if got != want: err.append(f'{k}: tpl3 第 {i} 個查詢結果\n{got}\n和 chk.out 不同\n{want}')
+                    else: print(f'✓ {k} 第三段第 {i} 個查詢 → {got.splitlines()[1:]}')
     except Exception as ex:
         err.append(f'{k}: SQL 執行失敗：{ex}')
 # 3) 附小資料表的 SQL 選擇題（程式碼欄用「-- X 表」＋欄名列＋資料列寫表格，後面接查詢）：
