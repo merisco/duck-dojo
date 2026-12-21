@@ -763,6 +763,7 @@ async def sql(b, pg, errs):
     else:
         gt = await pg.text_content('#gB')
         if 'SQL 模板' not in gt or "WHEN salary >= 7000 THEN '高'" not in gt or '1873' not in gt or '9 | 7700' not in gt or 'THEN 1 ELSE 0 END' not in gt: errs.append('sqlcase guide missing template, conditional count section or demo')
+        if '把兩個查詢的結果上下疊起來' not in gt or "SELECT 'Average Salary', COUNT(*)" not in gt or 'Average Salary 0' not in gt: errs.append('sqlcase guide missing UNION ALL section (tpl3)')
         await pg.click('#gStart'); await pg.wait_for_timeout(200)
     if not await lesson('sqlcase', [1]): errs.append('sqlcase: lesson had no ord question')
     await pg.click('#check'); await pg.wait_for_timeout(200)

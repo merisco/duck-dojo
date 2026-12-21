@@ -56,6 +56,8 @@ CASES = [
   {'score > 90': 'Amy | 及格, Ben | 及格, Cat | 不及格, Dan | 優',
    'score >= 60': 'Amy | 優, Ben | 優, Cat | 不及格, Dan | 優',
    'score < 90': 'Amy | 及格, Ben | 優, Cat | 優, Dan | 及格'}),
+ ('sqlcase', '沒人的也要顯示 0', '低 | 1, 中 | 0, 高 | 2',
+  {'SUM(income)': '低 | 1, 中 | NULL, 高 | 2', 'income': '低 | 1, 高 | 2', 'COUNT(*), 0': E}),
  ('sqljoin', '「從來沒下過單」', 'Ben',
   {'IS NOT NULL': 'Amy, Amy, Cat', '= NULL': '沒有任何結果', '<> NULL': '沒有任何結果'}),
  ('sqljoin', '「每位學生都要列出」', 'Amy, Ben, Cat',

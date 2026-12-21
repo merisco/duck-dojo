@@ -4783,6 +4783,7 @@
    "依條件決定要顯示的值：符合條件給獎金、不符合給 0（LeetCode 1873）、三邊能不能組成三角形回答 Yes／No",
    "把代碼換成文字：'M' → 男、'F' → 女",
    "條件計數：「每個地區有幾筆大訂單」寫成 SUM(CASE WHEN amount >= 100 THEN 1 ELSE 0 END) 再 GROUP BY",
+   "「固定幾個分類，每一類都要有一列，沒有就顯示 0」：低／中／高薪各有幾人（1907）→ 每一類各寫一個 COUNT 查詢，用 UNION ALL 疊起來",
    "自訂排序：ORDER BY CASE … END，讓某些列固定排在最前面"
   ],
   "ex": {
@@ -4801,6 +4802,27 @@
    "note": "上一關的 SUM(條件) 只有 MySQL 和 SQLite 能用（比較式會變成 1／0），PostgreSQL、SQL Server 會報錯。各資料庫通用的寫法是 SUM(CASE WHEN 條件 THEN 1 ELSE 0 END)；也可以寫 COUNT(CASE WHEN 條件 THEN 1 END)，不成立時是 NULL，COUNT 不會數到。搭配 GROUP BY 就能一次算出每一組的各種數量。",
    "sql": "-- 高薪（>= 7000）有幾位：\n-- 三種寫法結果都是 2\nSELECT\n  SUM(CASE WHEN salary >= 7000\n    THEN 1 ELSE 0 END) AS high,\n  COUNT(CASE WHEN salary >= 7000\n    THEN 1 END) AS high2,\n  -- 只有 MySQL／SQLite 能用：\n  SUM(salary >= 7000) AS high3\nFROM Employees;\n\n-- 搭配 GROUP BY：每組各數一次\nSELECT employee_id % 2 AS odd,\n  COUNT(*) AS n,\n  SUM(CASE WHEN salary >= 7000\n    THEN 1 ELSE 0 END) AS high\nFROM Employees\nGROUP BY employee_id % 2;"
   },
+  "tpl3": {
+   "t": "把兩個查詢的結果上下疊起來：UNION ALL",
+   "note": "UNION ALL 把下面查詢的結果接在上面查詢的後面，變成更多「列」。兩個查詢的欄位數要一樣，欄名用第一個查詢的。UNION（沒有 ALL）會多做一步：把一模一樣的列只留一列。最常用在「固定幾個分類，每一類都要有一列，沒有人也要顯示 0」：CASE WHEN 再 GROUP BY 只會列出有人的分類，改成每一類各寫一個查詢去數，再疊起來。",
+   "ex": [
+    "Accounts 有 4 個帳戶，收入是 108939、12747、87709、91796；分成低（未滿 20000）、中（20000～50000）、高（超過 50000），各有幾個？",
+    "用 CASE WHEN 分級再 GROUP BY：只出現 Low Salary 1、High Salary 3。沒有任何一列是中級，就沒有中級這一組，那一列不會出現",
+    "換個做法，每一級各寫一個查詢：WHERE income < 20000 篩完剩 1 列，COUNT(*) 是 1",
+    "中級：篩完一列都不剩。沒有寫 GROUP BY 時 COUNT(*) 還是會回一列，值是 0，正好是題目要的",
+    "高級：篩完剩 3 列，COUNT(*) 是 3",
+    "三個查詢中間放 UNION ALL 疊起來 → Low Salary 1、Average Salary 0、High Salary 3，三級都在"
+   ],
+   "sql": "-- 網購和門市的客人疊成一份：\n-- 兩邊都有的 Ben 出現兩次\nSELECT name FROM Online\nUNION ALL\nSELECT name FROM Store\nORDER BY name;\n\n-- 改成 UNION：重複的只留一列\nSELECT name FROM Online\nUNION\nSELECT name FROM Store\nORDER BY name;\n\n-- 每一級都要有一列（1907）：\n-- 三個查詢各數一級，再疊起來\nSELECT 'Low Salary' AS category,\n  COUNT(*) AS accounts_count\nFROM Accounts\nWHERE income < 20000\nUNION ALL\nSELECT 'Average Salary', COUNT(*)\nFROM Accounts\nWHERE income BETWEEN 20000 AND 50000\nUNION ALL\nSELECT 'High Salary', COUNT(*)\nFROM Accounts\nWHERE income > 50000;",
+   "chk": {
+    "setup": "CREATE TABLE Online (name TEXT);\nCREATE TABLE Store (name TEXT);\nCREATE TABLE Accounts (id INT, income INT);\nINSERT INTO Online VALUES ('Amy'), ('Ben');\nINSERT INTO Store VALUES ('Ben'), ('Cat');\nINSERT INTO Accounts VALUES (3, 108939), (2, 12747), (8, 87709), (6, 91796);",
+    "out": [
+     "name\nAmy\nBen\nBen\nCat",
+     "name\nAmy\nBen\nCat",
+     "category | accounts_count\nLow Salary | 1\nAverage Salary | 0\nHigh Salary | 3"
+    ]
+   }
+  },
   "pit": [
    "WHEN 的順序寫反：先寫 WHEN score >= 60 再寫 WHEN score >= 90，95 分會先被 >= 60 接走，永遠不會出現 A；範圍小（嚴格）的條件放前面",
    "忘了寫 END：CASE 一定要用 END 收尾，少了會報語法錯誤；END CASE 是 MySQL 預存程序的寫法，放在 SELECT 裡會報錯",
@@ -4808,7 +4830,9 @@
    "以為 NULL 會被 WHEN 接住：score >= 60 遇到 NULL 是 UNKNOWN，NULL 的列會掉到 ELSE；簡單 CASE 寫 CASE score WHEN NULL THEN … 也永遠不成立，要改寫 CASE WHEN score IS NULL THEN …",
    "COUNT(CASE WHEN 條件 THEN 0 END)：0 不是 NULL，不成立的才是 NULL，所以還是只會數到「成立」的列；但寫成 THEN 0 ELSE 0 就會全部都數到。數符合的列最清楚的寫法是 SUM(… THEN 1 ELSE 0 END)",
    "在 WHERE 用 SELECT 取的別名：WHERE level = '高' 會報錯，因為 WHERE 在 SELECT 之前執行，level 還不存在；要把整段 CASE 寫進 WHERE，或包一層子查詢",
-   "THEN 的型別混著用：有的 THEN 回數字、有的回文字，MySQL 會全部轉成文字、其他資料庫可能報錯；同一個 CASE 的結果用同一種型別"
+   "THEN 的型別混著用：有的 THEN 回數字、有的回文字，MySQL 會全部轉成文字、其他資料庫可能報錯；同一個 CASE 的結果用同一種型別",
+   "想保留重複的列卻寫成 UNION：UNION 會把一模一樣的列只留一列，而且不會提醒你；兩天的業績剛好都是 100，就會少一筆。不需要去重複就寫 UNION ALL，也比較快",
+   "UNION ALL 上下兩個查詢的欄位數不一樣會報錯；ORDER BY 要寫在整段最後面，排的是疊好的全部結果，寫在第一個查詢後面會報語法錯誤"
   ],
   "demo": {
    "lc": "calculate-special-bonus",

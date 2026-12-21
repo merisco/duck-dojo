@@ -337,6 +337,21 @@ WHERE sale_date BETWEEN '2019-01-01' AND '2019-03-31';""", '只用 WHERE 篩日�
                ("""SELECT Product.product_id, product_name FROM Product JOIN Sales ON Product.product_id = Sales.product_id
 WHERE sale_date BETWEEN '2019-01-01' AND '2019-03-31' GROUP BY Product.product_id, product_name
 HAVING MIN(sale_date) >= '2019-01-01' AND MAX(sale_date) <= '2019-03-31';""", '先 WHERE 再 HAVING 也沒用：6 月那筆分組前就不見了')]),
+    '按分類統計薪水': dict(
+        frag=["SELECT 'Low Salary' AS category, COUNT(*) AS accounts_count FROM Accounts WHERE income < 20000", 'UNION ALL'],
+        q="""SELECT 'Low Salary' AS category, COUNT(*) AS accounts_count FROM Accounts WHERE income < 20000
+UNION ALL SELECT 'Average Salary', COUNT(*) FROM Accounts WHERE income BETWEEN 20000 AND 50000
+UNION ALL SELECT 'High Salary', COUNT(*) FROM Accounts WHERE income > 50000;""",
+        ex=[("""CREATE TABLE Accounts (account_id INT, income INT);
+INSERT INTO Accounts VALUES (3,108939),(2,12747),(8,87709),(6,91796);""",
+             "category | accounts_count\nLow Salary | 1\nAverage Salary | 0\nHigh Salary | 3"),
+            # 剛好 20000 和 50000 都算中級
+            ("""CREATE TABLE Accounts (account_id INT, income INT);
+INSERT INTO Accounts VALUES (1,19999),(2,20000),(3,50000),(4,50001);""",
+             "category | accounts_count\nLow Salary | 1\nAverage Salary | 2\nHigh Salary | 1")],
+        any=True,
+        wrong=[("""SELECT CASE WHEN income < 20000 THEN 'Low Salary' WHEN income > 50000 THEN 'High Salary' ELSE 'Average Salary' END AS category,
+COUNT(*) AS accounts_count FROM Accounts GROUP BY category;""", '只寫 CASE WHEN 再 GROUP BY，沒有帳戶的 Average Salary 整列不見')]),
     '學生們參加各科測驗的次數': dict(
         # 完整查詢用別名 s、b，所以 CROSS JOIN 前後的表名分開比對（說明寫 Students CROSS JOIN Subjects）
         frag=['CROSS JOIN Subjects', 'LEFT JOIN Examinations', 'COUNT(e.student_id)'],
