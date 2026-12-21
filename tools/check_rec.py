@@ -315,6 +315,28 @@ FROM (SELECT DISTINCT player_id FROM Activity) p;""", '任兩天相鄰就算，�
                ("""WITH f AS (SELECT player_id, MIN(event_date) AS first_day FROM Activity GROUP BY player_id)
 SELECT ROUND(AVG(a.player_id IS NOT NULL), 2) AS fraction FROM f
 JOIN Activity a ON a.player_id = f.player_id AND a.event_date = DATE_ADD(f.first_day, INTERVAL 1 DAY);""", '寫成 JOIN，隔天沒來的玩家消失，比例變 1.0')]),
+    '銷售分析 III': dict(
+        frag=['Product JOIN Sales', "HAVING MIN(sale_date) >= '2019-01-01' AND MAX(sale_date) <= '2019-03-31'"],
+        q="""SELECT Product.product_id, product_name FROM Product JOIN Sales ON Product.product_id = Sales.product_id
+GROUP BY Product.product_id, product_name HAVING MIN(sale_date) >= '2019-01-01' AND MAX(sale_date) <= '2019-03-31';""",
+        # LeetCode 範例：G4 在 2 月和 6 月都賣過、iPhone 只在 5 月賣過 → 只有 S8
+        ex=[("""CREATE TABLE Product (product_id INT, product_name TEXT, unit_price INT);
+CREATE TABLE Sales (seller_id INT, product_id INT, buyer_id INT, sale_date TEXT, quantity INT, price INT);
+INSERT INTO Product VALUES (1,'S8',1000),(2,'G4',800),(3,'iPhone',1400);
+INSERT INTO Sales VALUES (1,1,1,'2019-01-21',2,2000),(1,2,2,'2019-02-17',1,800),(2,2,3,'2019-06-02',1,800),(3,3,4,'2019-05-13',2,2800);""",
+             "product_id | product_name\n1 | S8"),
+            # 第二組：A 剛好在 1/1 和 3/31 賣（頭尾都算）、B 在 2018/12/31 也賣過（不算）、C 從沒賣過（不算）
+            ("""CREATE TABLE Product (product_id INT, product_name TEXT, unit_price INT);
+CREATE TABLE Sales (seller_id INT, product_id INT, buyer_id INT, sale_date TEXT, quantity INT, price INT);
+INSERT INTO Product VALUES (1,'A',10),(2,'B',10),(3,'C',10);
+INSERT INTO Sales VALUES (1,1,1,'2019-01-01',1,10),(1,1,2,'2019-03-31',1,10),(1,2,1,'2018-12-31',1,10),(1,2,1,'2019-02-01',1,10);""",
+             "product_id | product_name\n1 | A")],
+        any=True,
+        wrong=[("""SELECT DISTINCT Product.product_id, product_name FROM Product JOIN Sales ON Product.product_id = Sales.product_id
+WHERE sale_date BETWEEN '2019-01-01' AND '2019-03-31';""", '只用 WHERE 篩日期，6 月也賣過的 G4 被算進來'),
+               ("""SELECT Product.product_id, product_name FROM Product JOIN Sales ON Product.product_id = Sales.product_id
+WHERE sale_date BETWEEN '2019-01-01' AND '2019-03-31' GROUP BY Product.product_id, product_name
+HAVING MIN(sale_date) >= '2019-01-01' AND MAX(sale_date) <= '2019-03-31';""", '先 WHERE 再 HAVING 也沒用：6 月那筆分組前就不見了')]),
     '患某種疾病的患者': dict(
         frag=["WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%'"],
         q="SELECT patient_id, patient_name, conditions FROM Patients WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%';",

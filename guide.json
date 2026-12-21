@@ -5788,6 +5788,7 @@
   "when": [
    "跟「前一天、隔天」比：上升的溫度（LeetCode 197）、連續登入 → 表 JOIN 自己，配對條件 DATEDIFF = 1",
    "一段期間內：近 30 天的活躍用戶（1141）→ BETWEEN DATE_SUB(那天, INTERVAL 29 DAY) AND 那天",
+   "「只在」某段期間發生過：只在第一季賣過的產品（1084）→ GROUP BY 後用 HAVING 檢查 MIN(日期) 和 MAX(日期) 都落在期間內",
    "每月／每年的報表：每月交易（1193）→ GROUP BY DATE_FORMAT(日期, '%Y-%m')",
    "整理文字資料：名字首字大寫（1667）、限制字數（1683）、組出全名或代碼 → CONCAT、LEFT、SUBSTRING、CHAR_LENGTH"
   ],
@@ -5814,6 +5815,7 @@
    "日期直接 +1：MySQL 會把日期變成數字，'2015-01-31' 這天 + 1 得到 20150132，根本不是日期；要用 DATE_ADD(日期, INTERVAL 1 DAY)",
    "DATEDIFF 參數順序寫反：DATEDIFF(早, 晚) 是負的，= 1 就配不到；記法是「晚的減早的」。MySQL 的 DATEDIFF 只有兩個參數，網路上 DATEDIFF(day, a, b) 是 SQL Server 的寫法",
    "BETWEEN 遇到有時間的欄位：login_time 是 '2019-07-27 10:30:00' 時，BETWEEN '2019-07-01' AND '2019-07-27' 不包含它，因為 '2019-07-27' 等於當天 00:00:00；改寫 login_time < '2019-07-28'，或比 DATE(login_time)",
+   "「只在第一季賣過」只寫 WHERE sale_date BETWEEN …：WHERE 會先把第二季的紀錄丟掉，第二季也賣過的產品照樣會出現；要看整組的 MIN 和 MAX，寫在 HAVING",
    "「近 30 天」差一天：包含當天的 30 天是 DATE_SUB(那天, INTERVAL 29 DAY) 到那天；寫 30 會多算一天",
    "DATE_FORMAT 大小寫：%m 是月、%i 是分鐘、%M 是英文月份名（December）；%Y 是 2018、%y 是 18",
    "CONCAT 遇到 NULL：CONCAT('Ben', ' ', NULL) 整個是 NULL；要跳過 NULL 用 CONCAT_WS(' ', …) 或先 COALESCE",
@@ -5875,6 +5877,11 @@
     "monthly-transactions-i",
     "1193. 每月交易 I",
     "M"
+   ],
+   [
+    "sales-analysis-iii",
+    "1084. 銷售分析 III",
+    "E"
    ],
    [
     "fix-names-in-a-table",

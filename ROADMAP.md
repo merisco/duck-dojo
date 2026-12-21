@@ -11,7 +11,7 @@
 標記：【大】一次執行只做這一項；【小】一次執行最多可做 3 項。使用者提出的需求優先。
 
 依學習研究排序（見下方「設計依據」）：
-- [ ] 【小】SQL「日期與字串」辨識模式補 LeetCode 1084 銷售分析 III（只在 2019 第一季賣出過的產品：GROUP BY product_id 後 HAVING MIN(sale_date) >= '2019-01-01' AND MAX(sale_date) <= '2019-03-31'）：src/web.html 的 REC＋PB、tools/check_rec.py 補 CASES（LeetCode 範例實跑，並確認只寫 WHERE sale_date BETWEEN … 會把第二季也賣過的產品算進來）。理由：550 練完「每人第一天」，接著練「全部紀錄都要落在期間內」，是 WHERE 篩列和 HAVING 看整組最常搞混的日期題
+- [ ] 【小】SQL「JOIN 合併資料表」辨識模式補 LeetCode 1280 學生們參加各科測驗的次數（每位學生 × 每個科目都要有一列、沒考過顯示 0：Students CROSS JOIN Subjects 後 LEFT JOIN Examinations，數 COUNT(右表欄位)）：src/web.html 的 REC＋PB、tools/check_rec.py 補 CASES（要先從公開題目頁確認範例資料，不要憑印象寫；確認少了 CROSS JOIN 會漏掉沒考過的組合、COUNT(*) 會把 0 數成 1）。理由：教學的延伸練習已列這題，但「先排出所有組合再對資料」目前沒有任何題目練到
 - [ ] 【小】Scriptable 畫面頂端與 Scriptable 本身的關閉／分享按鈕重疊的問題：首頁已改為固定頂端列，課程與教學頁仍需在實機確認
 
 ## 設計依據（學習研究）
@@ -28,6 +28,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- [x] 2026-12-21 【小】（沒有新需求，照待辦順序）SQL「日期與字串」辨識模式補 LeetCode 1084 銷售分析 III：src/web.html 的 REC 加一列（題目背景寫清楚 1/1～3/31 頭尾都算、其他時間也賣過的不算；說明寫 Product JOIN Sales、依產品 GROUP BY、HAVING MIN(sale_date) >= '2019-01-01' AND MAX(sale_date) <= '2019-03-31'，並解釋 WHERE BETWEEN 為什麼會錯），容易混淆的關卡標分組、聚合、JOIN、子查詢、CASE，PB 補 1084。guide.json sqldate 的「看到這些就想到它」、常見錯誤各補 1 條，延伸練習補 1084。題目與範例由公開題目頁確認（leetcode.doocs.org 的 1084 頁）。tools/check_rec.py 補 CASES：LeetCode 範例實跑只有 S8；另加一組（A 剛好在 1/1 和 3/31 賣、B 在 2018/12/31 也賣過、C 從沒賣過）只有 A；2 個錯誤寫法（只用 WHERE、先 WHERE 再 HAVING）都會和預期不同。Playwright 375×760 淺色／深色截圖題目、答錯回饋與教學新增的那一條，選項與說明都完整看得到
 - [x] 2026-12-21 【小】（沒有新需求，照待辦順序）SQL「日期與字串」辨識模式補 LeetCode 550 遊戲玩法分析 IV：src/web.html 的 REC 加一列（題目背景寫清楚同一位玩家同一天只有一列、算「第一次登入的隔天也有再登入」的比例；說明寫 GROUP BY player_id 取 MIN(event_date) AS first_day、DATE_ADD(f.first_day, INTERVAL 1 DAY) 對隔天、LEFT JOIN 留住每位玩家、ROUND(AVG(a.player_id IS NOT NULL), 2)），容易混淆的關卡標聚合、JOIN、子查詢、分組、視窗函數，PB 補 550。題目與範例由公開題目頁確認（talentd.in fleetcode 的 550 頁）。tools/check_rec.py 補 CASES：LeetCode 範例實跑得到 0.33；另加一組（1 號 3/1 首登、3/5、3/6 才連續）得到 0.5；2 個錯誤寫法都會和預期不同（任兩天相鄰就算得 1.0、LEFT JOIN 寫成 JOIN 得 1.0）。原本想用 COUNT(DISTINCT …) / COUNT(DISTINCT …)，SQLite 整數除法得 0.0、和 MySQL 不同，改用 AVG(條件)。變異測試：把說明的 0.33 改成 0.34 會被擋。Playwright 375×760 淺色／深色截圖題目與答錯回饋，4 個選項、正解綠框與說明都完整看得到
 - [x] 2026-12-20 【小】（沒有新需求，照待辦順序）SQL「視窗函數」辨識模式補 LeetCode 1204 最後一個能進入巴士的人：src/web.html 的 REC 加一列（題目背景寫清楚照 turn 上車、上限 1000 公斤；說明寫 SUM(weight) OVER (ORDER BY turn) 不寫 ROWS BETWEEN 就是從頭累計、外層留 <= 1000、ORDER BY turn DESC LIMIT 1，並對照 1321 說明為什麼這裡不能加 ROWS BETWEEN 1 PRECEDING），容易混淆的關卡標聚合、JOIN、子查詢、排序（自我連接＋SUM 也解得出來），PB 補 1204。tools/check_rec.py 補 CASES：LeetCode 範例實跑得到 John Cena（累計 250、600、1000、1200、1375、1875）；2 個錯誤寫法都會和預期不同（ROWS BETWEEN 1 PRECEDING 每列只加前一位，Winston 675 被當成能上；寫成 < 1000 得到 Alex）。變異測試：把說明的 675 改成 685 會被擋。Playwright 375×760 淺色／深色截圖題目與答錯回饋，4 個選項、正解綠框與說明都完整看得到
 - [x] 2026-12-20 【小】（沒有新需求，照待辦順序）SQL「視窗函數」辨識模式補 LeetCode 1321 餐館營業額變化增長：src/web.html 的 REC 加一列（題目背景寫清楚同一天可能有好幾位客人、從第 7 天起算近 7 天總和與平均；說明寫先 GROUP BY visited_on、再 SUM／AVG OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)、外層留 visited_on >= DATE_ADD(MIN(visited_on), INTERVAL 6 DAY)），容易混淆的關卡標聚合、分組、日期，PB 補 1321。tools/check_rec.py 補 CASES：用 LeetCode 範例實跑得到 860／122.86、840／120、840／120、1000／142.86；3 個錯誤寫法都會和預期不同（少了 ROWS BETWEEN 變累計，第 8 天 940；沒先 GROUP BY，1/10 變成 850、870 兩列；外層沒過濾會多出前 6 天）。變異測試：把說明的 840 改成 850 會被擋。Playwright 375×760 淺色／深色截圖題目與答錯回饋，4 個選項與說明都完整看得到
