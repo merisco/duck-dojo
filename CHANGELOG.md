@@ -1,5 +1,10 @@
 # 更新紀錄
 
+## 2026-12-22
+- SQL「GROUP BY」教學新增一段「把同一組的值串成一格」：用 GROUP_CONCAT 把同一天賣的商品接成 Basketball,Headphone,T-Shirt 這樣一格，附逐步範例和 2 個常見錯誤
+- GROUP BY 關卡多 4 題 GROUP_CONCAT 練習（選擇、是非、填空），例如怎麼去掉重複、怎麼把逗號換成 /
+- SQL 上課時多一題「辨識模式」：LeetCode 1484「按日期分組銷售產品」，詳解說明少了 DISTINCT 會怎麼算錯
+
 ## 2026-12-21
 - SQL「CASE WHEN」教學新增一段「把兩個查詢的結果上下疊起來」：UNION ALL 和 UNION 差在哪，以及「低／中／高薪各有幾人、沒人也要顯示 0」怎麼寫
 - CASE WHEN 關卡多 4 題 UNION ALL 練習（選擇、是非、填空），例如兩天的業績剛好都是 100，用錯寫法會少算一筆

@@ -415,6 +415,17 @@ INSERT INTO ActorDirector VALUES (1,1,0),(1,1,1),(1,1,2),(2,1,3),(2,1,4),(2,2,5)
              "actor_id | director_id\n1 | 1")],
         any=True,
         wrong=[("SELECT actor_id, MIN(director_id) AS director_id FROM ActorDirector GROUP BY actor_id HAVING COUNT(*) >= 3;", '只依 actor_id 分組，演員 2 的 2＋2 次被加成 4 次')]),
+    '按日期分組銷售產品': dict(
+        frag=['GROUP BY sell_date', "GROUP_CONCAT(DISTINCT product ORDER BY product SEPARATOR ',')", 'COUNT(DISTINCT product)'],
+        q="""SELECT sell_date, COUNT(DISTINCT product) AS num_sold,
+GROUP_CONCAT(DISTINCT product ORDER BY product SEPARATOR ',') AS products
+FROM Activities GROUP BY sell_date ORDER BY sell_date;""",
+        ex=[("""CREATE TABLE Activities (sell_date TEXT, product TEXT);
+INSERT INTO Activities VALUES ('2020-05-30','Headphone'),('2020-06-01','Pencil'),('2020-06-02','Mask'),
+('2020-05-30','Basketball'),('2020-06-01','Bible'),('2020-06-02','Mask'),('2020-05-30','T-Shirt');""",
+             "sell_date | num_sold | products\n2020-05-30 | 3 | Basketball,Headphone,T-Shirt\n2020-06-01 | 2 | Bible,Pencil\n2020-06-02 | 1 | Mask")],
+        wrong=[("""SELECT sell_date, COUNT(product) AS num_sold, GROUP_CONCAT(product ORDER BY product SEPARATOR ',') AS products
+FROM Activities GROUP BY sell_date ORDER BY sell_date;""", '少了 DISTINCT：6/2 變成 2 | Mask,Mask')]),
     '買下所有產品的客戶': dict(
         frag=['GROUP BY customer_id', 'HAVING COUNT(DISTINCT product_key) = (SELECT COUNT(*) FROM Product)'],
         q="SELECT customer_id FROM Customer GROUP BY customer_id HAVING COUNT(DISTINCT product_key) = (SELECT COUNT(*) FROM Product);",

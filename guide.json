@@ -3977,7 +3977,8 @@
    "題目出現「每個／各／每位」：每個地區的業績、每位客戶的訂單數",
    "「超過 N 個的…」「至少出現 2 次」：GROUP BY 再用 HAVING COUNT(*) 篩",
    "找重複的值：GROUP BY 那一欄，HAVING COUNT(*) > 1",
-   "每一組的最大、最小、最早：GROUP BY 加 MAX／MIN"
+   "每一組的最大、最小、最早：GROUP BY 加 MAX／MIN",
+   "「把每一組的名字列在同一格、用逗號隔開」：GROUP BY 加 GROUP_CONCAT（1484）"
   ],
   "ex": {
    "t": "Sales 表有 6 筆業績，地區 region 依序是 north、south、north、east、south、north，金額依序是 100、80、150、60、200、50。找出「業績總和超過 250」的地區",
@@ -3995,13 +3996,35 @@
    "note": "想知道「哪些值出現 2 次以上」，就依那一欄分組，再用 HAVING COUNT(*) > 1 留下人數超過 1 的組。LeetCode 182 查找重複的電子郵箱就是這個寫法：GROUP BY email HAVING COUNT(*) > 1。",
    "sql": "-- 哪些學生選了 2 門以上的課\nSELECT student, COUNT(*) AS n\nFROM Courses\nGROUP BY student\nHAVING COUNT(*) > 1;"
   },
+  "tpl3": {
+   "t": "把同一組的值串成一格：GROUP_CONCAT",
+   "note": "COUNT、SUM 把一組濃縮成一個「數字」，GROUP_CONCAT 是把一組的值接成一個「字串」。括號裡最多寫三件事，順序固定：DISTINCT（重複的只留一個）→ ORDER BY（照什麼順序接）→ SEPARATOR（中間放什麼，不寫就是逗號）。這是 MySQL 的函數，PostgreSQL 和 SQL Server 做同一件事叫 STRING_AGG。",
+   "ex": [
+    "LeetCode 1484 按日期分組銷售產品：Activities 表每一列是「某天賣出某個商品」，同一天同商品可能重複。列出每天賣了幾種、是哪些",
+    "GROUP BY sell_date 分成 3 組：5/30 有 Headphone、Basketball、T-Shirt；6/1 有 Pencil、Bible；6/2 有 Mask、Mask",
+    "DISTINCT：6/2 的兩個 Mask 只留一個，其他兩天沒有重複",
+    "ORDER BY product：每一組裡照字母排，5/30 變成 Basketball、Headphone、T-Shirt",
+    "SEPARATOR ','：用逗號接成一格 → 5/30 是 Basketball,Headphone,T-Shirt",
+    "「賣了幾種」用 COUNT(DISTINCT product)：3、2、1"
+   ],
+   "sql": "-- 每天賣了哪些商品：接成一格\n-- 6/2 的 Mask 有兩列，會重複\nSELECT sell_date,\n  GROUP_CONCAT(product\n    ORDER BY product) AS products\nFROM Activities\nGROUP BY sell_date\nORDER BY sell_date;\n\n-- 1484 的答案：先 DISTINCT，\n-- 再排序，最後才寫分隔符號\nSELECT sell_date,\n  COUNT(DISTINCT product)\n    AS num_sold,\n  GROUP_CONCAT(DISTINCT product\n    ORDER BY product\n    SEPARATOR ',') AS products\nFROM Activities\nGROUP BY sell_date\nORDER BY sell_date;",
+   "chk": {
+    "setup": "CREATE TABLE Activities (sell_date TEXT, product TEXT);\nINSERT INTO Activities VALUES ('2020-05-30', 'Headphone'), ('2020-06-01', 'Pencil'), ('2020-06-02', 'Mask'), ('2020-05-30', 'Basketball'), ('2020-06-01', 'Bible'), ('2020-06-02', 'Mask'), ('2020-05-30', 'T-Shirt');",
+    "out": [
+     "sell_date | products\n2020-05-30 | Basketball,Headphone,T-Shirt\n2020-06-01 | Bible,Pencil\n2020-06-02 | Mask,Mask",
+     "sell_date | num_sold | products\n2020-05-30 | 3 | Basketball,Headphone,T-Shirt\n2020-06-01 | 2 | Bible,Pencil\n2020-06-02 | 1 | Mask"
+    ]
+   }
+  },
   "pit": [
    "把聚合條件寫在 WHERE：WHERE COUNT(*) >= 5 會報錯，因為 WHERE 執行時還沒分組，要改用 HAVING",
    "SELECT 放了沒分組的欄位：SELECT student, class, COUNT(*) … GROUP BY class 在 MySQL（預設 ONLY_FULL_GROUP_BY）會報錯；SQLite 不報錯，但會隨便挑一個 student，結果不可靠",
    "以為 GROUP BY 會自動排序：結果的順序沒有保證，要固定順序就加 ORDER BY",
    "不用聚合的條件放 HAVING：能跑，但應該放 WHERE，先拿掉不要的列再分組，比較快也比較好讀",
    "HAVING 用 SELECT 的別名：MySQL、SQLite 可以寫 HAVING cnt >= 5，PostgreSQL、SQL Server 不行；最保險就直接寫 HAVING COUNT(*) >= 5",
-   "0 筆的組不會出現：某個班沒有任何人，它不會以 0 出現在結果裡（要等學到 JOIN 才能補上）"
+   "0 筆的組不會出現：某個班沒有任何人，它不會以 0 出現在結果裡（要等學到 JOIN 才能補上）",
+   "GROUP_CONCAT 沒寫 ORDER BY：接起來的順序沒有保證；最外面的 ORDER BY 只排「列」，管不到格子裡面，要寫在 GROUP_CONCAT 的括號裡",
+   "GROUP_CONCAT 想換分隔符號卻寫成 GROUP_CONCAT(name, '/')：MySQL 會把 '/' 接在每個名字後面，中間還是逗號，變成 Amy/,Ben/；要寫 SEPARATOR '/'"
   ],
   "demo": {
    "lc": "classes-more-than-5-students",
@@ -4062,6 +4085,11 @@
    [
     "user-activity-for-the-past-30-days-i",
     "1141. 查詢近 30 天活躍用戶數",
+    "E"
+   ],
+   [
+    "group-sold-products-by-the-date",
+    "1484. 按日期分組銷售產品",
     "E"
    ]
   ],

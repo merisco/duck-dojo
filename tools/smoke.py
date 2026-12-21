@@ -751,6 +751,7 @@ async def sql(b, pg, errs):
     else:
         gt = await pg.text_content('#gB')
         if 'SQL 模板' not in gt or 'HAVING COUNT(*) >= 5' not in gt or '596' not in gt or 'Math' not in gt or 'HAVING COUNT(*) > 1' not in gt: errs.append('sqlgrp guide missing template, duplicates section or demo')
+        if '把同一組的值串成一格' not in gt or 'GROUP_CONCAT(DISTINCT product' not in gt or 'Basketball,Headphone,T-Shirt' not in gt: errs.append('sqlgrp guide missing GROUP_CONCAT section (tpl3)')
         await pg.click('#gStart'); await pg.wait_for_timeout(200)
     if not await lesson('sqlgrp', [1]): errs.append('sqlgrp: lesson had no ord question')
     await pg.click('#check'); await pg.wait_for_timeout(200)
