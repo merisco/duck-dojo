@@ -337,6 +337,45 @@ WHERE sale_date BETWEEN '2019-01-01' AND '2019-03-31';""", '只用 WHERE 篩日�
                ("""SELECT Product.product_id, product_name FROM Product JOIN Sales ON Product.product_id = Sales.product_id
 WHERE sale_date BETWEEN '2019-01-01' AND '2019-03-31' GROUP BY Product.product_id, product_name
 HAVING MIN(sale_date) >= '2019-01-01' AND MAX(sale_date) <= '2019-03-31';""", '先 WHERE 再 HAVING 也沒用：6 月那筆分組前就不見了')]),
+    '學生們參加各科測驗的次數': dict(
+        # 完整查詢用別名 s、b，所以 CROSS JOIN 前後的表名分開比對（說明寫 Students CROSS JOIN Subjects）
+        frag=['CROSS JOIN Subjects', 'LEFT JOIN Examinations', 'COUNT(e.student_id)'],
+        q="""SELECT s.student_id, s.student_name, b.subject_name, COUNT(e.student_id) AS attended_exams
+FROM Students s CROSS JOIN Subjects b
+LEFT JOIN Examinations e ON e.student_id = s.student_id AND e.subject_name = b.subject_name
+GROUP BY s.student_id, s.student_name, b.subject_name ORDER BY s.student_id, b.subject_name;""",
+        # LeetCode 範例：Alex 一科都沒考、Bob 沒考 Physics，都要顯示 0
+        ex=[("""CREATE TABLE Students (student_id INT, student_name TEXT);
+CREATE TABLE Subjects (subject_name TEXT);
+CREATE TABLE Examinations (student_id INT, subject_name TEXT);
+INSERT INTO Students VALUES (1,'Alice'),(2,'Bob'),(13,'John'),(6,'Alex');
+INSERT INTO Subjects VALUES ('Math'),('Physics'),('Programming');
+INSERT INTO Examinations VALUES (1,'Math'),(1,'Physics'),(1,'Programming'),(2,'Programming'),(1,'Physics'),(1,'Math'),
+(13,'Math'),(13,'Programming'),(13,'Physics'),(2,'Math'),(1,'Math');""",
+             """student_id | student_name | subject_name | attended_exams
+1 | Alice | Math | 3
+1 | Alice | Physics | 2
+1 | Alice | Programming | 1
+2 | Bob | Math | 1
+2 | Bob | Physics | 0
+2 | Bob | Programming | 1
+6 | Alex | Math | 0
+6 | Alex | Physics | 0
+6 | Alex | Programming | 0
+13 | John | Math | 1
+13 | John | Physics | 1
+13 | John | Programming | 1""")],
+        wrong=[("""SELECT s.student_id, s.student_name, e.subject_name, COUNT(e.student_id) AS attended_exams
+FROM Students s LEFT JOIN Examinations e ON e.student_id = s.student_id
+GROUP BY s.student_id, s.student_name, e.subject_name ORDER BY s.student_id, e.subject_name;""", '少了 CROSS JOIN，沒考過的組合（Bob Physics）整列不見'),
+               ("""SELECT s.student_id, s.student_name, b.subject_name, COUNT(*) AS attended_exams
+FROM Students s CROSS JOIN Subjects b
+LEFT JOIN Examinations e ON e.student_id = s.student_id AND e.subject_name = b.subject_name
+GROUP BY s.student_id, s.student_name, b.subject_name ORDER BY s.student_id, b.subject_name;""", 'COUNT(*) 把沒考過的 0 數成 1'),
+               ("""SELECT s.student_id, s.student_name, b.subject_name, COUNT(e.student_id) AS attended_exams
+FROM Students s CROSS JOIN Subjects b
+LEFT JOIN Examinations e ON e.student_id = s.student_id
+GROUP BY s.student_id, s.student_name, b.subject_name ORDER BY s.student_id, b.subject_name;""", 'ON 只比學生、沒比科目，每一科都數到全部考試')]),
     '患某種疾病的患者': dict(
         frag=["WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%'"],
         q="SELECT patient_id, patient_name, conditions FROM Patients WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%';",

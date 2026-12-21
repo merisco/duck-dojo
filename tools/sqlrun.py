@@ -137,7 +137,9 @@ def table_question(code):
         m = re.match(r'--\s*(\w+)\s*表\s*$', lines[i])
         if m:
             cols = [c.strip() for c in lines[i + 1][2:].split('|')]; rows = []; i += 2
-            while i < len(lines) and lines[i].startswith('--') and '|' in lines[i]:
+            # 只有一欄的表格沒有「|」：資料列一直到下一個「-- X 表」或查詢為止
+            one = len(cols) == 1
+            while i < len(lines) and lines[i].startswith('--') and ('|' in lines[i] or (one and not re.match(r'--\s*\w+\s*表\s*$', lines[i]))):
                 rows.append([v.strip() for v in lines[i][2:].split('|')]); i += 1
             # 寫 NULL 的格子當成 SQL 的 NULL（不是字串 'NULL'），也不影響這欄是不是整數欄
             isint = [all(r[j] == 'NULL' or re.fullmatch(r'-?\d+', r[j]) for r in rows) for j in range(len(cols))]

@@ -775,6 +775,7 @@ async def sql(b, pg, errs):
     else:
         gt = await pg.text_content('#gB')
         if 'SQL 模板' not in gt or 'LEFT JOIN Address a' not in gt or '175' not in gt or 'Allen | Wang | NULL | NULL' not in gt or 'WHERE a.personId IS NULL' not in gt: errs.append('sqljoin guide missing template, anti-join section or demo')
+        if '每個組合都要有一列' not in gt or 'CROSS JOIN Subjects b' not in gt or 'Cat Math 0' not in gt: errs.append('sqljoin guide missing CROSS JOIN section (tpl3)')
         await pg.click('#gStart'); await pg.wait_for_timeout(200)
     if not await lesson('sqljoin', [1]): errs.append('sqljoin: lesson had no ord question')
     await pg.click('#check'); await pg.wait_for_timeout(200)

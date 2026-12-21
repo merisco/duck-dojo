@@ -5062,6 +5062,7 @@
    "左邊的每一筆都要出現，就算右邊沒有資料：「列出每位學生和他的成績，沒考的也要列」→ LEFT JOIN",
    "找「沒有」的資料：從沒下過訂單的客戶、沒有地址的人 → LEFT JOIN 後留下右表是 NULL 的列",
    "每個人有幾筆：LEFT JOIN 再 GROUP BY，用 COUNT(右表欄位) 讓沒資料的人算 0",
+   "「每個 A × 每個 B 都要有一列，沒有就顯示 0」：每位學生 × 每一科的考試次數（1280）→ 先 CROSS JOIN 排出所有組合，再 LEFT JOIN 紀錄",
    "同一張表裡的列互相比較：員工和他的經理都在 Employee 表 → 自己 JOIN 自己（self join），取兩個不同的別名"
   ],
   "ex": {
@@ -5080,12 +5081,33 @@
    "note": "「從不訂購的客戶」（LeetCode 183）、「沒有地址的人」這類題目，是要找右表裡「沒有」的資料。做法是先 LEFT JOIN，配不到的列右表欄位都是 NULL，再用 WHERE 右表.欄 IS NULL 只留下它們。IS NULL 要檢查右表裡本來不會是 NULL 的欄位（通常是 ON 用到的欄位或主鍵）。另一種寫法是 NOT IN 子查詢，下一關會學。",
    "sql": "-- 沒有地址的人：先 LEFT JOIN，\n-- 再留下右表是 NULL 的列\nSELECT p.firstName\nFROM Person p\nLEFT JOIN Address a\n  ON p.personId = a.personId\nWHERE a.personId IS NULL;\n\n-- 對照：條件寫在 ON 裡，\n-- 左表的人還是全部留下\nSELECT p.firstName, a.city\nFROM Person p\nLEFT JOIN Address a\n  ON p.personId = a.personId\n AND a.state = 'Texas';"
   },
+  "tpl3": {
+   "t": "每個組合都要有一列：CROSS JOIN 再 LEFT JOIN",
+   "note": "CROSS JOIN 把左表每一列配上右表每一列，不用寫 ON，列數是兩邊相乘。題目要「每位學生 × 每一科」都出現、沒有紀錄顯示 0 時，考試紀錄裡沒有的組合得自己先排出來：先 CROSS JOIN 排好所有組合，再 LEFT JOIN 紀錄，最後用 COUNT(右表欄位) 數。列數是相乘的，兩張大表 CROSS JOIN 會非常多列，只用在本來就需要所有組合的時候。",
+   "ex": [
+    "Students 有 Amy、Ben、Cat；Subjects 有 Art、Math；Exams 有 3 筆：Amy 考 Math 兩次、Ben 考 Art 一次",
+    "Students CROSS JOIN Subjects：每人配 2 科 → 3 × 2 = 6 列，Cat 雖然沒考過也有 Cat Art、Cat Math",
+    "LEFT JOIN Exams，學生和科目都要對上：Amy Math 配到 2 筆 → 變成 2 列；Ben Art 配到 1 筆",
+    "其他 4 個組合配不到，但 LEFT JOIN 會留下，Exams 的欄位是 NULL",
+    "依學生、科目分組後 COUNT(e.name)：Amy Art 0、Amy Math 2、Ben Art 1、Ben Math 0、Cat Art 0、Cat Math 0",
+    "改成 COUNT(*) 的話，那 4 個 0 都會變成 1（右邊是 NULL 的那一列也被算進去）"
+   ],
+   "sql": "-- 每位學生配每一科：3 × 2 = 6 列\nSELECT s.name, b.subj\nFROM Students s\nCROSS JOIN Subjects b\nORDER BY s.name, b.subj;\n\n-- 再接上考試紀錄，數考過幾次：\n-- 學生和科目兩個條件都要對上\nSELECT s.name, b.subj,\n  COUNT(e.name) AS n\nFROM Students s\nCROSS JOIN Subjects b\nLEFT JOIN Exams e\n  ON e.name = s.name\n AND e.subj = b.subj\nGROUP BY s.name, b.subj\nORDER BY s.name, b.subj;",
+   "chk": {
+    "setup": "CREATE TABLE Students (name TEXT);\nCREATE TABLE Subjects (subj TEXT);\nCREATE TABLE Exams (name TEXT, subj TEXT);\nINSERT INTO Students VALUES ('Amy'), ('Ben'), ('Cat');\nINSERT INTO Subjects VALUES ('Art'), ('Math');\nINSERT INTO Exams VALUES ('Amy', 'Math'), ('Amy', 'Math'), ('Ben', 'Art');",
+    "out": [
+     "name | subj\nAmy | Art\nAmy | Math\nBen | Art\nBen | Math\nCat | Art\nCat | Math",
+     "name | subj | n\nAmy | Art | 0\nAmy | Math | 2\nBen | Art | 1\nBen | Math | 0\nCat | Art | 0\nCat | Math | 0"
+    ]
+   }
+  },
   "pit": [
    "忘了寫 ON 或 ON 寫錯欄位：MySQL 和 SQLite 的 JOIN 不寫 ON 不會報錯，而是把兩張表「每一列配每一列」（3 列 × 4 列 = 12 列）；結果列數暴增時先檢查 ON",
    "LEFT JOIN 後在 WHERE 篩右表的欄位：WHERE c.score >= 80 會把右表是 NULL 的列也篩掉（NULL >= 80 不成立），LEFT JOIN 等於變回 INNER JOIN；想保留左表全部的人，條件要寫在 ON 裡（ON s.id = c.sid AND c.score >= 80）",
    "同名欄位沒寫別名：兩張表都有 id，SELECT id 會報 ambiguous column（不知道是哪一張的 id）；養成 JOIN 時每個欄位都寫 別名.欄位 的習慣",
    "一對多 JOIN 後再 SUM：左表的金額會被重複加好幾次（一位客戶有 3 筆訂單，客戶表的額度就被加 3 次）；先在子查詢把右表 GROUP BY 成一列一筆再 JOIN",
    "LEFT JOIN 後用 COUNT(*) 數筆數：沒配到的人也有 1 列（右表全是 NULL），COUNT(*) 會數成 1；要寫 COUNT(右表.欄) 才會是 0",
+   "「每位學生 × 每一科」只寫 Students LEFT JOIN 考試紀錄：沒考過的那一科在紀錄裡根本沒有出現，結果就少那一列；要先 CROSS JOIN 科目表排出所有組合。接紀錄時 ON 要同時比「學生」和「科目」，漏了科目，每一科都會數到這個學生的全部考試",
    "以為 NULL 也會配對：ON a.x = b.x 遇到兩邊都是 NULL 是 UNKNOWN，不算配對成功，這些列在 INNER JOIN 會消失",
    "LEFT JOIN 的左右放反：LEFT JOIN 保留的是寫在 FROM 後面那張表；「每個人都要出現」就要把 Person 放在 FROM、Address 放在 LEFT JOIN 後面"
   ],

@@ -28,7 +28,7 @@
 `src/web.html` 的 `COURSES`：`algo` 演算法（C++ / Python 可切換）、`sql` SQL、`xl` Excel。每門課有自己的 `sec`（大單元與關卡），關卡依 `sec` 的順序解鎖；連勝、經驗值、連勝保護全部共用。使用者在首頁左上角切換，存在 `state.course`（預設 `algo`）。
 - SQL 關卡代號以 `sql` 開頭、Excel 以 `xl` 開頭，兩者都要放進 `U`、`COURSES` 與 `tools/validate.py` 的 `UNITS`
 - 題目語言：SQL 關卡用 `"sql"`（或 `""` 純觀念）、Excel 關卡用 `"xl"`（或 `""`）；程式碼欄放 SQL 查詢或 Excel 公式，SQL 註解用 `--`
-- SQL 題目寫 MySQL（LeetCode 預設）和 SQLite 都能跑的標準寫法；兩者行為不同時（例如 WHERE 用別名、雙引號字串）以 MySQL／標準 SQL 為準並在詳解說明。需要資料時在程式碼欄用 `--` 註解列出 3～7 列的小資料表（格式：`-- 表名 表`、`-- 欄 | 欄`、`-- 值 | 值`，後面接查詢）。附資料表的 SQL 選擇題由 `tools/check_sql.py` 用 SQLite 實際執行：結果要是單欄，正解寫成各列值用 `, ` 接起來（沒有結果寫「沒有任何結果」），錯誤選項不能也一樣
+- SQL 題目寫 MySQL（LeetCode 預設）和 SQLite 都能跑的標準寫法；兩者行為不同時（例如 WHERE 用別名、雙引號字串）以 MySQL／標準 SQL 為準並在詳解說明。需要資料時在程式碼欄用 `--` 註解列出 3～7 列的小資料表（格式：`-- 表名 表`、`-- 欄 | 欄`、`-- 值 | 值`，只有一欄時不用 `|`、資料列之間不能插其他註解，後面接查詢）。附資料表的 SQL 選擇題由 `tools/check_sql.py` 用 SQLite 實際執行：結果要是單欄，正解寫成各列值用 `, ` 接起來（沒有結果寫「沒有任何結果」），錯誤選項不能也一樣
 - SQL 難度 3 的「小變化」填空題（條件改一點，查詢要改哪裡）：程式碼欄附小資料表（格式同上）＋有一個 `___` 的查詢，要在 `tools/check_sqlvar.py` 的 `CASES` 補一列：正解和每個錯誤選項填進去實際執行的結果（每列用 `, ` 接、多欄用 ` | `、會報錯寫 `'錯誤'`），詳解照這些結果寫；錯誤選項的結果不能等於正解。錯誤選項要避開 SQLite 和 MySQL 結果不同的寫法（`IS NOT` 接一般值、`MAX(a, b)`、GROUP BY 沒包含 SELECT 的欄位、同分沒指定順序），只有兩邊都會報錯的才寫 `'錯誤'`。`-v` 印出每個選項的結果
 - SQL 的日期／字串函數寫 MySQL 的（DATEDIFF、DATE_ADD／DATE_SUB(d, INTERVAL n DAY)、DATE_FORMAT、YEAR／MONTH／DAY、LEFT／RIGHT、CONCAT、CONCAT_WS、CHAR_LENGTH、LENGTH）：`tools/sqlrun.py` 照 MySQL 的規則補進 SQLite（CONCAT 遇到 NULL 是 NULL、LENGTH 算位元組、加月份遇到月底調成月底），`check_sql.py` 每次先跑對照 MySQL 結果的自我測試。日期一律寫成補零的 `'YYYY-MM-DD'`（沒補零會報錯）；不支援 `日期 + INTERVAL`；含時間的資料不要剛好落在午夜（SQLite 用文字比較，'2019-07-27 00:00:00' 和 '2019-07-27' 不相等，MySQL 相等）
 - Excel 題目用 Microsoft 365 的函數（XLOOKUP、FILTER 可用），公式以 `=` 開頭；題目要給一張小表格（儲存格位置 A1、B2…）讓人推算結果
