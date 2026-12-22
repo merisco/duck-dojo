@@ -5513,6 +5513,16 @@
     "product-price-at-a-given-date",
     "1164. 指定日期的產品價格",
     "M"
+   ],
+   [
+    "managers-with-at-least-5-direct-reports",
+    "570. 至少有 5 名直接下屬的經理",
+    "M"
+   ],
+   [
+    "immediate-food-delivery-ii",
+    "1174. 即時食物配送 II",
+    "M"
    ]
   ],
   "read": [

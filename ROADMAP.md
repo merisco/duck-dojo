@@ -11,7 +11,7 @@
 標記：【大】一次執行只做這一項；【小】一次執行最多可做 3 項。使用者提出的需求優先。
 
 依學習研究排序（見下方「設計依據」）：
-- [ ] 【小】SQL 辨識模式補 SQL 50 還沒收的 Medium 題：570 至少有 5 名直接下屬的經理、1174 即時食物配送 II（可一次做 1～2 題，REC＋PB＋tools/check_rec.py，範例從公開題目頁確認）。理由：2026-12-22 比對 PB 題號，SQL 50 的 Medium 還有 570、1174、1193、1070、1341、585 沒收，先做這兩題，分別練到 GROUP BY＋HAVING 接子查詢、「每人第一筆訂單」
+- [ ] 【小】SQL 辨識模式補 SQL 50 還沒收的 Medium 題：1193 每月交易 I、1070 產品銷售分析 III（可一次做 1～2 題，REC＋PB＋tools/check_rec.py，範例從公開題目頁確認）。理由：SQL 50 的 Medium 剩 1193、1070、1341、585 沒收；1193 練 DATE_FORMAT 依月份分組＋SUM(條件)，1070 和 1174 一樣是「每個產品第一年」
 - [ ] 【大】SQL 補「刪除重複的列」DELETE 教學與 LeetCode 196 刪除重複的電子郵箱：要先決定放在哪一關，tools/sqlrun.py 與 check_rec.py 目前只檢查查詢結果，要能檢查刪除後剩下的資料。理由：目前教學與題庫都只有 SELECT，196 題要寫的是 DELETE，沒學過會不知道怎麼開始
 - [ ] 【小】Scriptable 畫面頂端與 Scriptable 本身的關閉／分享按鈕重疊的問題：首頁已改為固定頂端列，課程與教學頁仍需在實機確認
 
@@ -29,6 +29,7 @@
 - CHANGELOG.md：新的紀錄寫在最上面那個 `## 日期` 段落的**最上方**；這一段的前幾條會變成手機的更新通知和 app 裡的「小鴨更新了」，所以要寫使用者看得懂的白話（例如「新增前綴和關卡」）
 
 ## 已完成
+- [x] 2026-12-22 【小】（沒有新需求，照待辦順序）SQL「子查詢」辨識模式補 LeetCode 570 至少有 5 名直接下屬的經理、1174 即時食物配送 II：570 子查詢 GROUP BY managerId HAVING COUNT(*) >= 5 找主管 id、外層 WHERE id IN 拿名字（放子查詢關而不是 GROUP BY 關，因為解法要用 IN 子查詢，GROUP BY 關還沒教）；1174 子查詢 (customer_id, MIN(order_date)) 找每人首次訂單、外層 AVG(條件)。PB 補兩題，**1174 的 PB 放在 1173「即時食物配送」前面**（pbOf 取第一個符合的關鍵字，放後面題目背景會顯示成 1173），用 node 實跑 pbOf 確認三個題名各自對到 570、1174、1173；guide.json sqlsub 延伸練習補兩題。tools/check_rec.py 用 LeetCode 範例實跑（50.0、John），570 另加一組（6 位下屬、4 位下屬、主管不在表裡的 5 位）；說明寫的錯誤寫法都實跑確認：> 5 查不到 John、只寫子查詢輸出 101、算全部 7 筆 42.86、不分客戶的 MIN 只剩 1 筆得 0。題目與範例由公開題目頁確認（leetcode.doocs.org 的 570、1174 頁）。Playwright 375×760 淺色／深色截圖兩題的題目與答錯回饋，4 個選項與說明都完整看得到、沒有橫向捲動
 - [x] 2026-12-22 【小】（沒有新需求，照待辦順序）SQL「子查詢」辨識模式補 LeetCode 1164 指定日期的產品價格：REC 加一列（子查詢 MAX(change_date) ≤ 當天、外層 (product_id, change_date) IN 取價格，再 UNION ALL 補從沒改過價的產品 10 元），PB、guide.json sqlsub 延伸練習補 1164；tools/check_rec.py 用 LeetCode 範例＋自加「降價、只在當天改過」一組實跑，寫成 <、取 MAX(new_price)、少了 UNION ALL 三種錯誤寫法都看得出差別
 - [x] 2026-12-22 【小】（沒有新需求，照待辦順序）SQL「CASE WHEN」辨識模式補 LeetCode 626 換座位、602 好友申請 II：626 用 CASE WHEN 換編號，說明最後一位單數的條件要放最前面；602 用 UNION ALL 把兩欄疊成一欄再 GROUP BY，說明寫成 UNION 或只數 requester_id 會錯。PB、guide.json sqlcase 延伸練習補兩題；check_rec.py 用 LeetCode 範例（626 另加雙數人數一組）實跑。動手前比對 PB 題號，SQL 50 的 Medium 還有 6 題沒收，新增一項待辦。三題範例由公開題目頁確認（leetcode.doocs.org 的 1164、626、602 頁）；Playwright 375×760 淺色／深色截圖三題的題目與答錯後的說明，版面沒有跑掉、文字看得清楚
 - [x] 2026-12-22 【大】（沒有新需求，照待辦順序）SQL「GROUP BY」關補 GROUP_CONCAT 教學、4 題與 LeetCode 1484 按日期分組銷售產品：guide.json sqlgrp 新增第三段 tpl3（分組 → DISTINCT → ORDER BY → SEPARATOR 逐步範例，2 個查詢由 check_sql.py 實跑比對 chk.out）、判斷線索 1 條、常見錯誤 2 條（格子裡的順序要寫在括號裡；GROUP_CONCAT(name, '/') 不是換分隔符號）、延伸練習補 1484。tools/sqlrun.py 把 MySQL 的 GROUP_CONCAT 轉成自訂聚合函數（跳過 NULL、預設逗號、DISTINCT 與排序不分大小寫、多個欄位先接起來、SEPARATOR 不在最後會報錯），自我測試加 9 個結果＋2 個應該被擋的寫法；這個環境沒有 MySQL，預期值是照 MySQL 的規則寫的，不是在 MySQL 上跑出來的。題庫 839 題：選擇（實跑 cola/tea, milk）、填空（SEPARATOR；填逗號不會報錯但分隔符號沒變）、是非（最外面的 ORDER BY 管不到格子裡）、難度 3 填空（DISTINCT item），兩題填空的 8 個選項都由 check_sqlvar.py 實跑。REC／PB 補 1484，題目與範例由公開題目頁確認（leetcode.doocs.org 的 1484 頁；該頁範例輸入是 T-Shirt、輸出寫 T-shirt，這裡一律用 T-Shirt）；check_rec.py 錯誤寫法（少了 DISTINCT）6/2 變成 2 | Mask,Mask。smoke.py 確認教學新段落。Playwright 375×760 淺色／深色截圖：選擇題原本最後一個選項被底部按鈕蓋住，查詢少一行後 4 個選項都看得到

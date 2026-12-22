@@ -417,6 +417,36 @@ UNION ALL
 SELECT product_id, 10 AS price FROM Products GROUP BY product_id HAVING MIN(change_date) > '2019-08-16';""", '取 MAX(new_price)，第二組的 1 號拿到 80'),
                ("""SELECT product_id, new_price AS price FROM Products
 WHERE (product_id, change_date) IN (SELECT product_id, MAX(change_date) FROM Products WHERE change_date <= '2019-08-16' GROUP BY product_id);""", '少了 UNION ALL，3 號不見')]),
+    '至少有 5 名直接下屬的經理': dict(
+        frag=['SELECT managerId FROM Employee GROUP BY managerId HAVING COUNT(*) >= 5', 'WHERE id IN (', '101'],
+        q="SELECT name FROM Employee WHERE id IN (SELECT managerId FROM Employee GROUP BY managerId HAVING COUNT(*) >= 5);",
+        # LeetCode 範例：John 剛好 5 位下屬
+        ex=[("""CREATE TABLE Employee (id INT, name TEXT, department TEXT, managerId INT);
+INSERT INTO Employee VALUES (101,'John','A',NULL),(102,'Dan','A',101),(103,'James','A',101),(104,'Amy','A',101),(105,'Anne','A',101),(106,'Ron','B',101);""",
+             "name\nJohn"),
+            # 自加：Amy 有 6 位下屬、Dan 只有 4 位；另有 5 位的主管 999 不在表裡（不該輸出）；兩位沒有主管
+            ("""CREATE TABLE Employee (id INT, name TEXT, department TEXT, managerId INT);
+INSERT INTO Employee VALUES (1,'Amy','A',NULL),(2,'Dan','A',NULL),
+(11,'a1','A',1),(12,'a2','A',1),(13,'a3','A',1),(14,'a4','A',1),(15,'a5','A',1),(16,'a6','A',1),
+(21,'d1','B',2),(22,'d2','B',2),(23,'d3','B',2),(24,'d4','B',2),
+(31,'x1','C',999),(32,'x2','C',999),(33,'x3','C',999),(34,'x4','C',999),(35,'x5','C',999);""",
+             "name\nAmy")],
+        any=True,
+        wrong=[("SELECT name FROM Employee WHERE id IN (SELECT managerId FROM Employee GROUP BY managerId HAVING COUNT(*) > 5);", '寫成 > 5，範例的 John 剛好 5 位、查不到'),
+               ("SELECT managerId FROM Employee GROUP BY managerId HAVING COUNT(*) >= 5;", '只寫子查詢，輸出的是 101 不是 John')]),
+    '即時食物配送 II': dict(
+        frag=['SELECT customer_id, MIN(order_date) FROM Delivery GROUP BY customer_id', 'WHERE (customer_id, order_date) IN (',
+              'ROUND(100 * AVG(order_date = customer_pref_delivery_date), 2)', '42.86'],
+        q="""SELECT ROUND(100 * AVG(order_date = customer_pref_delivery_date), 2) AS immediate_percentage FROM Delivery
+WHERE (customer_id, order_date) IN (SELECT customer_id, MIN(order_date) FROM Delivery GROUP BY customer_id);""",
+        # LeetCode 範例：首次訂單是 1、2、5、7 號，其中 2、7 號是即時 → 50
+        ex=[("""CREATE TABLE Delivery (delivery_id INT, customer_id INT, order_date TEXT, customer_pref_delivery_date TEXT);
+INSERT INTO Delivery VALUES (1,1,'2019-08-01','2019-08-02'),(2,2,'2019-08-02','2019-08-02'),(3,1,'2019-08-11','2019-08-12'),
+(4,3,'2019-08-24','2019-08-24'),(5,3,'2019-08-21','2019-08-22'),(6,2,'2019-08-11','2019-08-13'),(7,4,'2019-08-09','2019-08-09');""",
+             "immediate_percentage\n50.0")],
+        wrong=[("SELECT ROUND(100 * AVG(order_date = customer_pref_delivery_date), 2) AS immediate_percentage FROM Delivery;", '算全部 7 筆，得到 42.86'),
+               ("""SELECT ROUND(100 * AVG(order_date = customer_pref_delivery_date), 2) AS immediate_percentage FROM Delivery
+WHERE order_date IN (SELECT MIN(order_date) FROM Delivery);""", '不分客戶，只剩 8/1 那 1 筆、得到 0')]),
     '換座位': dict(
         frag=['WHEN id % 2 = 1 AND id = (SELECT COUNT(*) FROM Seat) THEN id', 'id + 1', 'id - 1', 'ORDER BY id'],
         q="""SELECT CASE WHEN id % 2 = 1 AND id = (SELECT COUNT(*) FROM Seat) THEN id
