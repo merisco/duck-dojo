@@ -4922,6 +4922,16 @@
     "count-salary-categories",
     "1907. 按分類統計薪水",
     "M"
+   ],
+   [
+    "exchange-seats",
+    "626. 換座位",
+    "M"
+   ],
+   [
+    "friend-requests-ii-who-has-the-most-friends",
+    "602. 好友申請 II：誰有最多的好友",
+    "M"
    ]
   ],
   "read": [
@@ -5497,6 +5507,11 @@
    [
     "customers-who-bought-all-products",
     "1045. 買下所有產品的客戶",
+    "M"
+   ],
+   [
+    "product-price-at-a-given-date",
+    "1164. 指定日期的產品價格",
     "M"
    ]
   ],

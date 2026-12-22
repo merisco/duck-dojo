@@ -391,6 +391,57 @@ GROUP BY s.student_id, s.student_name, b.subject_name ORDER BY s.student_id, b.s
 FROM Students s CROSS JOIN Subjects b
 LEFT JOIN Examinations e ON e.student_id = s.student_id
 GROUP BY s.student_id, s.student_name, b.subject_name ORDER BY s.student_id, b.subject_name;""", 'ON 只比學生、沒比科目，每一科都數到全部考試')]),
+    '指定日期的產品價格': dict(
+        frag=["SELECT product_id, MAX(change_date) FROM Products WHERE change_date <= '2019-08-16' GROUP BY product_id",
+              'WHERE (product_id, change_date) IN (', 'UNION ALL',
+              "SELECT product_id, 10 AS price FROM Products GROUP BY product_id HAVING MIN(change_date) > '2019-08-16'"],
+        q="""SELECT product_id, new_price AS price FROM Products
+WHERE (product_id, change_date) IN (SELECT product_id, MAX(change_date) FROM Products WHERE change_date <= '2019-08-16' GROUP BY product_id)
+UNION ALL
+SELECT product_id, 10 AS price FROM Products GROUP BY product_id HAVING MIN(change_date) > '2019-08-16';""",
+        # LeetCode 範例：1 號當天改成 35、2 號 8/17 才改所以是 8/14 的 50、3 號 8/18 才第一次改所以是 10
+        ex=[("""CREATE TABLE Products (product_id INT, new_price INT, change_date TEXT);
+INSERT INTO Products VALUES (1,20,'2019-08-14'),(2,50,'2019-08-14'),(1,30,'2019-08-15'),(1,35,'2019-08-16'),(2,65,'2019-08-17'),(3,20,'2019-08-18');""",
+             "product_id | price\n2 | 50\n1 | 35\n3 | 10"),
+            # 說明說「降過價的產品會拿到以前的高價」：1 號從 80 降到 40；2 號只在當天改過一次
+            ("""CREATE TABLE Products (product_id INT, new_price INT, change_date TEXT);
+INSERT INTO Products VALUES (1,80,'2019-08-10'),(1,40,'2019-08-15'),(2,25,'2019-08-16'),(3,99,'2019-08-17');""",
+             "product_id | price\n1 | 40\n2 | 25\n3 | 10")],
+        any=True,
+        wrong=[("""SELECT product_id, new_price AS price FROM Products
+WHERE (product_id, change_date) IN (SELECT product_id, MAX(change_date) FROM Products WHERE change_date < '2019-08-16' GROUP BY product_id)
+UNION ALL
+SELECT product_id, 10 AS price FROM Products GROUP BY product_id HAVING MIN(change_date) >= '2019-08-16';""", '寫成 < 漏掉當天改價，1 號變 30'),
+               ("""SELECT product_id, MAX(new_price) AS price FROM Products WHERE change_date <= '2019-08-16' GROUP BY product_id
+UNION ALL
+SELECT product_id, 10 AS price FROM Products GROUP BY product_id HAVING MIN(change_date) > '2019-08-16';""", '取 MAX(new_price)，第二組的 1 號拿到 80'),
+               ("""SELECT product_id, new_price AS price FROM Products
+WHERE (product_id, change_date) IN (SELECT product_id, MAX(change_date) FROM Products WHERE change_date <= '2019-08-16' GROUP BY product_id);""", '少了 UNION ALL，3 號不見')]),
+    '換座位': dict(
+        frag=['WHEN id % 2 = 1 AND id = (SELECT COUNT(*) FROM Seat) THEN id', 'id + 1', 'id - 1', 'ORDER BY id'],
+        q="""SELECT CASE WHEN id % 2 = 1 AND id = (SELECT COUNT(*) FROM Seat) THEN id
+WHEN id % 2 = 1 THEN id + 1 ELSE id - 1 END AS id, student FROM Seat ORDER BY id;""",
+        ex=[("""CREATE TABLE Seat (id INT, student TEXT);
+INSERT INTO Seat VALUES (1,'Abbot'),(2,'Doris'),(3,'Emerson'),(4,'Green'),(5,'Jeames');""",
+             "id | student\n1 | Doris\n2 | Abbot\n3 | Green\n4 | Emerson\n5 | Jeames"),
+            # 人數是雙數：每一對都要換
+            ("""CREATE TABLE Seat (id INT, student TEXT);
+INSERT INTO Seat VALUES (1,'A'),(2,'B'),(3,'C'),(4,'D');""",
+             "id | student\n1 | B\n2 | A\n3 | D\n4 | C")],
+        wrong=[("SELECT CASE WHEN id % 2 = 1 THEN id + 1 ELSE id - 1 END AS id, student FROM Seat ORDER BY id;", '少了最後一位的條件，Jeames 跑到 6 號'),
+               ("""SELECT CASE WHEN id % 2 = 1 THEN id + 1 WHEN id % 2 = 1 AND id = (SELECT COUNT(*) FROM Seat) THEN id
+ELSE id - 1 END AS id, student FROM Seat ORDER BY id;""", '條件放在後面永遠輪不到，Jeames 一樣跑到 6 號')]),
+    '好友申請 II：誰有最多的好友': dict(
+        frag=['SELECT requester_id AS id FROM RequestAccepted UNION ALL SELECT accepter_id FROM RequestAccepted', 'COUNT(*)', 'ORDER BY num DESC LIMIT 1'],
+        q="""SELECT id, COUNT(*) AS num FROM (SELECT requester_id AS id FROM RequestAccepted UNION ALL SELECT accepter_id FROM RequestAccepted) t
+GROUP BY id ORDER BY num DESC LIMIT 1;""",
+        # LeetCode 範例：3 號和 1、2、4 都是好友
+        ex=[("""CREATE TABLE RequestAccepted (requester_id INT, accepter_id INT, accept_date TEXT);
+INSERT INTO RequestAccepted VALUES (1,2,'2016-06-03'),(1,3,'2016-06-08'),(2,3,'2016-06-08'),(3,4,'2016-06-09');""",
+             "id | num\n3 | 3")],
+        wrong=[("""SELECT requester_id AS id, COUNT(*) AS num FROM RequestAccepted GROUP BY requester_id ORDER BY num DESC LIMIT 1;""", '只數 requester_id，得到 1 號 2 位'),
+               ("""SELECT id, COUNT(*) AS num FROM (SELECT requester_id AS id FROM RequestAccepted UNION SELECT accepter_id FROM RequestAccepted) t
+GROUP BY id ORDER BY num DESC LIMIT 1;""", '寫成 UNION，每個人都只剩 1')]),
     '患某種疾病的患者': dict(
         frag=["WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%'"],
         q="SELECT patient_id, patient_name, conditions FROM Patients WHERE conditions LIKE 'DIAB1%' OR conditions LIKE '% DIAB1%';",
