@@ -199,6 +199,10 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
 .ln.wrong{border-color:var(--no);background:color-mix(in srgb,var(--no) 12%,var(--bg))}
 .ln.ph{border-style:dashed;border-bottom-width:2px;color:var(--mute);font:700 13px "Noto Sans TC",sans-serif;display:flex;align-items:center;justify-content:center;background:transparent}
 .cmp pre{margin:6px 0 0;background:transparent;padding:0}
+/* 日文 N1：句子要自動換行（不是程式碼），用日文字型（lang="ja" 讓 iPhone 用日文字形顯示漢字） */
+.jp,pre.qc.jp,.chips.jp .opt{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+pre.qc.jp{white-space:pre-wrap;word-break:normal;line-break:strict;font-size:16px;font-weight:500;line-height:1.75}
+.jpl{padding-left:20px}.jpl li{margin:0 0 8px}
 .road{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
 .road li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;border:2px solid var(--line);border-radius:14px;padding:9px 12px}
 .road li>i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:14px;background:var(--lock);color:var(--mute)}
@@ -266,7 +270,7 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
 
 <div class="lsheet" id="langS" aria-hidden="true"><div class="lpanel">
   <h2 style="margin-top:4px">想練哪一門？</h2>
-  <p class="mute small" style="margin:0 0 14px">演算法的觀念題 C++ / Python 共用，程式碼題會換成你選的語言。SQL 和 Excel 各有自己的關卡路徑。連勝和經驗值全部共用。</p>
+  <p class="mute small" style="margin:0 0 14px">演算法的觀念題 C++ / Python 共用，程式碼題會換成你選的語言。SQL、Excel 和日文 N1 各有自己的關卡路徑。連勝和經驗值全部共用。</p>
   <div id="langOpts"></div>
   <button class="big ghost" id="langX" style="margin-top:6px">取消</button>
 </div></div>
@@ -304,13 +308,15 @@ const U=[
 /* Excel 課程 */
 ['xlref','儲存格參照與 $'],['xlif','IF 與邏輯函數'],['xltxt','文字函數'],
 ['xlcnt','COUNTIFS 與 SUMIFS'],['xllk','XLOOKUP 與 VLOOKUP'],['xldate','日期函數'],
-['xlpvt','樞紐分析表'],['xlarr','FILTER、SORT、UNIQUE']];
+['xlpvt','樞紐分析表'],['xlarr','FILTER、SORT、UNIQUE'],
+/* 日文 N1 課程（題目語言 jp） */
+['jpg1','文法：一…就…']];
 /* 關卡（依學習順序，要和下面 SEC 的順序一致）。guide.json 還沒有教學的關卡會顯示「準備中」，之後補上教學和題目就自動開放 */
 const UN=Object.fromEntries(U);
 const GUIDE=__GUIDE__;
 const BUILD='__BUILD__',NEWS=__NEWS__;
 /* 題目：[單元, 類型 mc/fill/tf/ord（排程式碼：選項依正確順序列出各段）, 題目, 程式碼(含 ___), 選項(第一個為正解；tf 為答案 true/false), 解說, 語言 ''/cpp/py, 難度 1-3（選填）, 新增日期（選填）]，題庫在 questions.json */
-const LANGS={cpp:{name:'C++',sub:'STL、指標、priority_queue'},py:{name:'Python',sub:'dict、heapq、list 切片'},sql:{name:'SQL',sub:'SELECT、JOIN、GROUP BY、視窗函數'},xl:{name:'Excel',sub:'公式、查找、樞紐分析'}};
+const LANGS={cpp:{name:'C++',sub:'STL、指標、priority_queue'},py:{name:'Python',sub:'dict、heapq、list 切片'},sql:{name:'SQL',sub:'SELECT、JOIN、GROUP BY、視窗函數'},xl:{name:'Excel',sub:'公式、查找、樞紐分析'},jp:{name:'日文 N1',sub:'文法句型、差在哪、什麼時候不能用'}};
 const Q=__QUESTIONS__;
 /* 模式辨識題：[題目, 單元, 題目在問什麼, 為什麼用這個模式, 不能當錯誤選項的單元?]——寫給還不認識這題的人；第 5 欄列出「其實也解得出來」的單元（例如滑動窗口最大值用堆積也行），出題時不會拿它們當錯誤選項 */
 const REC=[
@@ -538,12 +544,14 @@ function unlocked(i){if(!CU[i])return false;const k=CU[i][0];if(!avail(k))return
 const COURSES={
   algo:{name:'演算法',sec:[['陣列基本功',['cx','hash','two','win','prefix']],['堆疊、二分、鏈結串列',['stack','mq','bs','ll']],['樹與堆積',['tree','bst','trie','heap']],['回溯與圖',['bt','graph','uf','dijk']],['區間與貪心',['iv','greedy']],['動態規劃與位元',['dp1','dp2','knap','bit']],['Hard 衝刺',['seg','kmp','bitdp']]]},
   sql:{name:'SQL',sec:[['基本查詢',['sqlsel','sqlord','sqlnull']],['彙總與分組',['sqlagg','sqlgrp','sqlcase']],['多表查詢',['sqljoin','sqlsub']],['進階分析',['sqlwin','sqldate']]]},
-  xl:{name:'Excel',sec:[['公式基本功',['xlref','xlif','xltxt']],['條件統計與查找',['xlcnt','xllk','xldate']],['資料分析',['xlpvt','xlarr']]]}};
+  xl:{name:'Excel',sec:[['公式基本功',['xlref','xlif','xltxt']],['條件統計與查找',['xlcnt','xllk','xldate']],['資料分析',['xlpvt','xlarr']]]},
+  /* lang：題目與教學用的語言代號（沒寫就用課程代號） */
+  n1:{name:'日文 N1',lang:'jp',sec:[['文法',['jpg1']]]}};
 let CU,UI,SEC,SECOF;
 function setCourse(c){if(!COURSES[c])c='algo';S.course=c;SEC=COURSES[c].sec;CU=SEC.flatMap(([,us])=>us).map(k=>[k,UN[k]]);UI=Object.fromEntries(CU.map(([k],i)=>[k,i]));SECOF=Object.fromEntries(SEC.flatMap(([,us],i)=>us.map(u=>[u,i])))}
 setCourse(S.course);
-/* 目前題目／教學用的語言：演算法用使用者選的 C++ / Python，SQL、Excel 課程固定 */
-function GL(){return S.course==='algo'?S.lang:S.course}
+/* 目前題目／教學用的語言：演算法用使用者選的 C++ / Python，其他課程固定（日文 N1 是 jp） */
+function GL(){return S.course==='algo'?S.lang:(COURSES[S.course].lang||S.course)}
 function SK(si){return S.course==='algo'?si:S.course+':'+si}
 function courseLabel(){return S.course==='algo'?LANGS[S.lang].name:COURSES[S.course].name}
 function secOpen(i){const us=SEC[i][1].filter(avail);return us.length>0&&us.every(k=>(S.crowns[k]||0)>0)}
@@ -673,7 +681,7 @@ function buildLesson(unit){
 /* 辨識模式題的錯誤選項：先從「已學過」的關卡挑（上過課或看過教學），沒學過的關卡名稱只會被一眼排除、練不到選解法；
    已學過的不到 3 個（剛開始學）才用課程順序上離正解最近的關卡補滿 */
 /* 辨識模式詳解頁的「訣竅」：每門課看的線索不同 */
-const REC_TIP={algo:'先看題目的關鍵字（連續？最少步數？所有組合？）',sql:'先看要的結果長怎樣（每一列都留著？每組一列？要跨兩張表？要排名次、跟前一天比？）',xl:'先想要的結果是什麼（一個數字？從別張表帶資料？一整串清單？常換角度的報表？）'};
+const REC_TIP={algo:'先看題目的關鍵字（連續？最少步數？所有組合？）',sql:'先看要的結果長怎樣（每一列都留著？每組一列？要跨兩張表？要排名次、跟前一天比？）',xl:'先想要的結果是什麼（一個數字？從別張表帶資料？一整串清單？常換角度的報表？）',n1:'先看句子的時態和語氣（已經發生？反覆發生？後面是壞結果？）'};
 function recQ(r){
   const seen=k=>(S.crowns[k]||0)>0||!!(S.guide||{})[k],i0=UI[r[1]]??0,far=u=>Math.abs((UI[u[0]]??0)-i0);
   const cand=shuffle(CU.filter(u=>u[0]!==r[1]&&!(r[4]||[]).includes(u[0])&&avail(u[0])));
@@ -730,7 +738,7 @@ function norm(q){
 }
 function norm0(q){
   const [u,type,text,code,o,e]=q;
-  const lg=q[6]?' · '+LANGS[q[6]].name:'';
+  const lg=q[6]&&q[6]!=='jp'?' · '+LANGS[q[6]].name:'';
   if(type==='ord')return {kind:'排程式碼 · '+UN[u]+lg,type:'ord',q:text,code:'',opts:o,ans:null,e};
   if(type==='tf')return {kind:'是非題 · '+UN[u]+lg,type:'tf',q:text,code,opts:['對','錯'],ans:o?0:1,e,fixed:true};
   return {kind:(type==='fill'?'填空題 · ':'選擇題 · ')+UN[u]+lg,type,q:text,code,opts:o,ans:0,e};
@@ -754,12 +762,12 @@ function next(){
     <div class="ordA" id="ordA" aria-label="你排的順序"></div><div class="ordB" id="ordB" aria-label="可以用的程式碼"></div>`;
     renderOrd();$('lbody').scrollTop=0;return;
   }
-  const codeHtml=n.code?'<pre class="qc">'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>').replace(/？？？/g,'<span class="hole">？？？</span>')+'</pre>':'';
+  const jp=raw[6]==='jp',codeHtml=n.code?'<pre class="qc'+(jp?' jp" lang="ja':'')+'">'+esc(n.code).replace('___','<span class="blank" id="blank">　</span>').replace(/？？？/g,'<span class="hole">？？？</span>')+'</pre>':'';
   const chips=n.type==='fill'||n.type==='tf';
   const one=chips&&optOne(n.opts);
   const descHtml=n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'';
   $('lbody').innerHTML=`<div class="kind">${esc(n.kind)}</div><p class="q">${esc(n.q)}</p>${descHtml}${codeHtml}
-  <div class="opts ${chips?'chips':''}${one?' one':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>
+  <div class="opts ${chips?'chips':''}${one?' one':''}${jp?' jp" lang="ja':''}">${idx.map(i=>`<button class="opt" data-o="${i}">${esc(n.opts[i])}</button>`).join('')}</div>
   <div class="morew"><button class="more" id="more" tabindex="-1" aria-hidden="true"></button></div>`;
   fitPre($('lbody'));$('lbody').scrollTop=0;updMore();requestAnimationFrame(updMore);
 }
@@ -851,7 +859,7 @@ const RES=[
 const DUCK='<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#duckS"/></svg>';
 function codeHtml(code,lang,fillAns,bad){
     return code.split('\n').map(line=>{
-    let i=-1;if(lang==='py'){const m=line.match(/(^|\s)#/);if(m)i=m.index+m[1].length}else if(lang==='sql')i=line.indexOf('--');else if(lang!=='xl')i=line.indexOf('//');
+    let i=-1;if(lang==='py'){const m=line.match(/(^|\s)#/);if(m)i=m.index+m[1].length}else if(lang==='sql')i=line.indexOf('--');else if(lang!=='xl'&&lang!=='jp')i=line.indexOf('//');
     let a=i>=0?line.slice(0,i):line,c=i>=0?line.slice(i):'';
     a=esc(a);if(fillAns!=null)a=a.replace('___','<mark'+(bad?' class="bad"':'')+'>'+esc(fillAns)+'</mark>');
     return a+(c?'<span class="cm">'+esc(c)+'</span>':'');
@@ -868,7 +876,7 @@ function guideHtml(u){
   ${H('一步一步來')}<p style="margin:0 0 4px;font-weight:700">${esc(g.ex.t)}</p>
   <ol class="steps" id="gSteps">${shown.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
   ${gStep<g.ex.s.length-1?`<button class="nextstep" id="gNext">下一步（${gStep+1}/${g.ex.s.length}）</button>`:''}
-  ${H(LANGS[lang].name+' 模板')}<pre>${codeHtml(g[lang]??g.cpp,lang)}</pre>`;
+  ${lang==='jp'?H('句型與接續')+`<ul class="jpl jp" lang="ja">${g.jp.split('\n').map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:H(LANGS[lang].name+' 模板')+`<pre>${codeHtml(g[lang]??g.cpp,lang)}</pre>`}`;
   /* 進階段落：tpl2，需要第二個進階段落時用 tpl3（例如圖論的 BFS 最少步數＋拓撲排序） */
   for(const t of [g.tpl2,g.tpl3].filter(Boolean)){o+=`${H(esc(t.t))}<p>${esc(t.note)}</p>${t.ex?`<p style="margin:0 0 4px;font-weight:700">${esc(t.ex[0])}</p><ol class="steps">${t.ex.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}<pre>${codeHtml(t[lang]??t.cpp,lang)}</pre>`}
   o+=`${H('常見錯誤')}<ul class="pit">${g.pit.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
@@ -893,14 +901,14 @@ function openGuide(u,mode,head){
 }
 function closeGuide(){$('gS').classList.remove('on')}
 function explainHead(){
-  const n=L.cur,raw=L.curRaw,lang=raw.rec?GL():raw.fade?raw.lang:(raw[6]||GL());
+  const n=L.cur,raw=L.curRaw,lang=raw.rec?GL():raw.fade?raw.lang:(raw[6]||GL()),qc=lang==='jp'?'qc jp" lang="ja':'qc';
   const isOrd=n.type==='ord',right=isOrd?n.opts.join('\n'):n.opts[n.ans],mine=isOrd?L.sel.map(v=>n.opts[v]).join('\n'):L.sel!=null?n.opts[L.sel]:null,ok=isOrd?ordOk():L.sel===n.ans;
   let h=`<p class="q" style="margin-top:16px">${esc(n.q)}</p>`+(n.desc?`<div class="recd"><small>${esc(n.descT||'這題在問什麼')}</small>${esc(n.desc)}</div>`:'');
-  if(isOrd)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你排的順序</small><pre class="qc">${codeHtml(mine,lang)}</pre></div>`}<div class="ri"><small>正確順序</small><pre class="qc">${codeHtml(right,lang)}</pre></div></div>`;
+  if(isOrd)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你排的順序</small><pre class="${qc}">${codeHtml(mine,lang)}</pre></div>`}<div class="ri"><small>正確順序</small><pre class="${qc}">${codeHtml(right,lang)}</pre></div></div>`;
   else{
-  if(n.type==='fill'&&n.code)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你填「${esc(mine)}」的話</small><pre class="qc">${codeHtml(n.code,lang,mine,1)}</pre></div>`}<div class="ri"><small>正確答案「${esc(right)}」</small><pre class="qc">${codeHtml(n.code,lang,right)}</pre></div></div>`;
+  if(n.type==='fill'&&n.code)h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你填「${esc(mine)}」的話</small><pre class="${qc}">${codeHtml(n.code,lang,mine,1)}</pre></div>`}<div class="ri"><small>正確答案「${esc(right)}」</small><pre class="${qc}">${codeHtml(n.code,lang,right)}</pre></div></div>`;
   else{
-  if(n.code) h+=`<pre class="qc">${codeHtml(n.code,lang)}</pre>`;
+  if(n.code) h+=`<pre class="${qc}">${codeHtml(n.code,lang)}</pre>`;
   h+=`<div class="cmp">${ok?'':`<div class="yo"><small>你的答案</small>${esc(mine)}</div>`}<div class="ri"><small>正確答案</small>${esc(right)}</div></div>`;}}
   h+=`<p style="font-weight:700">${esc(n.e)}</p>`;
   const det=!raw.rec&&raw[9];if(det)h+=`<div class="talk"><b>為什麼？</b>${esc(det)}</div>`;
@@ -908,26 +916,26 @@ function explainHead(){
   if(raw.rec)h+=`<p>辨識模式的訣竅：${REC_TIP[S.course]||REC_TIP.algo}，再對照下面「看到這些就想到它」。還不認識「${esc(UN[raw.u])}」沒關係，下面就是它的完整教學，從生活比喻開始看。</p>`;
   return h;
 }
-const REASONS=['正確答案好像是錯的','有兩個選項都對','程式碼有錯或跑不動','題目或解說看不懂','其他'];
+const REASONS=['正確答案好像是錯的','有兩個選項都對','程式碼有錯或跑不動','題目或解說看不懂','其他'],REASONS_JP=['正確答案好像是錯的','有兩個選項都對','日文句子或讀音有錯','題目或解說看不懂','其他'];
 function reportSheet(){
   const n=L.cur,raw=L.curRaw,lang=raw.rec?'':raw.fade?raw.lang:(raw[6]||'');
   const u=raw.rec||raw.fade?raw.u:raw[0],mine=n.type==='ord'?L.sel.map(v=>n.opts[v]).join(' ⏎ '):L.sel!=null?n.opts[L.sel]:'';
   const url=r=>'https://github.com/merisco/duck-dojo/issues/new?title='+encodeURIComponent('[題目回報] '+UN[u]+'：'+n.q.slice(0,30))+'&body='+encodeURIComponent(
     '原因：'+r+'\n\n單元：'+UN[u]+'（'+u+'）\n語言：'+(lang?LANGS[lang].name:'共用')+'\n類型：'+n.type+'\n題目：'+n.q+'\n'+
-    (n.code?'程式碼：\n```\n'+n.code+'\n```\n':'')+'選項（第一個是目前設定的正解）：'+(raw.rec||raw.fade?raw.o:raw[4]===true||raw[4]===false?String(raw[4]):raw[4]).toString()+
+    (n.code?(lang==='jp'?'句子：':'程式碼：')+'\n```\n'+n.code+'\n```\n':'')+'選項（第一個是目前設定的正解）：'+(raw.rec||raw.fade?raw.o:raw[4]===true||raw[4]===false?String(raw[4]):raw[4]).toString()+
     '\n我選的：'+mine+'\n題目 ID：'+raw.id+'\n\n補充說明（可以直接寫在這裡）：\n');
   $('uP').innerHTML=`<h2>這題哪裡怪怪的？</h2><p class="mute small" style="margin:0 0 4px">選一個原因會打開 GitHub，按「Submit new issue」送出就好。每週六更新題目時會一起修正。</p>
-  <div class="links" style="margin-top:12px">${REASONS.map(r=>`<a class="lk" href="${esc(url(r))}" target="_blank" rel="noopener"><span><b>${esc(r)}</b></span><span class="arr">↗</span></a>`).join('')}</div>
+  <div class="links" style="margin-top:12px">${(lang==='jp'?REASONS_JP:REASONS).map(r=>`<a class="lk" href="${esc(url(r))}" target="_blank" rel="noopener"><span><b>${esc(r)}</b></span><span class="arr">↗</span></a>`).join('')}</div>
   <button class="big ghost" id="repX" style="margin-top:14px">取消</button>`;
   $('uS').style.zIndex=50;$('uS').classList.add('on');
 }
 /* 逐步放手路線：看教學 → 挖空練習（完整範例挖 1 空 → 3 空）→ 填空 → 排程式碼 → 去 LeetCode 自己寫（依現有進度計算，lc 為自行打勾） */
 function roadSteps(k){
   const pool=QL().filter(q=>q[0]===k),got=t=>pool.filter(q=>q[1]===t&&((S.srs[q.id]||{}).stage||0)>=1).length,all=t=>pool.filter(q=>q[1]===t).length;
-  const g=GUIDE[k]||{},d=g.demo,lc=(S.lc||{})[k];
+  const g=GUIDE[k]||{},d=g.demo,lc=(S.lc||{})[k],jp=GL()==='jp';
   const st=[
-    {t:'看教學和完整範例',s:'生活比喻、一步一步的範例、模板',ok:!!(S.guide||{})[k]},
-    {t:'填空：補上模板的關鍵行',s:all('fill')?'答對 '+Math.min(got('fill'),Math.min(2,all('fill')))+' / '+Math.min(2,all('fill'))+' 題（上課時會出）':'這關還沒有填空題',ok:all('fill')>0&&got('fill')>=Math.min(2,all('fill')),na:!all('fill')},
+    {t:jp?'看教學和例句':'看教學和完整範例',s:jp?'比喻、一步一步分辨句型、句型與接續':'生活比喻、一步一步的範例、模板',ok:!!(S.guide||{})[k]},
+    {t:jp?'填空：把對的句型放進句子':'填空：補上模板的關鍵行',s:all('fill')?'答對 '+Math.min(got('fill'),Math.min(2,all('fill')))+' / '+Math.min(2,all('fill'))+' 題（上課時會出）':'這關還沒有填空題',ok:all('fill')>0&&got('fill')>=Math.min(2,all('fill')),na:!all('fill')},
     {t:'排程式碼：自己排出整段模板',s:all('ord')?(got('ord')?'已經排對過':'上課時會出一題'):'這關的排程式碼題還在準備中',ok:got('ord')>0,na:!all('ord')}];
   const fdone=(S.fade||{})[k+':'+GL()];
   if(fadeOf(k))st.splice(1,0,{t:'挖空練習：完整範例挖 1 空 → 3 空',s:fdone?'完成於 '+fdone+'，想複習可以再練一次':'把教學裡的完整範例挖掉關鍵的地方，換你來補（4 題，約 1 分鐘）',ok:!!fdone,fade:k});
@@ -980,9 +988,9 @@ document.addEventListener('click',e=>{
   if(b=g('#repX')){$('uS').classList.remove('on');return}
   if(e.target.closest&&e.target.closest('#uP .lk')){setTimeout(()=>$('uS').classList.remove('on'),300);say('謝謝回報！');}
   if(b=g('#why')){if(L&&L.state==='fb')openGuide(L.curRaw.rec||L.curRaw.fade?L.curRaw.u:L.curRaw[0],'explain',explainHead());return}
-  if(b=g('#langB')){const cnt=(c,l)=>Q.filter(q=>COURSES[c].sec.some(([,us])=>us.includes(q[0]))&&(!q[6]||q[6]===l)).length;
-    const PICK=[['algo','cpp','C++','#4a6cf7','演算法・C++'],['algo','py','Py','#2f9e6e','演算法・Python'],['sql','','SQL','#e8590c','SQL'],['xl','','XL','#1d6f42','Excel']];
-    $('langOpts').innerHTML=PICK.map(([c,l,bd,col,nm])=>{const on=S.course===c&&(c!=='algo'||S.lang===l),n=cnt(c,l||c),sub=LANGS[l||c].sub;return `<button class="lopt ${on?'on':''}" data-course="${c}" data-lang="${l}"><span class="lbadge" style="background:${col}">${bd}</span><span style="flex:1"><b>${nm}</b><small style="display:block">${sub}</small><small>${n?n+' 題':'準備中，先放上關卡路徑'}</small></span>${on?'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--yt)"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':''}</button>`}).join('');$('langS').classList.add('on');return}
+  if(b=g('#langB')){const LG=(c,l)=>l||COURSES[c].lang||c,cnt=(c,l)=>Q.filter(q=>COURSES[c].sec.some(([,us])=>us.includes(q[0]))&&(!q[6]||q[6]===l)).length;
+    const PICK=[['algo','cpp','C++','#4a6cf7','演算法・C++'],['algo','py','Py','#2f9e6e','演算法・Python'],['sql','','SQL','#e8590c','SQL'],['xl','','XL','#1d6f42','Excel'],['n1','','N1','#c2255c','日文 N1']];
+    $('langOpts').innerHTML=PICK.map(([c,l,bd,col,nm])=>{const on=S.course===c&&(c!=='algo'||S.lang===l),n=cnt(c,LG(c,l)),sub=LANGS[LG(c,l)].sub;return `<button class="lopt ${on?'on':''}" data-course="${c}" data-lang="${l}"><span class="lbadge" style="background:${col}">${bd}</span><span style="flex:1"><b>${nm}</b><small style="display:block">${sub}</small><small>${n?n+' 題':'準備中，先放上關卡路徑'}</small></span>${on?'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--yt)"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':''}</button>`}).join('');$('langS').classList.add('on');return}
   if(b=g('[data-course]')){const c=b.dataset.course,was=S.course;if(b.dataset.lang)S.lang=b.dataset.lang;setCourse(c);save();$('langS').classList.remove('on');$('say').dataset.set='';renderHome();try{scrollTo(0,0)}catch(e){}
     say(c==='algo'?(was==='algo'?'切換到 '+LANGS[S.lang].name+'！程式碼題會用 '+LANGS[S.lang].name+' 出。':'回到演算法課程，用 '+LANGS[S.lang].name+' 出題！'):CU.some(([k])=>avail(k))?'切換到 '+COURSES[c].name+' 課程！':COURSES[c].name+' 課程還在準備中，關卡會陸續開放！');return}
   if(b=g('#langX')||(e.target.id==='langS'&&e.target)){$('langS').classList.remove('on');return}

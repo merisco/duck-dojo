@@ -972,7 +972,7 @@ async def width(b, pg, errs):
         want = {'cpp': 'C++', 'py': 'Python'}[lang] if course == 'algo' else {'sql': 'SQL', 'xl': 'Excel'}[course]
         if want not in (await pg2.text_content('#langT')): errs.append(f'量測前切換課程失敗：{course} {lang}'); break
         L = lang if course == 'algo' else course
-        units = [u for u in G if (u[:3] == 'sql' if course == 'sql' else u[:2] == 'xl' if course == 'xl' else u[:3] != 'sql' and u[:2] != 'xl')]
+        units = [u for u in G if (u[:3] == 'sql' if course == 'sql' else u[:2] == 'xl' if course == 'xl' else u[:3] != 'sql' and u[:2] not in ('xl', 'jp'))]
         codes = [c for q in QS if q[3] and q[6] == L for c in ([q[3], q[3].replace('___', str(q[4][0]))] if q[1] == 'fill' else [q[3]])]
         for u, box, lines in await pg2.evaluate(MEASURE, [units, codes]):
             if u == '__shrunk__': shrunk_total += lines; continue
@@ -1005,7 +1005,7 @@ async def width(b, pg, errs):
       document.getElementById('lesson').classList.remove('on'); document.body.style.overflow = ''; return [out, bad, moved]; }"""
     pg5 = await b.new_page(viewport={'width': 375, 'height': 760}); pg5.on('pageerror', lambda e: errs.append(str(e)))
     await pg5.goto('file://' + sys.argv[2]); await pg5.wait_for_timeout(400)
-    for course, lang in (('algo', 'cpp'), ('algo', 'py'), ('sql', ''), ('xl', '')):
+    for course, lang in (('algo', 'cpp'), ('algo', 'py'), ('sql', ''), ('xl', ''), ('n1', '')):
         await pg5.click('#langB'); await pg5.click(f'[data-course={course}]' + (f'[data-lang={lang}]' if lang else '')); await pg5.wait_for_timeout(150)
         cov, bad, moved = await pg5.evaluate(COVER)
         print(f'375×760 {course} {lang}：答錯後正解被回饋區擠出畫面、自動捲回來的有 {moved} 題')
@@ -1013,9 +1013,56 @@ async def width(b, pg, errs):
         if course == 'sql': print(f'375×760 選項被底部按鈕蓋住：SQL {len(cov)} 題（附資料表，有「往下還有 N 個選項」提示，按下去全部看得到）'); continue
         if cov: errs.append(f'{course} {lang} 有題目的選項在 375×760 被底部按鈕蓋住，要往下捲才看得到（請縮短題目或程式碼，記得加 MOVED）:\n  ' + '\n  '.join(cov))
     await pg5.close()
-    if not errs: print('375×760 演算法、Excel 每一題的選項都完整看得到')
+    if not errs: print('375×760 演算法、Excel、日文 N1 每一題的選項都完整看得到')
 
-GROUPS = [sql, excel, algo4, algo2, algo1, algo3, width, home]   # 久的排前面
+async def n1(b, pg, errs):
+    """日文 N1 課程（2026-12-22 開課）"""
+    # 已經有演算法進度的使用者：切到日文 N1 不能動到原本的進度；第一關「文法：一…就…」第一次點先看教學（句型與接續、延伸閱讀，
+    # 不能出現「程式碼」「模板」「LeetCode」），再走完一堂課（第一題填空故意答錯，詳解要把錯的答案代進句子）；
+    # 日文句子要自動換行（375 寬不能左右捲動）、用 lang="ja"；上完後皇冠記在 jpg1，切回演算法時原本的進度和語言都還在
+    await pg.goto('file://' + sys.argv[2]); await pg.wait_for_timeout(300)
+    await pg.evaluate("""() => localStorage.setItem('duck-dojo-v1', JSON.stringify({days: {'2026-01-01': 1}, xp: 40, crowns: {cx: 2, hash: 1}, lang: 'py', course: 'algo'}))""")
+    await pg.reload(); await pg.wait_for_timeout(500)
+    rec_seen = []; lesson = make_lesson(pg, errs, rec_seen)
+    await pg.click('#langB'); await pg.wait_for_timeout(100)
+    opt = await pg.text_content('[data-course="n1"]')
+    if '日文 N1' not in opt or '13 題' not in opt: errs.append('課程選單的日文 N1 要顯示名稱與題數：' + opt)
+    await pg.click('[data-course="n1"]'); await pg.wait_for_timeout(200)
+    if (await pg.text_content('#langT')).strip() != '日文 N1': errs.append('course label should be 日文 N1')
+    if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'jpg1': errs.append('n1 current unit should be jpg1')
+    await pg.click('[data-u="jpg1"]'); await pg.wait_for_timeout(150)
+    road = await pg.evaluate("document.querySelector('#uP').innerText")
+    if any(w in road for w in ('程式碼', '模板', 'LeetCode')): errs.append('日文 N1 的學習路線不能出現程式相關字眼：' + road)
+    await pg.click('[data-start="jpg1"]'); await pg.wait_for_timeout(300)
+    if not await pg.query_selector('#gS.on'): errs.append('jpg1 guide not shown on first lesson'); raise Stop
+    gt = await pg.text_content('#gB')
+    if '句型與接續' not in gt or 'たが最後' not in gt or '延伸閱讀' not in gt: errs.append('jpg1 教學缺少句型與接續或延伸閱讀')
+    if any(w in gt for w in ('程式碼', '模板', 'LeetCode', '執行結果')): errs.append('日文 N1 教學不能出現程式相關字眼')
+    if await pg.evaluate("document.querySelector('#gB').scrollWidth > document.querySelector('#gB').clientWidth + 1"): errs.append('jpg1 教學在 375 寬要左右捲動')
+    await pg.click('#gStart'); await pg.wait_for_timeout(200)
+    # 走課前先檢查每一題：日文句子框不能左右捲動、要有 lang="ja"，畫面上不能出現「程式碼」
+    bad = await pg.evaluate("""() => { const out = []; for (const q of QL()) { runQs([q], {}); const B = document.getElementById('lbody'), p = B.querySelector('pre.qc');
+        if (p && (p.scrollWidth > p.clientWidth + 1 || p.getAttribute('lang') !== 'ja')) out.push('句子框：' + q[2]);
+        if (/程式碼/.test(B.innerText)) out.push('出現程式碼字眼：' + q[2]); }
+      document.getElementById('lesson').classList.remove('on'); document.body.style.overflow = ''; return out; }""")
+    if bad: errs.append('日文 N1 題目畫面不對：\n  ' + '\n  '.join(bad))
+    await pg.click('[data-u="jpg1"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="jpg1"]'); await pg.wait_for_timeout(300)
+    if await pg.query_selector('#gS.on'): errs.append('第二次開課不該再跳出教學'); await pg.click('#gStart'); await pg.wait_for_timeout(200)
+    await lesson('jpg1', [])
+    await pg.click('#check'); await pg.wait_for_timeout(200)
+    st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+    if st.get('course') != 'n1' or (st.get('crowns') or {}).get('jpg1') != 1: errs.append('n1 progress not saved: %r' % st.get('crowns'))
+    if (st.get('crowns') or {}).get('cx') != 2 or st.get('lang') != 'py' or st.get('xp', 0) <= 40: errs.append('切到日文 N1 後原本的進度不見了: %r' % {k: st.get(k) for k in ('crowns', 'lang', 'xp')})
+    # 回報表單：日文課的原因要寫「日文句子或讀音有錯」，不是程式碼
+    await pg.evaluate("() => { runQs([QL().find(q => q[1] === 'fill')], {}); pick(0); check(); reportSheet(); }")
+    rp = await pg.text_content('#uP')
+    if '日文句子或讀音有錯' not in rp or '程式碼' in rp: errs.append('日文 N1 回報原因不對：' + rp[:80])
+    await pg.evaluate("() => { document.getElementById('uS').classList.remove('on'); closeLesson(); }")
+    await pg.click('#langB'); await pg.click('[data-course="algo"][data-lang="py"]'); await pg.wait_for_timeout(200)
+    if (await pg.text_content('#langT')).strip() != 'Python' or await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'two':
+        errs.append('切回演算法後應該是 Python、目前關卡雙指針')
+
+GROUPS = [sql, excel, algo4, algo2, algo1, algo3, width, home, n1]   # 久的排前面
 async def main():
     only = sys.argv[3:]
     groups = [g for g in GROUPS if not only or g.__name__ in only]
