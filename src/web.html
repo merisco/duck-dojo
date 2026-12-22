@@ -310,7 +310,7 @@ const U=[
 ['xlcnt','COUNTIFS 與 SUMIFS'],['xllk','XLOOKUP 與 VLOOKUP'],['xldate','日期函數'],
 ['xlpvt','樞紐分析表'],['xlarr','FILTER、SORT、UNIQUE'],
 /* 日文 N1 課程（題目語言 jp） */
-['jpg1','文法：一…就…']];
+['jpg1','文法：一…就…'],['jpg2','文法：開頭、結尾、分界']];
 /* 關卡（依學習順序，要和下面 SEC 的順序一致）。guide.json 還沒有教學的關卡會顯示「準備中」，之後補上教學和題目就自動開放 */
 const UN=Object.fromEntries(U);
 const GUIDE=__GUIDE__;
@@ -546,7 +546,7 @@ const COURSES={
   sql:{name:'SQL',sec:[['基本查詢',['sqlsel','sqlord','sqlnull']],['彙總與分組',['sqlagg','sqlgrp','sqlcase']],['多表查詢',['sqljoin','sqlsub']],['進階分析',['sqlwin','sqldate']]]},
   xl:{name:'Excel',sec:[['公式基本功',['xlref','xlif','xltxt']],['條件統計與查找',['xlcnt','xllk','xldate']],['資料分析',['xlpvt','xlarr']]]},
   /* lang：題目與教學用的語言代號（沒寫就用課程代號） */
-  n1:{name:'日文 N1',lang:'jp',sec:[['文法',['jpg1']]]}};
+  n1:{name:'日文 N1',lang:'jp',sec:[['文法',['jpg1','jpg2']]]}};
 let CU,UI,SEC,SECOF;
 function setCourse(c){if(!COURSES[c])c='algo';S.course=c;SEC=COURSES[c].sec;CU=SEC.flatMap(([,us])=>us).map(k=>[k,UN[k]]);UI=Object.fromEntries(CU.map(([k],i)=>[k,i]));SECOF=Object.fromEntries(SEC.flatMap(([,us],i)=>us.map(u=>[u,i])))}
 setCourse(S.course);
@@ -971,8 +971,8 @@ document.addEventListener('click',e=>{
     if(!us.length)return say('這個單元還在準備中！');
     if(!secOpen(si)){const k=us.find(u=>!(S.crowns[u]||0));return say('先把「'+UN[k]+'」也上過一堂，就能打開「'+SEC[si][0]+'」的綜合練習！')}
     $('uS').style.zIndex='';
-    $('uP').innerHTML=`<h2>第 ${si+1} 單元綜合練習</h2><p class="mute small" style="margin:0">${esc(SEC[si][0])}：${us.map(u=>esc(UN[u])).join('、')}</p>
-    <p style="margin:12px 0 0">這堂課會把這幾關的題目混在一起出，還有「辨識模式」題，練習看到題目先判斷該用哪一招。混在一起會覺得比較難，這是正常的，代表你正在真的學會分辨。</p>
+    $('uP').innerHTML=`<h2>第 ${si+1} 單元綜合練習</h2><p class="mute small" style="margin:0">${esc(SEC[si][0])}：${us.map(u=>esc(UN[u].replace(SEC[si][0]+'：',''))).join('、')}</p>
+    <p style="margin:12px 0 0">${GL()==='jp'?'這堂課會把這幾關的句型混在一起出，練習看到句子先判斷該用哪一個句型。':'這堂課會把這幾關的題目混在一起出，還有「辨識模式」題，練習看到題目先判斷該用哪一招。'}混在一起會覺得比較難，這是正常的，代表你正在真的學會分辨。</p>
     <div class="ubtns"><button class="big" data-sec-start="${si}">開始練習</button><button class="big ghost" id="repX">取消</button></div>`;
     $('uS').classList.add('on');return}
   if(b=g('[data-sec-start]')){$('uS').classList.remove('on');return startLesson(null,true,+b.dataset.secStart)}
