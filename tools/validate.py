@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 UNITS = {'cx','hash','two','win','stack','bs','ll','tree','trie','heap','bt','graph','iv','greedy','dp1','dp2','bit','prefix','mq','bst','uf','dijk','knap','seg','kmp','bitdp',
          'sqlsel','sqlord','sqlnull','sqlagg','sqlgrp','sqlcase','sqljoin','sqlsub','sqlwin','sqldate',
          'xlref','xlif','xltxt','xlcnt','xllk','xldate','xlpvt','xlarr',
-         'jpg1','jpg2','jpg3'}
+         'jpg1','jpg2','jpg3','jpg4'}
 qs = json.loads((root/'questions.json').read_text())
 err = []
 seen = {}
