@@ -312,7 +312,7 @@ const U=[
 ['xlcnt','COUNTIFS 與 SUMIFS'],['xllk','XLOOKUP 與 VLOOKUP'],['xldate','日期函數'],
 ['xlpvt','樞紐分析表'],['xlarr','FILTER、SORT、UNIQUE'],
 /* 日文 N1 課程（題目語言 jp） */
-['jpg1','文法：一…就…'],['jpg2','文法：開頭、結尾、分界'],['jpg3','文法：連…都、一個也不'],['jpg4','文法：因為…（理由）'],['jpg5','文法：不顧、儘管'],['jpg6','文法：極其、極致'],['jpg7','文法：不只、別說'],['jpg8','文法：被迫、不禁'],['jpg9','文法：唯有、不可少'],['jpg10','文法：順便、兼做'],['jpg11','文法：也好、也罷'],['jpg12','文法：像是、彷彿'],['jpg13','文法：為了…'],['jpg14','文法：值得、不必'],['jpg15','文法：即使…也']];
+['jpg1','文法：一…就…'],['jpg2','文法：開頭、結尾、分界'],['jpg3','文法：連…都、一個也不'],['jpg4','文法：因為…（理由）'],['jpg5','文法：不顧、儘管'],['jpg6','文法：極其、極致'],['jpg7','文法：不只、別說'],['jpg8','文法：被迫、不禁'],['jpg9','文法：唯有、不可少'],['jpg10','文法：順便、兼做'],['jpg11','文法：也好、也罷'],['jpg12','文法：像是、彷彿'],['jpg13','文法：為了…'],['jpg14','文法：值得、不必'],['jpg15','文法：即使…也'],['jpg16','文法：身分、立場']];
 /* 關卡（依學習順序，要和下面 SEC 的順序一致）。guide.json 還沒有教學的關卡會顯示「準備中」，之後補上教學和題目就自動開放 */
 const UN=Object.fromEntries(U);
 const GUIDE=__GUIDE__;
@@ -548,7 +548,7 @@ const COURSES={
   sql:{name:'SQL',sec:[['基本查詢',['sqlsel','sqlord','sqlnull']],['彙總與分組',['sqlagg','sqlgrp','sqlcase']],['多表查詢',['sqljoin','sqlsub']],['進階分析',['sqlwin','sqldate']]]},
   xl:{name:'Excel',sec:[['公式基本功',['xlref','xlif','xltxt']],['條件統計與查找',['xlcnt','xllk','xldate']],['資料分析',['xlpvt','xlarr']]]},
   /* lang：題目與教學用的語言代號（沒寫就用課程代號） */
-  n1:{name:'日文 N1',lang:'jp',sec:[['文法',['jpg1','jpg2','jpg3','jpg4','jpg5','jpg6','jpg7','jpg8','jpg9','jpg10','jpg11','jpg12','jpg13','jpg14','jpg15']]]}};
+  n1:{name:'日文 N1',lang:'jp',sec:[['文法',['jpg1','jpg2','jpg3','jpg4','jpg5','jpg6','jpg7','jpg8','jpg9','jpg10','jpg11','jpg12','jpg13','jpg14','jpg15','jpg16']]]}};
 let CU,UI,SEC,SECOF;
 function setCourse(c){if(!COURSES[c])c='algo';S.course=c;SEC=COURSES[c].sec;CU=SEC.flatMap(([,us])=>us).map(k=>[k,UN[k]]);UI=Object.fromEntries(CU.map(([k],i)=>[k,i]));SECOF=Object.fromEntries(SEC.flatMap(([,us],i)=>us.map(u=>[u,i])))}
 setCourse(S.course);

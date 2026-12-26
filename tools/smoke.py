@@ -1026,7 +1026,7 @@ async def n1(b, pg, errs):
     rec_seen = []; lesson = make_lesson(pg, errs, rec_seen)
     await pg.click('#langB'); await pg.wait_for_timeout(100)
     opt = await pg.text_content('[data-course="n1"]')
-    if '日文 N1' not in opt or '203 題' not in opt: errs.append('課程選單的日文 N1 要顯示名稱與題數：' + opt)
+    if '日文 N1' not in opt or '217 題' not in opt: errs.append('課程選單的日文 N1 要顯示名稱與題數：' + opt)
     await pg.click('[data-course="n1"]'); await pg.wait_for_timeout(200)
     if (await pg.text_content('#langT')).strip() != '日文 N1': errs.append('course label should be 日文 N1')
     if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'jpg1': errs.append('n1 current unit should be jpg1')
@@ -1276,11 +1276,27 @@ async def n1(b, pg, errs):
     await pg.click('#check'); await pg.wait_for_timeout(200)
     st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
     if [(st.get('crowns') or {}).get(k) for k in ('jpg1', 'jpg2', 'jpg3', 'jpg4', 'jpg5', 'jpg6', 'jpg7', 'jpg8', 'jpg9', 'jpg10', 'jpg11', 'jpg12', 'jpg13', 'jpg14', 'jpg15')] != [1] * 15: errs.append('jpg15 progress not saved: %r' % st.get('crowns'))
-    # 十五關都上過後，「文法」單元綜合練習打開：說明不能重複「文法：文法：」、日文課沒有辨識模式題就不提，走完一堂混合課
+    # 第十六關「文法：身分、立場」（2026-12-26）：jpg15 上完才解鎖，綜合練習要十六關都上過才打開
+    if await pg.query_selector('[data-sec-go="0"]:not(.lock)'): errs.append('jpg16 還沒上，文法單元綜合練習不該打開')
+    if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'jpg16': errs.append('上完 jpg15 後目前關卡應該是 jpg16')
+    if await pg.evaluate("!document.querySelector('[data-u=\"jpg16\"]') || document.querySelector('[data-u=\"jpg16\"]').classList.contains('lock')"): errs.append('jpg16 should unlock after jpg15'); raise Stop
+    await pg.click('[data-u="jpg16"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="jpg16"]'); await pg.wait_for_timeout(300)
+    if not await pg.query_selector('#gS.on'): errs.append('jpg16 guide not shown on first lesson'); raise Stop
+    gt = await pg.text_content('#gB')
+    if '句型與接續' not in gt or '警察官（けいさつかん）ともあろう者が' not in gt or '社長（しゃちょう）ともなると' not in gt or '教師（きょうし）たる者' not in gt or '教師にあるまじき行為（こうい）' not in gt or '子供（こども）なりに' not in gt or '延伸閱讀' not in gt: errs.append('jpg16 教學缺少句型與接續或延伸閱讀')
+    if any(w in gt for w in ('程式碼', '模板', 'LeetCode', '執行結果')): errs.append('jpg16 教學不能出現程式相關字眼')
+    if await pg.evaluate("document.querySelector('#gB').scrollWidth > document.querySelector('#gB').clientWidth + 1"): errs.append('jpg16 教學在 375 寬要左右捲動')
+    await pg.click('#gStart'); await pg.wait_for_timeout(200)
+    if not (await pg.text_content('#lbody .q')): errs.append('jpg16 lesson has no question'); raise Stop
+    await lesson('jpg16', [])
+    await pg.click('#check'); await pg.wait_for_timeout(200)
+    st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+    if [(st.get('crowns') or {}).get(k) for k in ('jpg1', 'jpg2', 'jpg3', 'jpg4', 'jpg5', 'jpg6', 'jpg7', 'jpg8', 'jpg9', 'jpg10', 'jpg11', 'jpg12', 'jpg13', 'jpg14', 'jpg15', 'jpg16')] != [1] * 16: errs.append('jpg16 progress not saved: %r' % st.get('crowns'))
+    # 十六關都上過後，「文法」單元綜合練習打開：說明不能重複「文法：文法：」、日文課沒有辨識模式題就不提，走完一堂混合課
     if await pg.query_selector('[data-sec-go="0"].lock'): errs.append('日文 N1 文法單元綜合練習應該打開')
     await pg.click('[data-sec-go="0"]'); await pg.wait_for_timeout(150)
     mt = await pg.evaluate("document.querySelector('#uP').innerText")
-    if '文法：文法' in mt or '辨識模式' in mt or '開頭、結尾、分界' not in mt or '連…都、一個也不' not in mt or '因為…（理由）' not in mt or '不顧、儘管' not in mt or '極其、極致' not in mt or '不只、別說' not in mt or '被迫、不禁' not in mt or '唯有、不可少' not in mt or '順便、兼做' not in mt or '也好、也罷' not in mt or '像是、彷彿' not in mt or '為了…' not in mt or '值得、不必' not in mt or '即使…也' not in mt: errs.append('日文 N1 綜合練習說明不對：' + mt[:120])
+    if '文法：文法' in mt or '辨識模式' in mt or '開頭、結尾、分界' not in mt or '連…都、一個也不' not in mt or '因為…（理由）' not in mt or '不顧、儘管' not in mt or '極其、極致' not in mt or '不只、別說' not in mt or '被迫、不禁' not in mt or '唯有、不可少' not in mt or '順便、兼做' not in mt or '也好、也罷' not in mt or '像是、彷彿' not in mt or '為了…' not in mt or '值得、不必' not in mt or '即使…也' not in mt or '身分、立場' not in mt: errs.append('日文 N1 綜合練習說明不對：' + mt[:120])
     await pg.click('[data-sec-start="0"]'); await pg.wait_for_timeout(300)
     await lesson('jpsec', [])
     await pg.click('#check'); await pg.wait_for_timeout(200)
