@@ -1293,7 +1293,30 @@ async def n1(b, pg, errs):
     if (await pg.text_content('#langT')).strip() != 'Python' or await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'two':
         errs.append('切回演算法後應該是 Python、目前關卡雙指針')
 
-GROUPS = [sql, excel, algo4, algo2, algo1, algo3, width, home, n1]   # 久的排前面
+async def startlbl(b, pg, errs):
+    """首頁「開始」標籤不能壓到別的關卡"""
+    # 2026-12-26 發現：目前關卡上方的「開始」標籤往上凸，會壓到上一關的名稱和星星（日文 N1 第 14、15 關）。
+    # 每門課逐一把「目前關卡」設成每一關（前面的關都給 1 顆星），量「開始」標籤和路線上其他元素（關卡名、星星、按鈕、單元分隔）有沒有重疊
+    await pg.goto('file://' + sys.argv[2]); await pg.wait_for_timeout(300)
+    for course in ('algo', 'sql', 'xl', 'n1'):
+        await pg.evaluate("""(c) => localStorage.setItem('duck-dojo-v1', JSON.stringify({days: {'2026-01-01': 1}, xp: 40, lang: 'cpp', course: c}))""", course)
+        await pg.reload(); await pg.wait_for_timeout(150)
+        units = await pg.evaluate("""() => [...document.querySelectorAll('#path .nb[data-u]')].map(e => e.dataset.u)""")
+        if len(units) < 5: errs.append(f'{course} 路線上的關卡太少：{units}'); raise Stop
+        for n in range(len(units)):
+            await pg.evaluate("""([c, us, n]) => { const cr = {}; us.slice(0, n).forEach(u => cr[u] = 1);
+                localStorage.setItem('duck-dojo-v1', JSON.stringify({days: {'2026-01-01': 1}, xp: 40, lang: 'cpp', course: c, crowns: cr})); }""", [course, units, n])
+            await pg.reload(); await pg.wait_for_timeout(120)
+            hit = await pg.evaluate("""() => { const s = document.querySelector('#path .start'); if (!s) return 'no-start';
+              const r = s.getBoundingClientRect(), own = s.closest('.node');
+              for (const e of document.querySelectorAll('#path .nl, #path .crowns, #path .nb, #path .secdiv, #path .small')) {
+                if (own.contains(e)) continue; const q = e.getBoundingClientRect(); if (!q.width || !q.height) continue;
+                if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) return (e.textContent || e.className).trim().slice(0, 20); }
+              return ''; }""")
+            if hit == 'no-start': errs.append(f'{course} 第 {n+1} 關是目前關卡卻沒有「開始」標籤')
+            elif hit: errs.append(f'{course} 第 {n+1} 關的「開始」標籤壓到了：{hit}')
+            if len(errs) > 5: raise Stop
+GROUPS = [sql, excel, algo4, algo2, algo1, algo3, width, home, n1, startlbl]   # 久的排前面
 async def main():
     only = sys.argv[3:]
     groups = [g for g in GROUPS if not only or g.__name__ in only]

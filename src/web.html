@@ -69,6 +69,8 @@ h2{font-size:20px;font-weight:900;margin:24px 0 4px}
 .crowns{display:flex;gap:4px;margin-top:4px}
 .crowns i{width:10px;height:10px;border-radius:50%;background:var(--lock)}
 .crowns i.on{background:var(--y)}
+/* 目前關卡上方的「開始」標籤往上凸 44px：這一關上方留 54px（和上一關的 18px 下邊距會合併，不是相加），才不會壓到上一關的名稱與星星 */
+.node.hc{margin-top:54px}
 .start{position:absolute;z-index:2;top:-44px;left:50%;transform:translateX(-50%);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:900;font-size:13px;white-space:nowrap;color:var(--yt)}
 .big{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:16px;font-weight:900;font-size:17px;letter-spacing:.02em;background:var(--y);color:#1b1c22;box-shadow:0 5px 0 var(--yd);transition:transform .08s}
 .big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--yd)}
@@ -607,7 +609,7 @@ function renderHome(){
     const i=UI[k],n=UN[k];
     const c=S.crowns[k]||0,lock=!unlocked(i),off=node();
     if(!avail(k))return `<div class="node" style="transform:translateX(${off}px)"><button class="nb lock soon" data-soon="${k}" aria-label="${esc(n)}（準備中）"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="18" cy="12" r="2.2" fill="currentColor"/></svg></button><div class="nl">${esc(n)}</div><div class="mute small">準備中</div></div>`;
-    return `<div class="node" style="transform:translateX(${off}px)">
+    return `<div class="node${i===cu&&!lock?' hc':''}" style="transform:translateX(${off}px)">
       <button class="nb ${lock?'lock':''} ${i===cu&&!lock?'cur':''}" data-u="${k}" aria-label="${esc(n)}${lock?'（未解鎖）':''}">
         ${i===cu&&!lock?'<span class="start">開始</span>':''}
         ${lock?'<svg><use href="#lockI"/></svg>':c>=3?'<svg style="color:#1b1c22"><use href="#star"/></svg>':i+1}
