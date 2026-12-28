@@ -205,6 +205,13 @@ pre mark.bad{background:color-mix(in srgb,var(--no) 35%,transparent)}
 .jp,pre.qc.jp,.chips.jp .opt{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
 pre.qc.jp{white-space:pre-wrap;word-break:normal;line-break:strict;font-size:16px;font-weight:500;line-height:1.75}
 .jpl{padding-left:20px}.jpl li{margin:0 0 8px}
+.jpi,#gB .jpi{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.jpi li{border:2px solid var(--line);border-radius:14px;padding:10px 12px;line-height:1.6}
+.jpi .jph{font-weight:900;font-size:17px;line-height:1.4;margin-bottom:4px}
+.jpi .jpc{font-size:14px;color:var(--mute);margin-bottom:6px}
+.jpi .jpc span{display:inline-block;font-size:11.5px;font-weight:800;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:6px;vertical-align:1px}
+.jpi .jpn{margin-top:4px}
+.jpi .jpn+.jpn{padding-top:4px;border-top:1px dashed var(--line)}
 .road{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
 .road li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;border:2px solid var(--line);border-radius:14px;padding:9px 12px}
 .road li>i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:14px;background:var(--lock);color:var(--mute)}
@@ -867,13 +874,23 @@ function codeHtml(code,lang,fillAns,bad){
     return a+(c?'<span class="cm">'+esc(c)+'</span>':'');
   }).join('\n');
 }
+/* 日文 N1 核心觀念：一長串文字拆成「句型（標題）／接續／意思與說明一句一行」，手機上比較好讀（2026-12-28 使用者回饋）
+   資料格式：「句型：接續（例）。意思：說明；補充」，只在括號、引號外面的「。」「；」切開 */
+function jpSplit(s,seps){const out=[];let d=0,cur='';for(const ch of s){if('（「'.includes(ch))d++;else if('）」'.includes(ch))d=Math.max(0,d-1);if(d===0&&seps.includes(ch)){if(cur.trim())out.push(cur.trim());cur='';continue}cur+=ch}if(cur.trim())out.push(cur.trim());return out}
+function jpIdea(x){
+  const i=x.indexOf('：');if(i<0||i>40)return `<li>${esc(x)}</li>`;
+  const parts=jpSplit(x.slice(i+1),'。'),first=jpSplit(parts.shift()||'','；'),conn=first.shift()||'';
+  const lines=first.concat(...parts.map(p=>jpSplit(p,'；'))).flatMap(l=>l.split(/(?=[②③④⑤])/));
+  const em=l=>{const m=l.match(/^「[^」]*」/);return m?`<b>${esc(m[0])}</b>${esc(l.slice(m[0].length))}`:esc(l)};
+  return `<li><div class="jph jp" lang="ja">${esc(x.slice(0,i))}</div>${conn?`<div class="jpc">${/[＋接]/.test(conn)?'<span>接續</span>':''}${esc(conn)}</div>`:''}${lines.map(l=>`<div class="jpn">${em(l)}</div>`).join('')}</li>`;
+}
 let gStep=0,gUnit=null,gMode='view';
 function guideHtml(u){
   const g=GUIDE[u],lang=GL();let n=0;
   const H=t=>`<h3><i>${++n}</i>${t}</h3>`;
   const shown=g.ex.s.slice(0,gStep+1);
   let o=`<div class="analogy">${DUCK}<div>${esc(g.an)}</div></div>
-  ${H('核心觀念')}<ul>${g.idea.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  ${H('核心觀念')}${lang==='jp'?`<ul class="jpi">${g.idea.map(jpIdea).join('')}</ul>`:`<ul>${g.idea.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
   ${H('看到這些就想到它')}<div class="chipsrow">${g.when.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
   ${H('一步一步來')}<p style="margin:0 0 4px;font-weight:700">${esc(g.ex.t)}</p>
   <ol class="steps" id="gSteps">${shown.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>

@@ -1039,6 +1039,15 @@ async def n1(b, pg, errs):
     if '句型與接續' not in gt or 'たが最後' not in gt or '延伸閱讀' not in gt: errs.append('jpg1 教學缺少句型與接續或延伸閱讀')
     if any(w in gt for w in ('程式碼', '模板', 'LeetCode', '執行結果')): errs.append('日文 N1 教學不能出現程式相關字眼')
     if await pg.evaluate("document.querySelector('#gB').scrollWidth > document.querySelector('#gB').clientWidth + 1"): errs.append('jpg1 教學在 375 寬要左右捲動')
+    # 2026-12-28 使用者回饋「核心觀念」一大段字不想讀：日文課每個句型拆成卡片（句型標題、接續、意思與說明一句一行）。
+    # 每一關的核心觀念都要拆得開：卡片數＝句型數、每張都有標題和至少一行說明、拆完的字（去掉標點）不能少
+    ideas = {k: v['idea'] for k, v in _js.loads((_pl.Path(__file__).resolve().parent.parent / 'guide.json').read_text()).items() if k.startswith('jp')}
+    bad = await pg.evaluate("""(ideas) => Object.keys(ideas).filter(k => {
+        const d = document.createElement('div'); d.innerHTML = guideHtml(k);
+        const lis = [...d.querySelectorAll('ul.jpi > li')], strip = t => t.replace(/[。；：\\s]|接續/g, '');
+        return lis.length !== ideas[k].length || lis.some((l, i) => !l.querySelector('.jph') || !l.querySelector('.jpn') || strip(l.textContent) !== strip(ideas[k][i]));
+    })""", ideas)
+    if bad: errs.append('日文 N1 核心觀念沒有拆成句型卡片：%r' % bad)
     await pg.click('#gStart'); await pg.wait_for_timeout(200)
     # 走課前先檢查每一題：日文句子框不能左右捲動、要有 lang="ja"，畫面上不能出現「程式碼」
     bad = await pg.evaluate("""() => { const out = []; for (const q of QL()) { runQs([q], {}); const B = document.getElementById('lbody'), p = B.querySelector('pre.qc');
