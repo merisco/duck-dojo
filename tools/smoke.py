@@ -1026,7 +1026,7 @@ async def n1(b, pg, errs):
     rec_seen = []; lesson = make_lesson(pg, errs, rec_seen)
     await pg.click('#langB'); await pg.wait_for_timeout(100)
     opt = await pg.text_content('[data-course="n1"]')
-    if '日文 N1' not in opt or '609 題' not in opt: errs.append('課程選單的日文 N1 要顯示名稱與題數：' + opt)
+    if '日文 N1' not in opt or '623 題' not in opt: errs.append('課程選單的日文 N1 要顯示名稱與題數：' + opt)
     await pg.click('[data-course="n1"]'); await pg.wait_for_timeout(200)
     if (await pg.text_content('#langT')).strip() != '日文 N1': errs.append('course label should be 日文 N1')
     if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'jpg1': errs.append('n1 current unit should be jpg1')
@@ -1749,7 +1749,23 @@ async def n1(b, pg, errs):
     await pg.click('#check'); await pg.wait_for_timeout(200)
     st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
     if [(st.get('crowns') or {}).get(k) for k in ['jpg%d' % i for i in range(1, 45)]] != [1] * 44: errs.append('jpg44 progress not saved: %r' % st.get('crowns'))
-    # 四十四關都上過後，「文法」單元綜合練習打開：說明不能重複「文法：文法：」、日文課沒有辨識模式題就不提，走完一堂混合課
+    # 第四十五關「文法：就算、依我看」（2027-01-02）：jpg45 上完才解鎖，綜合練習要四十五關都上過才打開
+    if await pg.query_selector('[data-sec-go="0"]:not(.lock)'): errs.append('jpg45 還沒上，文法單元綜合練習不該打開')
+    if await pg.evaluate("(document.querySelector('.nb.cur')||{dataset:{}}).dataset.u") != 'jpg45': errs.append('上完 jpg44 後目前關卡應該是 jpg45')
+    if await pg.evaluate("!document.querySelector('[data-u=\"jpg45\"]') || document.querySelector('[data-u=\"jpg45\"]').classList.contains('lock')"): errs.append('jpg45 should unlock after jpg44'); raise Stop
+    await pg.click('[data-u="jpg45"]'); await pg.wait_for_timeout(150); await pg.click('[data-start="jpg45"]'); await pg.wait_for_timeout(300)
+    if not await pg.query_selector('#gS.on'): errs.append('jpg45 guide not shown on first lesson'); raise Stop
+    gt = await pg.text_content('#gB')
+    if '句型與接續' not in gt or '専門家（せんもんか）にしたところで' not in gt or '私（わたし）に言わせれば' not in gt or '親（おや）にしたら' not in gt or '急（いそ）いだところで' not in gt or '延伸閱讀' not in gt: errs.append('jpg45 教學缺少句型與接續或延伸閱讀')
+    if any(w in gt for w in ('程式碼', '模板', 'LeetCode', '執行結果')): errs.append('jpg45 教學不能出現程式相關字眼')
+    if await pg.evaluate("document.querySelector('#gB').scrollWidth > document.querySelector('#gB').clientWidth + 1"): errs.append('jpg45 教學在 375 寬要左右捲動')
+    await pg.click('#gStart'); await pg.wait_for_timeout(200)
+    if not (await pg.text_content('#lbody .q')): errs.append('jpg45 lesson has no question'); raise Stop
+    await lesson('jpg45', [])
+    await pg.click('#check'); await pg.wait_for_timeout(200)
+    st = await pg.evaluate("JSON.parse(localStorage.getItem('duck-dojo-v1'))")
+    if [(st.get('crowns') or {}).get(k) for k in ['jpg%d' % i for i in range(1, 46)]] != [1] * 45: errs.append('jpg45 progress not saved: %r' % st.get('crowns'))
+    # 四十五關都上過後，「文法」單元綜合練習打開：說明不能重複「文法：文法：」、日文課沒有辨識模式題就不提，走完一堂混合課
     if await pg.query_selector('[data-sec-go="0"].lock'): errs.append('日文 N1 文法單元綜合練習應該打開')
     await pg.click('[data-sec-go="0"]'); await pg.wait_for_timeout(150)
     mt = await pg.evaluate("document.querySelector('#uP').innerText")
